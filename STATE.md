@@ -60,10 +60,10 @@
 - Spor: yatay kompakt kategori kartları; çekmece çerçevesiz tek satır (preset | stepper | Kaydet · +XP | ↺), kategori başlığı kaldırıldı. Mobilde: stepper + ↺ / preset / Kaydet.
 
 - Bugün okuma satırında +%1/+%5 yok; yalnızca elle yüzde/sayfa kutusu.
-- Okuma sayfası "Okunuyor": eski `readingCard` tasarımı korunur (grid2); yalnız kart çerçevesi kaldırıldı (`.read-card` border transparent). `bookRow` yalnız Bugün sayfasında.
+- Okuma sayfası "Okunuyor": eski `readingCard` tasarımı korunur (grid2); kart çerçevesi yok; kontrol = elle %/sayfa kutusu + Bitirdim (`.rd-ctrl`), ±% butonları kaldırıldı. Kapak `img` padding 0, köşe 10px (Bugün küçük kapak 6px). `bookRow` yalnız Bugün sayfasında.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121337).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121338).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

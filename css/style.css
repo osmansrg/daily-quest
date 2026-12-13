@@ -696,3 +696,18 @@ button.habit.habit-main { border: 1px solid transparent; }
   .read-list > .read-line .rl-btns { width: 100%; justify-content: flex-end; }
   .read-list > .read-line .rl-btns .btn { flex: 1; }
 }
+
+/* Okuma kartı: elle yüzde + Bitirdim tek satır; kapak tüm kitabı kaplar, yuvarlak köşe */
+.rd-ctrl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rd-ctrl .rd-in { height: 40px; border: 1px solid var(--line2); border-radius: 10px; background: var(--well); padding: 0 10px 0 4px; }
+.rd-ctrl .rd-in input { width: 52px; }
+.rd-ctrl .finish-btn { align-self: center; min-height: 40px; }
+.book3d, .book3d .cover, .book3d::after { border-radius: 10px; }
+.book3d img.cover { padding: 0; display: block; object-fit: cover; }
+.book3d .cover.xxs, .read-neon .book3d, .read-neon .book3d::after { border-radius: 6px; }
+@media (max-width: 760px) {
+  .read-card .rd-ctrl { grid-column: 1 / -1; }
+  .read-card .rd-ctrl .rd-in { flex: 1; justify-content: center; height: 44px; }
+  .read-card .rd-ctrl .rd-in input { width: 100%; height: 42px; text-align: center; }
+  .read-card .rd-ctrl .finish-btn { flex: 1.4; width: auto; min-height: 44px; }
+}

@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121337';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121337';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121337';
+} from './logic.js?v=2026121338';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121338';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121338';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -801,13 +801,10 @@ function readingCard(b, s) {
               ${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''} ${pop === m ? 'pop' : ''}" style="left:${m}%" title="%${m} · +${mxp} XP${b.ms?.[m] ? ' alındı' : ''}"></span>`).join('')}
             </div>
           </div>
-          <div class="rd-seg" role="group" aria-label="İlerleme">
-            <button type="button" data-action="readadd" data-id="${esc(b.id)}" data-delta="-${step}" aria-label="${kindle ? '%1 geri' : '10 sayfa geri'}" ${p <= 0 ? 'disabled' : ''}>−${kindle ? '%1' : '10'}</button>
-            <label class="rd-in"><input type="number" min="0" max="${kindle ? 100 : b.total}" value="${kindle ? p : b.page || 0}" data-change="setprogress" data-id="${esc(b.id)}" aria-label="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}"><span>${kindle ? '%' : 'sf'}</span></label>
-            <button type="button" class="plus" data-action="readadd" data-id="${esc(b.id)}" data-delta="${step}">+${kindle ? '%1' : '10'}</button>
-            <button type="button" class="plus" data-action="readadd" data-id="${esc(b.id)}" data-delta="${kindle ? 5 : 25}">+${kindle ? '%5' : '25'}</button>
+          <div class="rd-ctrl">
+            <label class="rd-in" title="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}"><input type="number" min="0" max="${kindle ? 100 : b.total}" value="${kindle ? p : b.page || 0}" data-change="setprogress" data-id="${esc(b.id)}" aria-label="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}"><span>${kindle ? '%' : 'sf'}</span></label>
+            <button class="btn sm finish-btn ${ready ? 'ready' : ''}" data-action="finishbook" data-id="${esc(b.id)}">${ready ? 'Ödülü topla · ' : 'Bitirdim · '}+${s.bookXp} XP</button>
           </div>
-          <button class="btn sm finish-btn ${ready ? 'ready' : ''}" data-action="finishbook" data-id="${esc(b.id)}">${ready ? 'Ödülü topla · ' : 'Bitirdim · '}+${s.bookXp} XP</button>
         </div>
       </div>`;
 }
