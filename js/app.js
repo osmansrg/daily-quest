@@ -1,10 +1,10 @@
 import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress
-} from './logic.js?v=2026121307';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121307';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121307';
+  rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare
+} from './logic.js?v=2026121308';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121308';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121308';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -184,7 +184,7 @@ function dayObj(key) {
 }
 function cleanupDay(key) {
   const d = S.data.days[key];
-  if (d && !(d.sport || []).length && !(d.quests || []).length && !d.pages && !d.readPct) delete S.data.days[key];
+  if (d && !(d.sport || []).length && !(d.quests || []).length && !d.pages && !d.readPct && !d.counts) delete S.data.days[key];
 }
 
 // ---------- kaydetme ----------
@@ -334,6 +334,18 @@ function pageToday(st) {
       <div class="grid2">
         ${quests.map((q) => {
           const on = (day.quests || []).includes(q.id);
+          if ((q.target || 1) > 1) {
+            const n = questCount(q, day), tgt = q.target;
+            return `<div class="quest counter ${on ? 'on' : ''}" style="--c:${esc(q.color || '#FF6FB5')}">
+              <span class="q-ic">${icon(q.icon, 18)}</span>
+              <div class="col gap6 grow">
+                <div class="row between center gap8"><span class="q-title">${esc(q.title)}</span><span class="pix q-xp">+${Number(q.xp) || 0}</span></div>
+                <div class="pips" aria-hidden="true">${Array.from({ length: tgt }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div>
+                <span class="muted xs" aria-live="polite">${n} / ${tgt} ${esc(q.unit || '')}${on ? ' · tamam' : ''}</span>
+              </div>
+              <div class="row gap6"><button class="cnt-btn" data-action="qcount" data-id="${esc(q.id)}" data-delta="-1" aria-label="${esc(q.title)} azalt" ${n ? '' : 'disabled'}>−</button><button class="cnt-btn plus" data-action="qcount" data-id="${esc(q.id)}" data-delta="1" aria-label="${esc(q.title)} artır">+</button></div>
+            </div>`;
+          }
           return `<button class="quest ${on ? 'on' : ''}" style="--c:${esc(q.color || '#FF6FB5')}" data-action="toggle" data-id="${esc(q.id)}" aria-pressed="${on}">
             <span class="q-ic">${icon(q.icon, 18)}</span><span class="grow q-title">${esc(q.title)}</span><span class="pix q-xp">+${Number(q.xp) || 0}</span></button>`;
         }).join('') || '<span class="muted small">Günlük görev yok. Yönetim sayfasından ekleyebilirsin.</span>'}
@@ -362,6 +374,8 @@ function pageToday(st) {
     </aside>
   </div>
 
+  ${weekRow()}
+
   <div class="row wrap gap20 stretch">
     <a class="card grow2 col gap14 link-card" href="#/ozet">
       <div class="row between baseline"><h2 class="h2">${MONTH_FULL[Number(today().slice(5, 7)) - 1]} özeti</h2><span class="muted small">Rapor kartı ›</span></div>
@@ -374,6 +388,29 @@ function pageToday(st) {
       ${S.data.goals.map((g, i) => `<div class="col gap6"><div class="row between small"><span>${esc(g.name)}</span><span class="muted">${money(g.currency, goalSaved(g))} / ${money(g.currency, g.target)}</span></div><div class="bar"><div style="width:${goalPct(g)}%;background:${g.color || GOAL_COLORS[i % 6]}"></div></div></div>`).join('') || '<span class="muted small">Henüz hedef yok.</span>'}
     </a>
   </div>`;
+}
+function weekRow() {
+  const { days, cur, prev } = weekCompare(S.data, today());
+  const trend = (a, b, unit = '') => {
+    if (!b && !a) return '<span class="trend flat">—</span>';
+    if (!b) return '<span class="trend up">▲ yeni</span>';
+    const p = Math.round(((a - b) / b) * 100);
+    if (p === 0) return '<span class="trend flat">= aynı</span>';
+    return `<span class="trend ${p > 0 ? 'up' : 'down'}">${p > 0 ? '▲' : '▼'} %${Math.abs(p)}${unit}</span>`;
+  };
+  const readVal = [cur.pages ? `${nf(cur.pages, 0)} sf` : '', cur.readPct ? `%${nf(cur.readPct)}` : ''].filter(Boolean).join(' · ') || '0';
+  const cards = [
+    ['Spor', `${cur.sportDays} gün`, `${cur.sessions} kayıt`, trend(cur.sessions, prev.sessions), 'orange', 'gym'],
+    ['Okuma', `${cur.readDays} gün`, readVal, trend(cur.readDays, prev.readDays), 'blue', 'book'],
+    ['XP', nf(cur.xp, 0), `geçen hafta ${nf(prev.xp, 0)}`, trend(cur.xp, prev.xp), 'accent', 'star'],
+    ['Tam gün', `${cur.active} / ${days}`, `geçen hafta ${prev.active}`, trend(cur.active, prev.active), 'gold', 'fire']
+  ];
+  return `<section class="col gap10">
+    <div class="row between baseline wrap gap8"><h2 class="h2">Bu hafta</h2><span class="muted xs">Geçen haftanın aynı ${days} günüyle karşılaştırma</span></div>
+    <div class="grid4 week-grid">${cards.map(([l, v, sub, tr, c, ic]) => `<div class="card week-card col gap6">
+      <div class="row between center"><span class="row gap6 center muted small"><span class="${c}">${icon(ic, 16)}</span>${l}</span>${tr}</div>
+      <strong class="tile-v ${c}">${v}</strong><span class="muted xs">${sub}</span></div>`).join('')}</div>
+  </section>`;
 }
 const tile = (label, value, color, sub = '') => `<div class="tile"><span class="muted xs">${label}</span><strong class="tile-v ${color}">${value}</strong>${sub}</div>`;
 function bookPct(b) {
@@ -746,11 +783,13 @@ function pageAdmin() {
     </form>
     <section class="card grow1 col gap12">
       <h2 class="h3">Günlük görevler</h2>
-      <span class="muted small">Spor ve okuma kendi bölümlerinde; burası "oyun oynadım", "su içtim" gibi tek dokunuşluk görevler için.</span>
-      ${S.data.quests.map((q) => `<div class="list-row ${q.active === false ? 'off' : ''}"><span style="color:${esc(q.color)}">${icon(q.icon, 18)}</span><strong class="grow">${esc(q.title)}</strong><input class="xp-in" type="number" min="0" value="${Number(q.xp) || 0}" data-change="questxp" data-id="${esc(q.id)}" aria-label="XP"><button class="switch ${q.active !== false ? 'on' : ''}" role="switch" aria-checked="${q.active !== false}" aria-label="Aktif" data-action="questactive" data-id="${esc(q.id)}"><span></span></button><button class="x" data-action="delquest" data-id="${esc(q.id)}" aria-label="Görevi sil">×</button></div>`).join('')}
+      <span class="muted small">Spor ve okuma kendi bölümlerinde. Hedef sayı 1 ise görev tek dokunuşla işaretlenir; 2 ve üstüyse sayaçlı olur (ör. 8 bardak su). Sütunlar: hedef sayı · XP.</span>
+      ${S.data.quests.map((q) => `<div class="list-row ${q.active === false ? 'off' : ''}"><span style="color:${esc(q.color)}">${icon(q.icon, 18)}</span><strong class="grow">${esc(q.title)}${(q.target || 1) > 1 ? ` <span class="muted small">· ${q.target} ${esc(q.unit || '')}</span>` : ''}</strong><input class="xp-in" type="number" min="1" value="${q.target || 1}" data-change="questtarget" data-id="${esc(q.id)}" aria-label="Hedef sayı" title="Hedef sayı (1 = tek tık)"><input class="xp-in" type="number" min="0" value="${Number(q.xp) || 0}" data-change="questxp" data-id="${esc(q.id)}" aria-label="XP" title="XP"><button class="switch ${q.active !== false ? 'on' : ''}" role="switch" aria-checked="${q.active !== false}" aria-label="Aktif" data-action="questactive" data-id="${esc(q.id)}"><span></span></button><button class="x" data-action="delquest" data-id="${esc(q.id)}" aria-label="Görevi sil">×</button></div>`).join('')}
       <form class="form-row" data-form="addquest">
         <label>Görev<input name="title" required maxlength="40" placeholder="Örn. Meditasyon"></label>
         <label class="w90">XP<input name="xp" type="number" min="0" value="10" required></label>
+        <label class="w90">Hedef sayı<input name="target" type="number" min="1" value="1" required></label>
+        <label class="w120">Birim<input name="unit" maxlength="12" placeholder="bardak"></label>
         <label class="w120">İkon<select name="icon">${['star', 'drop', 'pad', 'cup', 'book', 'yoga'].map((i) => `<option>${i}</option>`).join('')}</select></label>
         <button class="btn ghost" type="submit">+ Ekle</button>
       </form>
@@ -823,6 +862,20 @@ const actions = {
     d.quests = d.quests.includes(id) ? d.quests.filter((x) => x !== id) : [...d.quests, id];
     cleanupDay(key);
     commit(`görev ${key}`, 600);
+  },
+  qcount(el) {
+    const q = S.data.quests.find((x) => x.id === el.dataset.id);
+    if (!q) return;
+    const key = curDay();
+    const d = dayObj(key);
+    const n = Math.max(0, Math.min(q.target * 2, questCount(q, d) + Number(el.dataset.delta)));
+    d.counts = { ...(d.counts || {}), [q.id]: n };
+    const done = n >= q.target;
+    d.quests = d.quests.filter((x) => x !== q.id);
+    if (done) d.quests.push(q.id);
+    if (!n) { delete d.counts[q.id]; if (!Object.keys(d.counts).length) delete d.counts; }
+    cleanupDay(key);
+    commit(`${q.title} ${key}: ${n}/${q.target}`, 800);
   },
   sportsel(el) { S.sportSel = el.dataset.id; render(); },
   sportperiod(el) { S.sportPeriod = el.dataset.id; render(); },
@@ -1051,11 +1104,20 @@ const forms = {
   },
   addquest(form) {
     const f = new FormData(form);
-    S.data.quests.push({ id: uid('q'), title: String(f.get('title')).trim(), xp: Number(f.get('xp')) || 0, icon: String(f.get('icon')), color: '#FF6FB5', active: true });
+    const target = Math.max(1, Math.round(Number(f.get('target')) || 1));
+    S.data.quests.push({ id: uid('q'), title: String(f.get('title')).trim(), xp: Number(f.get('xp')) || 0, icon: String(f.get('icon')), color: '#FF6FB5', active: true,
+      ...(target > 1 ? { target, unit: String(f.get('unit') || '').trim() } : {}) });
     commit('yeni günlük görev');
   }
 };
 const changes = {
+  questtarget(el) {
+    const q = S.data.quests.find((x) => x.id === el.dataset.id);
+    if (!q) return;
+    const t = Math.max(1, Math.round(Number(el.value) || 1));
+    if (t > 1) { q.target = t; q.unit ||= 'adet'; } else { delete q.target; }
+    commit(`hedef: ${q.title} ${t}`, 1000);
+  },
   setprogress(el) {
     const b = S.data.books.find((x) => x.id === el.dataset.id);
     const v = num(el.value);

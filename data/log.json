@@ -70,11 +70,13 @@
     },
     {
       "id": "water",
-      "title": "1.8 lt su içtim",
+      "title": "1.8 lt su",
       "xp": 10,
       "icon": "drop",
       "color": "#FF6FB5",
-      "active": true
+      "active": true,
+      "target": 8,
+      "unit": "bardak"
     }
   ],
   "days": {},

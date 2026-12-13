@@ -106,7 +106,7 @@ export const DEFAULT_DATA = () => ({
   ],
   quests: [
     { id: 'game', title: 'Oyun oynadım', xp: 5, icon: 'pad', color: '#B79CFF', active: true },
-    { id: 'water', title: '1.8 lt su içtim', xp: 10, icon: 'drop', color: '#FF6FB5', active: true }
+    { id: 'water', title: '1.8 lt su', xp: 10, icon: 'drop', color: '#FF6FB5', active: true, target: 8, unit: 'bardak' }
   ],
   days: {},
   books: [],
@@ -217,6 +217,36 @@ function dayBaseXp(data, day) {
   }
   for (const id of day.quests || []) xp += Number(data.quests.find((q) => q.id === id)?.xp) || 0;
   return xp;
+}
+
+// Sayaçlı görevde o günkü sayı (eski kayıtlarda yalnız "yapıldı" bilgisi varsa hedef kabul edilir).
+export function questCount(q, day) {
+  const c = day?.counts?.[q.id];
+  if (typeof c === 'number') return c;
+  return (day?.quests || []).includes(q.id) ? (q.target || 1) : 0;
+}
+
+// Bu hafta (Pazartesi→bugün) ile geçen haftanın aynı günleri.
+export function weekCompare(data, today) {
+  const ws = weekStart(today);
+  const n = Math.round((parseKey(today) - parseKey(ws)) / 864e5) + 1;
+  const span = (start) => {
+    const out = { sportDays: 0, sessions: 0, readDays: 0, pages: 0, readPct: 0, xp: 0, active: 0 };
+    for (let i = 0; i < n; i++) {
+      const k = addDays(start, i);
+      const d = data.days[k];
+      out.xp += dayXp(data, d, k);
+      if (!d) continue;
+      if ((d.sport || []).length) out.sportDays += 1;
+      out.sessions += (d.sport || []).length;
+      if (readDone(data, d)) out.readDays += 1;
+      out.pages += d.pages || 0;
+      out.readPct += d.readPct || 0;
+      if (dayActions(data, d) >= data.settings.minActionsForDay) out.active += 1;
+    }
+    return out;
+  };
+  return { days: n, cur: span(ws), prev: span(addDays(ws, -7)) };
 }
 
 export function levelFromXp(xp, step) {
