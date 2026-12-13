@@ -2,9 +2,9 @@ import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare
-} from './logic.js?v=2026121308';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121308';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121308';
+} from './logic.js?v=2026121309';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121309';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121309';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -48,6 +48,8 @@ function trophySvg(size = 64, dim = false) {
   }));
   return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
 }
+const MOBILE_MQ = window.matchMedia('(max-width: 760px)');
+const isMobile = () => MOBILE_MQ.matches;
 const THEME_KEY = 'dq2.theme';
 const isLight = () => document.documentElement.dataset.theme === 'light';
 function applyTheme(t) {
@@ -278,10 +280,8 @@ function pageToday(st) {
   const ms = monthStats(S.data, monthKey(today()), today());
   const next = S.data.rewards.filter((r) => !r.claimed).map((r) => ({ r, p: rewardProgress(S.data, r, st, today()) })).sort((a, b) => b.p.pct - a.p.pct)[0];
   const heat = heatmap(S.data, today(), 12);
-  return `
-  ${readonlyBanner()}
-  <div class="row wrap gap20 stretch">
-    <section class="card grow2 col gap18">
+  const P = {
+    head: `
       <div class="row between wrap gap8 baseline">
         <h1 class="h1">${isToday ? 'Bugün' : 'Geçmiş gün'}</h1>
         <div class="row gap8 center">
@@ -289,16 +289,14 @@ function pageToday(st) {
           <span class="muted small">${esc(fmtDay(key))} · <strong class="txt">+${dayXp(S.data, day, key)} XP</strong></span>
           <button class="icon-btn" data-action="day" data-delta="1" aria-label="Sonraki gün" ${isToday ? 'disabled' : ''}>›</button>
         </div>
-      </div>
-
-      ${ch ? `<div class="challenge ${chp.done ? 'done' : ''}">
+      </div>`,
+    challenge: `${ch ? `<div class="challenge ${chp.done ? 'done' : ''}">
         <span class="ch-ic">${starSvg(40, chp.done ? 'blue' : 'gold')}</span>
         <div class="col gap6 grow"><span class="pix xs2 ${chp.done ? 'blue' : 'gold'}">GÜNÜN MEYDAN OKUMASI · 2× XP</span><strong>${esc(ch.text)}</strong>
           <div class="bar ${chp.done ? 'blue' : 'gold'} thin"><div style="width:${Math.min(100, Math.round((chp.cur / chp.target) * 100))}%"></div></div></div>
         <span class="ch-val ${chp.done ? 'blue' : ''}">${chp.done ? 'TAMAM' : `${nf(Math.min(chp.cur, chp.target))} / ${nf(chp.target)}`}</span>
-      </div>` : ''}
-
-      <div class="box col gap14">
+      </div>` : ''}`,
+    spor: `
         <div class="row between center"><h2 class="h3 orange">Spor</h2><span class="muted small">${doneCats.size ? `Bugün ${doneCats.size} kategori` : 'Kategori seç, miktarı gir'}</span></div>
         <div class="sport-grid">
           ${cats.map((c) => { const t = sportDone[c.id]; const sel = c.id === S.quickCat; return `<button class="sport-tile ${sel ? 'sel' : ''} ${t ? 'done' : ''}" data-action="quickcat" data-id="${esc(c.id)}" aria-pressed="${sel}" aria-label="${esc(c.label)}${t ? `, bugün ${nf(t)} ${esc(c.unit)} yapıldı` : ''}">
@@ -318,19 +316,16 @@ function pageToday(st) {
           </div>
           <button class="btn orange-bg" data-action="addsport">${esc(qc.label)} kaydet · +${s.sportXp} XP</button>
           ${lastIdx >= 0 ? `<button class="btn link" data-action="delsport" data-day="${key}" data-i="${lastIdx}">Son ${esc(qc.label.toLowerCase())} kaydını geri al</button>` : ''}
-        </div>
-      </div>
-
-      <div class="box col gap14">
+        </div>`,
+    okuma: `
         <div class="row between center gap8 wrap"><h2 class="h3 blue">Okuma</h2><span class="muted small">${readToday ? `<strong class="accent">Görev tamam</strong> · ` : ''}Bugün ${[pages ? `<strong class="txt">${pages} sayfa</strong>` : '', readPct ? `<strong class="txt">%${nf(readPct)}</strong> Kindle` : ''].filter(Boolean).join(' · ') || '0'} · görev ${s.readMinPages} sayfa ya da %${s.readMinPercent}</span></div>
         <div class="bar blue"><div style="width:${readGoalPct}%"></div></div>
         ${readingBooks.map((b) => `<div class="row wrap gap12 center read-row">
           ${coverBox(b, 'cover xs')}
           <div class="col gap6 grow"><span class="row gap8 center"><strong class="small2">${esc(b.title)}</strong>${fmtTag(b)}</span>${bookLine(b)}</div>
           <div class="row gap8">${readButtons(b)}</div>
-        </div>`).join('') || '<div class="row between center"><span class="muted small">Okunan kitap yok.</span><a class="btn ghost-blue sm" href="#/okuma">Kitap ekle</a></div>'}
-      </div>
-
+        </div>`).join('') || '<div class="row between center"><span class="muted small">Okunan kitap yok.</span><a class="btn ghost-blue sm" href="#/okuma">Kitap ekle</a></div>'}`,
+    quests: `
       <div class="grid2">
         ${quests.map((q) => {
           const on = (day.quests || []).includes(q.id);
@@ -349,10 +344,8 @@ function pageToday(st) {
           return `<button class="quest ${on ? 'on' : ''}" style="--c:${esc(q.color || '#FF6FB5')}" data-action="toggle" data-id="${esc(q.id)}" aria-pressed="${on}">
             <span class="q-ic">${icon(q.icon, 18)}</span><span class="grow q-title">${esc(q.title)}</span><span class="pix q-xp">+${Number(q.xp) || 0}</span></button>`;
         }).join('') || '<span class="muted small">Günlük görev yok. Yönetim sayfasından ekleyebilirsin.</span>'}
-      </div>
-    </section>
-
-    <aside class="grow1 col gap20">
+      </div>`,
+    seri: `
       <div class="card col gap10">
         <span class="label">Seri</span>
         <div class="row between center gap12">
@@ -360,21 +353,21 @@ function pageToday(st) {
           <div class="col center gap4 day-trophy ${todayComplete() ? 'done' : ''}" title="${todayComplete() ? 'Bugünün görevi tamam' : 'Bugün henüz tamamlanmadı'}">${trophySvg(48, !todayComplete())}<span class="pix xs2">${todayComplete() ? 'TAMAM' : `${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay}`}</span></div>
         </div>
         <div class="row gap8 center blue small">${Array.from({ length: s.freezeMax }, (_, i) => `<svg width="22" height="22" viewBox="0 0 24 24" style="fill:${i < st.freezes ? 'color-mix(in srgb, var(--blue) 22%, transparent)' : 'none'};stroke:${i < st.freezes ? 'var(--blue)' : 'var(--dim)'}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS.shield}"></path></svg>`).join('')}<span>${st.freezes} freeze hakkı</span></div>
-      </div>
-      ${next ? `<a class="card col gap12 link-card" href="#/oduller">
+      </div>`,
+    reward: `${next ? `<a class="card col gap12 link-card" href="#/oduller">
         <span class="label">Sıradaki ödül</span>
         <div class="row gap12 center"><span class="reward-ic ${next.p.reached ? 'ready' : ''}">${icon(next.r.icon || 'gift', 22)}</span><div class="col gap2"><strong>${esc(next.r.title)}</strong><span class="muted small">${esc(condText(next.r))}</span></div></div>
         <div class="bar gold"><div style="width:${next.p.pct}%"></div></div>
         <span class="muted small">${next.p.reached ? 'Kilidi açıldı — ödülünü al!' : `${nf(next.p.cur)} / ${nf(next.p.target)}`}</span>
-      </a>` : `<a class="card col gap8 link-card" href="#/oduller"><span class="label">Ödüller</span><span class="muted small">Kendine bir ödül koy: ör. 30 gün seri = yeni oyun.</span></a>`}
+      </a>` : `<a class="card col gap8 link-card" href="#/oduller"><span class="label">Ödüller</span><span class="muted small">Kendine bir ödül koy: ör. 30 gün seri = yeni oyun.</span></a>`}`,
+    heat: `
       <div class="card col gap12">
         <span class="label">Son 12 hafta</span>
         <div class="heat">${heat.map((col) => `<div class="heat-col">${col.map((d) => `<button class="cell ${d.today ? 'today' : ''}" style="background:${d.future ? 'transparent' : HEAT[d.level]}" data-action="goto" data-key="${d.key}" ${d.future ? 'disabled' : ''} aria-label="${esc(d.key)}: ${d.level} işlem" title="${esc(fmtDay(d.key, { day: 'numeric', month: 'short' }))}"></button>`).join('')}</div>`).join('')}</div>
-      </div>
-    </aside>
-  </div>
-
-  ${weekRow()}
+      </div>`
+  };
+  const bottom = `
+    ${weekRow()}
 
   <div class="row wrap gap20 stretch">
     <a class="card grow2 col gap14 link-card" href="#/ozet">
@@ -388,6 +381,39 @@ function pageToday(st) {
       ${S.data.goals.map((g, i) => `<div class="col gap6"><div class="row between small"><span>${esc(g.name)}</span><span class="muted">${money(g.currency, goalSaved(g))} / ${money(g.currency, g.target)}</span></div><div class="bar"><div style="width:${goalPct(g)}%;background:${g.color || GOAL_COLORS[i % 6]}"></div></div></div>`).join('') || '<span class="muted small">Henüz hedef yok.</span>'}
     </a>
   </div>`;
+  if (isMobile()) {
+    return `
+  ${readonlyBanner()}
+  <div class="col gap16">
+    ${P.seri}
+    <section class="card col gap16">${P.head}${P.challenge}</section>
+    <section class="card col gap14">${P.okuma}</section>
+    <section class="card col gap12"><h2 class="h3">Günlük görevler</h2>${P.quests}</section>
+    <section class="card col gap14">${P.spor}</section>
+    ${P.reward}
+    ${P.heat}
+  </div>
+  ${bottom}`;
+  }
+  return `
+  ${readonlyBanner()}
+  <div class="row wrap gap20 stretch">
+    <section class="card grow2 col gap18">
+      ${P.head}
+      ${P.challenge}
+      <div class="box col gap14">${P.spor}
+      </div>
+      <div class="box col gap14">${P.okuma}
+      </div>
+      ${P.quests}
+    </section>
+    <aside class="grow1 col gap20">
+      ${P.seri}
+      ${P.reward}
+      ${P.heat}
+    </aside>
+  </div>
+  ${bottom}`;
 }
 function weekRow() {
   const { days, cur, prev } = weekCompare(S.data, today());
@@ -1193,6 +1219,8 @@ async function load() {
   }
   render();
 }
+
+MOBILE_MQ.addEventListener?.('change', () => render());
 
 window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change', (e) => {
   let saved = null;
