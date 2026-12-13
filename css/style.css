@@ -542,3 +542,13 @@ html { transition: background .2s; }
   .read-card .rd-in input { width: 100%; height: 44px; text-align: center; }
   .read-card .finish-btn { width: 100%; min-height: 44px; }
 }
+
+/* Bugün · Okuma: neon kitap satırı (Okuma sayfasındaki kartın küçük sürümü) */
+.read-neon { position: relative; isolation: isolate; margin: 0 -12px; padding: 14px 12px 4px; border-radius: 12px; overflow: hidden; }
+.read-neon::before { content: ''; position: absolute; z-index: -1; inset: 0; background: radial-gradient(240px 130px at 60px 50%, color-mix(in srgb, var(--glow, var(--blue)) 22%, transparent), transparent 70%); pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 40px), linear-gradient(180deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent, #000 40px), linear-gradient(180deg, transparent, #000 18px, #000 calc(100% - 18px), transparent); mask-composite: intersect; }
+:root[data-theme="light"] .read-neon::before { background: radial-gradient(240px 130px at 60px 50%, color-mix(in srgb, var(--glow, var(--blue)) 30%, transparent), transparent 70%); }
+.read-neon .book3d { border-radius: 6px; }
+.read-neon:hover .book3d { transform: perspective(600px) rotateY(0deg) translateY(-2px); }
+.rd-bar.thin { height: 7px; }
+.rd-bar.thin .rd-fill::after { width: 10px; height: 10px; margin-top: -5px; right: -3px; }
+.rd-bar.thin .rd-ms { top: -2px; height: 11px; }

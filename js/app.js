@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121321';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121321';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121321';
+} from './logic.js?v=2026121323';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121323';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121323';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -475,9 +475,9 @@ function pageToday(st) {
     okuma: `
         <div class="row between center gap8 wrap"><h2 class="h3 blue">Okuma</h2><span class="muted small">${readToday ? `<strong class="accent">Görev tamam</strong> · ` : ''}Bugün ${[pages ? `<strong class="txt">${pages} sayfa</strong>` : '', readPct ? `<strong class="txt">%${nf(readPct)}</strong> Kindle` : ''].filter(Boolean).join(' · ') || '0'} · görev ${s.readMinPages} sayfa ya da %${s.readMinPercent}</span></div>
         <div class="bar blue"><div style="width:${readGoalPct}%"></div></div>
-        ${readingBooks.map((b) => `<div class="row wrap gap12 center read-row">
-          ${coverBox(b, 'cover xs')}
-          <div class="col gap6 grow"><span class="row gap8 center"><strong class="small2">${esc(b.title)}</strong>${fmtTag(b)}</span>${bookLine(b)}</div>
+        ${readingBooks.map((b) => `<div class="row wrap gap12 center read-row read-neon" style="--glow:${S.coverGlow[safeUrl(b.cover)] || tintOf(b.id)}">
+          <div class="book3d">${coverBox(b, 'cover xs')}</div>
+          <div class="col gap6 grow min0"><span class="row gap8 center wrap"><strong class="small2">${esc(b.title)}</strong><span class="tag-inline">${fmtTag(b)}</span></span>${b.author ? `<span class="muted xs">${esc(b.author)}</span>` : ''}<span class="tag-below">${fmtTag(b)}</span>${neonLine(b)}</div>
           <div class="row gap8">${readButtons(b)}</div>
         </div>`).join('') || '<div class="row between center"><span class="muted small">Okunan kitap yok.</span><a class="btn ghost-blue sm" href="#/okuma">Kitap ekle</a></div>'}`,
     quests: `
@@ -599,6 +599,11 @@ function bookPct(b) {
   return Math.round(b.progress || 0);
 }
 const fmtTag = (b) => `<span class="fmt-tag ${b.format === 'kindle' ? 'k' : 'p'}">${b.format === 'kindle' ? 'Kindle' : 'Kitap'}</span>`;
+// Bugün kartı: Okuma sayfasındaki neon çubuğun ince sürümü (gradient + parlayan uç + kilometre taşları).
+function neonLine(b) {
+  const p = bookPct(b);
+  return `<div class="rd-bar thin" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme"><div class="rd-fill" style="width:${p}%"></div>${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''}" style="left:${m}%"></span>`).join('')}</div><span class="muted xs">${b.format === 'kindle' ? `%${p}` : `Sayfa ${b.page || 0} / ${b.total} · %${p}`}</span>`;
+}
 function bookLine(b) {
   const p = bookPct(b);
   return `<div class="bar blue thin"><div style="width:${p}%"></div></div><span class="muted xs">${b.format === 'kindle' ? `%${p}` : `Sayfa ${b.page || 0} / ${b.total} · %${p}`}</span>`;
@@ -726,7 +731,7 @@ function readingCard(b, s) {
 }
 // Kapak görselinin ortalama rengi (CORS izin verirse); yoksa kitabın kendi tonu kalır.
 function sampleCovers() {
-  for (const img of document.querySelectorAll('.read-card img.cover')) {
+  for (const img of document.querySelectorAll('.read-card img.cover, .read-neon img.cover')) {
     const url = img.getAttribute('src');
     if (!url || url in S.coverGlow) continue;
     S.coverGlow[url] = '';
@@ -747,7 +752,7 @@ function sampleCovers() {
         }
         const col = `rgb(${Math.round(r / w)}, ${Math.round(g / w)}, ${Math.round(b / w)})`;
         S.coverGlow[url] = col;
-        for (const card of document.querySelectorAll('.read-card')) if (card.querySelector(`img.cover[src="${CSS.escape(url)}"]`)) card.style.setProperty('--glow', col);
+        for (const card of document.querySelectorAll('.read-card, .read-neon')) if (card.querySelector(`img.cover[src="${CSS.escape(url)}"]`)) card.style.setProperty('--glow', col);
       } catch { /* CORS: kitap tonu kalır */ }
     };
     im.src = url;
@@ -1284,7 +1289,7 @@ function render() {
   const danger = dangerBanner(st);
   document.title = danger ? '⚠ Seri tehlikede · Daily Quest' : 'Daily Quest';
   app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}<div id="danger-slot">${danger}</div>${pages[r](st)}</div>`;
-  if (r === 'okuma') sampleCovers();
+  if (r === 'okuma' || r === 'bugun') sampleCovers();
   hideChartTip();
   if (S.modal && r === 'yatirim') app.querySelector('.modal [data-autofocus]')?.focus();
   if (S.modal && r !== 'yatirim') S.modal = null;
