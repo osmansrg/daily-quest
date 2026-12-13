@@ -681,6 +681,7 @@ button.habit.habit-main { border: 1px solid transparent; }
   .sport-dock .step-in { flex: 1; }
   .rl-btns .btn { padding: 0 10px; }
   .read-line { gap: 10px; }
+  .read-line .cover.md { width: 72px; height: 108px; }
   .habits { flex-wrap: wrap; overflow: visible; }
 }
 
@@ -704,7 +705,7 @@ button.habit.habit-main { border: 1px solid transparent; }
 .rd-ctrl .finish-btn { align-self: center; min-height: 40px; }
 .book3d, .book3d .cover, .book3d::after { border-radius: 10px; }
 .book3d img.cover { padding: 0; display: block; object-fit: cover; }
-.book3d .cover.xxs, .read-neon .book3d, .read-neon .book3d::after { border-radius: 6px; }
+.read-neon .book3d, .read-neon .book3d .cover, .read-neon .book3d::after { border-radius: 10px; }
 @media (max-width: 760px) {
   .read-card .rd-ctrl { grid-column: 1 / -1; }
   .read-card .rd-ctrl .rd-in { flex: 1; justify-content: center; height: 44px; }

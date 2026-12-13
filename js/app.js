@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121338';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121338';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121338';
+} from './logic.js?v=2026121339';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121339';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121339';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -756,7 +756,7 @@ function bookRow(b, full = false) {
     ? `<label class="rl-pct rl-edit" title="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}">${kindle ? '%' : ''}<input type="number" min="0" max="${kindle ? 100 : b.total}" value="${kindle ? p : b.page || 0}" data-change="setprogress" data-id="${esc(b.id)}" aria-label="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}">${kindle ? '' : '<span>sf</span>'}</label>`
     : `<span class="xs muted rl-pct">%${p}</span>`;
   return `<div class="read-line read-neon" style="--glow:${S.coverGlow[safeUrl(b.cover)] || tintOf(b.id)}">
-    <div class="book3d">${coverBox(b, 'cover xxs')}</div>
+    <div class="book3d">${coverBox(b, 'cover md')}</div>
     <div class="col gap4 grow min0">
       <strong class="rl-title" title="${esc(b.title)}">${esc(b.title)}</strong>
       <span class="muted xs rl-meta">${meta}</span>
