@@ -177,6 +177,20 @@ input[type="date"], input[type="month"] { color-scheme: dark; }
 .qr-box { width: 240px; height: 240px; padding: 8px; background: #fff; border-radius: 12px; flex: none; }
 .qr-box svg { width: 100%; height: 100%; display: block; }
 
+/* okuma */
+.fmt-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+.fmt-tag.k { background: #13283A; color: var(--blue); }
+.fmt-tag.p { background: #2A2410; color: var(--gold); }
+.read-row { padding-top: 12px; border-top: 1px solid #1E2238; }
+.bar.thin { height: 6px; }
+.inline-in { flex-direction: row; align-items: center; gap: 8px; }
+.inline-in input { width: 84px; height: 40px; }
+.fmt-seg { padding: 4px; }
+.seg-opt { flex: 1; flex-direction: row; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; }
+.seg-opt input { width: auto; height: auto; accent-color: var(--blue); }
+.seg-opt:has(input:checked) { background: var(--line); color: var(--text); }
+form:has(input[value="kindle"]:checked) .paper-only { visibility: hidden; }
+
 /* bugün: spor kutucukları */
 .sport-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .sport-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 104px; padding: 12px 8px;
@@ -241,6 +255,8 @@ input[type="date"], input[type="month"] { color-scheme: dark; }
   .nav-ic { display: block; }
   .stepper span { min-width: 84px; }
   .sport-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .read-row > .row:last-child { width: 100%; }
+  .read-row > .row:last-child .btn { flex: 1; }
   .sport-tile { min-height: 92px; }
   .bars { gap: 6px; min-height: 190px; }
   .w120 { width: 80px; }

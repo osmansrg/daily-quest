@@ -39,8 +39,8 @@ export const DEFAULT_DATA = () => ({
   version: 2,
   settings: {
     minActionsForDay: 2, freezeEvery: 7, freezeMax: 3, dayEndHour: 3, levelStep: 200,
-    readMinPages: 20, sportXp: 25, bookXp: 150, planXp: 50, yearlyBookGoal: 12,
-    weeklySportDays: 3, weeklyPages: 150, weeklyBonusXp: 100
+    readMinPages: 20, readMinPercent: 2, sportXp: 25, bookXp: 150, planXp: 50, yearlyBookGoal: 12,
+    weeklySportDays: 3, weeklyReadDays: 4, weeklyBonusXp: 100
   },
   sportCats: [
     { id: 'walk', label: 'Yürüyüş', unit: 'km', step: 0.5, icon: 'walk' },
@@ -101,6 +101,7 @@ export function normalize(raw) {
   d.settings = { ...base.settings, ...(raw.settings || {}) };
   for (const k of ['sportCats', 'quests', 'books', 'goals', 'rewards']) if (!Array.isArray(d[k])) d[k] = base[k];
   if (!d.days || typeof d.days !== 'object') d.days = {};
+  for (const b of d.books) if (!b.format) b.format = b.total ? 'paper' : 'kindle';
   return d;
 }
 
@@ -125,7 +126,7 @@ export function migrateV1(v1) {
     d.days[key] = nd;
   }
   d.books = (v1.books || []).map((b) => ({
-    id: b.id, title: b.title, author: b.author || '', cover: b.cover || '', total: 0,
+    id: b.id, format: 'kindle', title: b.title, author: b.author || '', cover: b.cover || '', total: 0,
     page: 0, progress: b.progress || 0, status: b.status === 'done' ? 'done' : 'reading',
     started: b.started || null, finished: b.finished || null, rating: 0
   }));
@@ -133,17 +134,27 @@ export function migrateV1(v1) {
   return d;
 }
 
+// Okuma görevi: normal kitapta en az N sayfa ya da Kindle'da en az %N ilerleme.
+export function readDone(data, day) {
+  if (!day) return false;
+  return (day.pages || 0) >= data.settings.readMinPages || (day.readPct || 0) >= data.settings.readMinPercent;
+}
+
 export function dayActions(data, day) {
   if (!day) return 0;
-  return ((day.sport || []).length ? 1 : 0) + ((day.pages || 0) >= data.settings.readMinPages ? 1 : 0) + (day.quests || []).length;
+  return ((day.sport || []).length ? 1 : 0) + (readDone(data, day) ? 1 : 0) + (day.quests || []).length;
 }
 
 export function dayXp(data, day) {
   if (!day) return 0;
   const s = data.settings;
   let xp = (day.sport || []).length * s.sportXp;
-  const p = day.pages || 0;
-  if (p >= s.readMinPages) xp += 20 + Math.floor((p - s.readMinPages) / 10) * 2;
+  const p = day.pages || 0, k = day.readPct || 0;
+  if (readDone(data, day)) {
+    xp += 20;
+    if (p > s.readMinPages) xp += Math.floor((p - s.readMinPages) / 10) * 2;
+    if (k > s.readMinPercent) xp += Math.floor(k - s.readMinPercent) * 2;
+  }
   for (const id of day.quests || []) xp += Number(data.quests.find((q) => q.id === id)?.xp) || 0;
   return xp;
 }
@@ -156,15 +167,15 @@ export function levelFromXp(xp, step) {
 
 export function weekSummary(data, key) {
   const start = weekStart(key);
-  let sportDays = 0, pages = 0;
+  let sportDays = 0, readDays = 0;
   for (let i = 0; i < 7; i++) {
     const d = data.days[addDays(start, i)];
     if (!d) continue;
     if ((d.sport || []).length) sportDays += 1;
-    pages += d.pages || 0;
+    if (readDone(data, d)) readDays += 1;
   }
   const s = data.settings;
-  return { start, sportDays, pages, done: sportDays >= s.weeklySportDays && pages >= s.weeklyPages };
+  return { start, sportDays, readDays, done: sportDays >= s.weeklySportDays && readDays >= s.weeklyReadDays };
 }
 
 // ---------- yatırım ----------
@@ -235,7 +246,7 @@ export function computeStats(data, today) {
 export function monthStats(data, mk, today) {
   const s = data.settings;
   const last = mk === monthKey(today) ? Number(today.slice(8, 10)) : daysInMonth(mk);
-  let active = 0, xp = 0, sportDays = 0, pages = 0, best = 0, run = 0;
+  let active = 0, xp = 0, sportDays = 0, pages = 0, readPct = 0, readDays = 0, best = 0, run = 0;
   const sport = {};
   for (let i = 1; i <= last; i++) {
     const key = `${mk}-${String(i).padStart(2, '0')}`;
@@ -247,6 +258,8 @@ export function monthStats(data, mk, today) {
       for (const e of day.sport) sport[e.cat] = (sport[e.cat] || 0) + (Number(e.amount) || 0);
     }
     pages += day?.pages || 0;
+    readPct += day?.readPct || 0;
+    if (readDone(data, day)) readDays += 1;
   }
   const books = data.books.filter((b) => b.status === 'done' && (b.finished || '').startsWith(mk)).length;
   xp += books * s.bookXp;
@@ -258,7 +271,7 @@ export function monthStats(data, mk, today) {
     if (g.plan && v >= g.plan) planHit += 1;
   }
   const rewards = data.rewards.filter((r) => (r.claimed || '').startsWith(mk)).length;
-  return { mk, days: last, fullDays: daysInMonth(mk), active, xp, sportDays, pages, books, sport, invest, planHit, goals: data.goals.length, best, rewards };
+  return { mk, days: last, fullDays: daysInMonth(mk), active, xp, sportDays, pages, readPct, readDays, books, sport, invest, planHit, goals: data.goals.length, best, rewards };
 }
 
 export function rewardProgress(data, r, stats, today) {

@@ -1,9 +1,9 @@
 import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  rewardProgress, weekStart, daysInMonth, dayActions
-} from './logic.js?v=2026121304';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121304';
+  rewardProgress, weekStart, daysInMonth, dayActions, readDone
+} from './logic.js?v=2026121305';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121305';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -86,12 +86,12 @@ function celebrate() {
 
 function dayObj(key) {
   const d = (S.data.days[key] ||= {});
-  d.sport ||= []; d.quests ||= []; d.pages ||= 0;
+  d.sport ||= []; d.quests ||= []; d.pages ||= 0; d.readPct ||= 0;
   return d;
 }
 function cleanupDay(key) {
   const d = S.data.days[key];
-  if (d && !(d.sport || []).length && !(d.quests || []).length && !d.pages) delete S.data.days[key];
+  if (d && !(d.sport || []).length && !(d.quests || []).length && !d.pages && !d.readPct) delete S.data.days[key];
 }
 
 // ---------- kaydetme ----------
@@ -169,8 +169,10 @@ function pageToday(st) {
   if (!cats.some((c) => c.id === S.quickCat)) { S.quickCat = cats[0]?.id; S.quickAmt = null; }
   const qc = cat(S.quickCat);
   if (S.quickAmt == null) S.quickAmt = qc.step * (qc.unit === 'km' ? 6 : qc.unit === 'set' ? 3 : 4);
-  const book = S.data.books.find((b) => b.status === 'reading');
-  const pages = day.pages || 0;
+  const readingBooks = S.data.books.filter((b) => b.status === 'reading').slice(0, 3);
+  const pages = day.pages || 0, readPct = day.readPct || 0;
+  const readToday = readDone(S.data, day);
+  const readGoalPct = Math.min(100, Math.round(Math.max(pages / s.readMinPages, readPct / s.readMinPercent) * 100));
   const sportDone = {};
   for (const e of day.sport || []) sportDone[e.cat] = (sportDone[e.cat] || 0) + (Number(e.amount) || 0);
   const doneCats = new Set(Object.keys(sportDone));
@@ -214,16 +216,14 @@ function pageToday(st) {
         </div>
       </div>
 
-      <div class="box row wrap gap16 center">
-        ${book ? coverBox(book, 'cover xs') : ''}
-        <div class="col gap8 grow">
-          <div class="row between gap8"><h2 class="h3 blue">Okuma</h2><span class="muted small">${book ? `${esc(book.title)} · %${bookPct(book)}` : 'Okunan kitap yok'}</span></div>
-          <div class="bar blue"><div style="width:${Math.min(100, Math.round((pages / s.readMinPages) * 100))}%"></div></div>
-          <span class="muted small"><strong class="txt">${pages} sayfa</strong> · görev ${s.readMinPages} sayfa</span>
-        </div>
-        <div class="row gap8">
-          ${book ? `<button class="btn ghost-blue" data-action="pages" data-delta="10">+10 sayfa</button><button class="btn ghost" data-action="pages" data-delta="25">+25</button>` : '<a class="btn ghost-blue" href="#/okuma">Kitap ekle</a>'}
-        </div>
+      <div class="box col gap14">
+        <div class="row between center gap8 wrap"><h2 class="h3 blue">Okuma</h2><span class="muted small">${readToday ? `<strong class="accent">Görev tamam</strong> · ` : ''}Bugün ${[pages ? `<strong class="txt">${pages} sayfa</strong>` : '', readPct ? `<strong class="txt">%${nf(readPct)}</strong> Kindle` : ''].filter(Boolean).join(' · ') || '0'} · görev ${s.readMinPages} sayfa ya da %${s.readMinPercent}</span></div>
+        <div class="bar blue"><div style="width:${readGoalPct}%"></div></div>
+        ${readingBooks.map((b) => `<div class="row wrap gap12 center read-row">
+          ${coverBox(b, 'cover xs')}
+          <div class="col gap6 grow"><span class="row gap8 center"><strong class="small2">${esc(b.title)}</strong>${fmtTag(b)}</span>${bookLine(b)}</div>
+          <div class="row gap8">${readButtons(b)}</div>
+        </div>`).join('') || '<div class="row between center"><span class="muted small">Okunan kitap yok.</span><a class="btn ghost-blue sm" href="#/okuma">Kitap ekle</a></div>'}
       </div>
 
       <div class="grid2">
@@ -261,7 +261,7 @@ function pageToday(st) {
     <a class="card grow2 col gap14 link-card" href="#/ozet">
       <div class="row between baseline"><h2 class="h2">${MONTH_FULL[Number(today().slice(5, 7)) - 1]} özeti</h2><span class="muted small">Rapor kartı ›</span></div>
       <div class="grid4">
-        ${tile('Spor günü', ms.sportDays, 'orange')}${tile('Okunan sayfa', nf(ms.pages, 0), 'blue')}${tile('Biten kitap', ms.books, '')}${tile('Yatırım planı', `${ms.planHit} / ${ms.goals}`, 'accent')}
+        ${tile('Spor günü', ms.sportDays, 'orange')}${tile('Okuma günü', ms.readDays, 'blue')}${tile('Biten kitap', ms.books, '')}${tile('Yatırım planı', `${ms.planHit} / ${ms.goals}`, 'accent')}
       </div>
     </a>
     <a class="card grow1 col gap14 link-card" href="#/yatirim">
@@ -272,8 +272,19 @@ function pageToday(st) {
 }
 const tile = (label, value, color, sub = '') => `<div class="tile"><span class="muted xs">${label}</span><strong class="tile-v ${color}">${value}</strong>${sub}</div>`;
 function bookPct(b) {
-  if (b.total) return Math.min(100, Math.round(((b.page || 0) / b.total) * 100));
-  return b.progress || 0;
+  if (b.format !== 'kindle' && b.total) return Math.min(100, Math.round(((b.page || 0) / b.total) * 100));
+  return Math.round(b.progress || 0);
+}
+const fmtTag = (b) => `<span class="fmt-tag ${b.format === 'kindle' ? 'k' : 'p'}">${b.format === 'kindle' ? 'Kindle' : 'Kitap'}</span>`;
+function bookLine(b) {
+  const p = bookPct(b);
+  return `<div class="bar blue thin"><div style="width:${p}%"></div></div><span class="muted xs">${b.format === 'kindle' ? `%${p}` : `Sayfa ${b.page || 0} / ${b.total} · %${p}`}</span>`;
+}
+function readButtons(b, big = false) {
+  const sm = big ? 'sm' : 'sm';
+  return b.format === 'kindle'
+    ? `<button class="btn ghost-blue ${sm}" data-action="readadd" data-id="${esc(b.id)}" data-delta="1">+%1</button><button class="btn ghost ${sm}" data-action="readadd" data-id="${esc(b.id)}" data-delta="5">+%5</button>`
+    : `<button class="btn ghost-blue ${sm}" data-action="readadd" data-id="${esc(b.id)}" data-delta="10">+10 sayfa</button><button class="btn ghost ${sm}" data-action="readadd" data-id="${esc(b.id)}" data-delta="25">+25</button>`;
 }
 function condText(r) {
   if (r.cond === 'goalPct') { const g = S.data.goals.find((x) => x.id === r.goalId); return `${g ? g.name : 'Hedef'} %${r.target}`; }
@@ -339,10 +350,9 @@ function pageSport() {
 
 // ---------- Okuma ----------
 function readStreak() {
-  const min = S.data.settings.readMinPages;
-  let k = (S.data.days[today()]?.pages || 0) >= min ? today() : addDays(today(), -1);
+  let k = readDone(S.data, S.data.days[today()]) ? today() : addDays(today(), -1);
   let n = 0;
-  while ((S.data.days[k]?.pages || 0) >= min) { n += 1; k = addDays(k, -1); }
+  while (readDone(S.data, S.data.days[k])) { n += 1; k = addDays(k, -1); }
   return n;
 }
 function pageReading(st) {
@@ -358,16 +368,18 @@ function pageReading(st) {
   <section class="col gap14">
     <h2 class="h2">Okunuyor</h2>
     <div class="grid2">
-      ${reading.map((b) => { const p = bookPct(b); const left = b.total ? b.total - (b.page || 0) : null; return `
+      ${reading.map((b) => { const p = bookPct(b); const kindle = b.format === 'kindle'; const left = kindle ? 100 - p : b.total - (b.page || 0); const rate = kindle ? Math.max(1, S.data.settings.readMinPercent) : 26; return `
       <div class="card row gap18">
         ${coverBox(b, 'cover md')}
         <div class="col gap10 grow">
-          <div class="col gap2"><strong class="big-t">${esc(b.title)}</strong><span class="muted small">${esc(b.author || '')}${b.total ? ` · ${b.total} sayfa` : ''}</span></div>
+          <div class="col gap4"><span class="row gap8 center wrap"><strong class="big-t">${esc(b.title)}</strong>${fmtTag(b)}</span><span class="muted small">${esc(b.author || '')}${!kindle && b.total ? ` · ${b.total} sayfa` : ''}</span></div>
           <div class="bar blue"><div style="width:${p}%"></div></div>
-          <div class="row between small muted"><span><strong class="txt">%${p}</strong>${b.total ? ` · sayfa ${b.page || 0}` : ''}</span><span>${left != null && left > 0 ? `~${Math.max(1, Math.ceil(left / 26))} günde biter` : left === 0 ? 'Son sayfa!' : ''}</span></div>
-          <div class="row wrap gap8">
-            <button class="btn ghost-blue sm" data-action="bookpages" data-id="${esc(b.id)}" data-delta="10">+10 sayfa</button>
-            <button class="btn ghost sm" data-action="bookpages" data-id="${esc(b.id)}" data-delta="25">+25</button>
+          <div class="row between small muted"><span><strong class="txt">%${p}</strong>${!kindle ? ` · sayfa ${b.page || 0}` : ''}</span><span>${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!'}</span></div>
+          <div class="row wrap gap8 center">
+            ${readButtons(b)}
+            <label class="inline-in">${kindle ? 'Şu an %' : 'Şu an sayfa'}<input type="number" min="0" max="${kindle ? 100 : b.total}" value="${kindle ? p : b.page || 0}" data-change="setprogress" data-id="${esc(b.id)}" aria-label="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}"></label>
+          </div>
+          <div class="row wrap gap8 center">
             <button class="btn accent-bg sm" data-action="finishbook" data-id="${esc(b.id)}">Bitirdim · +${s.bookXp} XP</button>
             <button class="x" data-action="delbook" data-id="${esc(b.id)}" aria-label="Kitabı sil">×</button>
           </div>
@@ -391,14 +403,19 @@ function pageReading(st) {
       <div class="card col gap4">
         <span class="label">İstatistik</span>
         <div class="kv"><span class="muted">Okuma serisi</span><strong>${readStreak()} gün</strong></div>
-        <div class="kv"><span class="muted">Bu ay sayfa</span><strong>${nf(ms.pages, 0)}</strong></div>
-        <div class="kv"><span class="muted">Günlük ortalama</span><strong>${nf(ms.pages / Math.max(1, ms.days), 0)} sayfa</strong></div>
+        <div class="kv"><span class="muted">Bu ay okuma günü</span><strong>${ms.readDays} / ${ms.days}</strong></div>
+        <div class="kv"><span class="muted">Bu ay sayfa (kitap)</span><strong>${nf(ms.pages, 0)}</strong></div>
+        <div class="kv"><span class="muted">Bu ay Kindle ilerlemesi</span><strong>%${nf(ms.readPct)}</strong></div>
         <div class="kv"><span class="muted">Ort. bitirme süresi</span><strong>${avgSpan ? avgSpan + ' gün' : '—'}</strong></div>
       </div>
       <form class="card col gap12" data-form="addbook">
         <h2 class="h3">Kitap ekle</h2>
         <label>Kitap adı<input name="title" required maxlength="80"></label>
-        <div class="grid2"><label>Yazar<input name="author" maxlength="60"></label><label>Sayfa sayısı<input name="total" inputmode="numeric" required placeholder="320"></label></div>
+        <div class="seg fmt-seg" role="radiogroup" aria-label="Tür">
+          <label class="seg-opt"><input type="radio" name="format" value="kindle" checked>Kindle (%)</label>
+          <label class="seg-opt"><input type="radio" name="format" value="paper">Normal kitap (sayfa)</label>
+        </div>
+        <div class="grid2"><label>Yazar<input name="author" maxlength="60"></label><label class="paper-only">Sayfa sayısı<input name="total" inputmode="numeric" placeholder="320"></label></div>
         <label>Kapak (https görsel linki, isteğe bağlı)<input name="cover" type="url" placeholder="https://…"></label>
         <button class="btn ghost-blue" type="submit">Ekle</button>
       </form>
@@ -561,7 +578,7 @@ function pageSummary() {
       ${tile('En uzun seri', `${m.best} gün`, 'orange', delta(m.best, p.best, ' gün'))}
       ${tile('Kazanılan XP', nf(m.xp, 0), 'accent', delta(m.xp, p.xp))}
       ${tile('Spor günü', m.sportDays, 'orange', delta(m.sportDays, p.sportDays))}
-      ${tile('Okunan sayfa', nf(m.pages, 0), 'blue', delta(m.pages, p.pages))}
+      ${tile('Okuma günü', m.readDays, 'blue', `<span class="muted xs">${nf(m.pages, 0)} sayfa · Kindle %${nf(m.readPct)}</span>`)}
       ${tile('Biten kitap', m.books, 'blue', delta(m.books, p.books))}
       ${tile('Yatırım', `${money('TRY', m.invest.TRY)} · ${money('USD', m.invest.USD)}`, '', `<span class="muted xs">Plan tutan hedef: ${m.planHit} / ${m.goals}</span>`)}
       ${tile('Alınan ödül', m.rewards, 'gold', delta(m.rewards, p.rewards))}
@@ -585,9 +602,9 @@ function pageAdmin() {
   const s = S.data.settings;
   const rules = [
     ['minActionsForDay', 'Günü "tamam" saymak için en az işlem'], ['freezeEvery', 'Freeze kazanımı (her N gün seri)'], ['freezeMax', 'En fazla freeze hakkı'],
-    ['levelStep', 'Level eşiği (LV × N XP)'], ['dayEndHour', 'Gün bitiş saati (0–6)'], ['readMinPages', 'Okuma görevi için en az sayfa'],
+    ['levelStep', 'Level eşiği (LV × N XP)'], ['dayEndHour', 'Gün bitiş saati (0–6)'], ['readMinPages', 'Okuma görevi: en az sayfa (kitap)'], ['readMinPercent', 'Okuma görevi: en az % (Kindle)'],
     ['sportXp', 'Spor kaydı XP'], ['bookXp', 'Biten kitap XP'], ['planXp', 'Yatırım planı tutunca XP'], ['yearlyBookGoal', 'Yıllık kitap hedefi'],
-    ['weeklySportDays', 'Haftalık görev: spor günü'], ['weeklyPages', 'Haftalık görev: sayfa'], ['weeklyBonusXp', 'Haftalık görev bonus XP']
+    ['weeklySportDays', 'Haftalık görev: spor günü'], ['weeklyReadDays', 'Haftalık görev: okuma günü'], ['weeklyBonusXp', 'Haftalık görev bonus XP']
   ];
   return `
   ${pageTitle('Yönetim', 'Kayıtların private veri reposundaki log.json dosyasına commit edilir.')}
@@ -670,15 +687,11 @@ const actions = {
     cleanupDay(key);
     commit(`spor silindi ${key}`, 600);
   },
-  pages(el) {
-    const book = S.data.books.find((b) => b.status === 'reading');
-    addPages(book, Number(el.dataset.delta), curDay());
-  },
-  bookpages(el) { addPages(S.data.books.find((b) => b.id === el.dataset.id), Number(el.dataset.delta), today()); },
+  readadd(el) { readProgress(S.data.books.find((b) => b.id === el.dataset.id), Number(el.dataset.delta), route() === 'bugun' ? curDay() : today()); },
   finishbook(el) {
     const b = S.data.books.find((x) => x.id === el.dataset.id);
     if (!b) return;
-    b.status = 'done'; b.finished = today(); if (b.total) b.page = b.total; b.progress = 100;
+    b.status = 'done'; b.finished = today(); if (b.format !== 'kindle' && b.total) b.page = b.total; b.progress = 100;
     commit(`kitap bitti: ${b.title}`);
   },
   delbook(el) {
@@ -781,16 +794,24 @@ const actions = {
   pairhide() { clearTimeout(pairTimer); S.pairSvg = ''; render(); }
 };
 
-function addPages(book, delta, key) {
+// Kitap ilerlemesi: normal kitapta sayfa, Kindle'da yüzde. Günün okumasına farkı ekler.
+function readProgress(book, delta, key, absolute = null) {
+  if (!book) return;
   const d = dayObj(key);
-  d.pages = Math.max(0, d.pages + delta);
-  if (book) {
-    if (book.total) book.page = Math.min(book.total, Math.max(0, (book.page || 0) + delta));
-    else book.progress = Math.min(100, (book.progress || 0) + 1);
-    if (!book.started) book.started = key;
+  if (book.format === 'kindle') {
+    const old = Number(book.progress) || 0;
+    const nv = Math.min(100, Math.max(0, absolute != null ? absolute : old + delta));
+    book.progress = nv;
+    d.readPct = Math.max(0, +(d.readPct + (nv - old)).toFixed(1));
+  } else {
+    const old = Number(book.page) || 0;
+    const nv = Math.min(book.total || Infinity, Math.max(0, absolute != null ? absolute : old + delta));
+    book.page = nv;
+    d.pages = Math.max(0, d.pages + (nv - old));
   }
+  if (!book.started) book.started = key;
   cleanupDay(key);
-  commit(`okuma ${key}`, 1200);
+  commit(`okuma ${key}: ${book.title}`, 1200);
 }
 function addEntry(goalId, mk, amount) {
   const g = S.data.goals.find((x) => x.id === goalId);
@@ -840,9 +861,10 @@ const forms = {
   },
   addbook(form) {
     const f = new FormData(form);
+    const format = f.get('format') === 'paper' ? 'paper' : 'kindle';
     const total = Math.round(num(f.get('total')));
-    if (!(total > 0)) { setStatus('Sayfa sayısını gir', 'warn'); return; }
-    S.data.books.push({ id: uid('b'), title: String(f.get('title')).trim(), author: String(f.get('author') || '').trim(), total, page: 0, progress: 0,
+    if (format === 'paper' && !(total > 0)) { setStatus('Normal kitap için sayfa sayısını gir', 'warn'); return; }
+    S.data.books.push({ id: uid('b'), format, title: String(f.get('title')).trim(), author: String(f.get('author') || '').trim(), total: format === 'paper' ? total : 0, page: 0, progress: 0,
       cover: safeUrl(String(f.get('cover') || '').trim()), status: 'reading', started: today(), finished: null, rating: 0 });
     commit('yeni kitap');
   },
@@ -877,6 +899,12 @@ const forms = {
   }
 };
 const changes = {
+  setprogress(el) {
+    const b = S.data.books.find((x) => x.id === el.dataset.id);
+    const v = num(el.value);
+    if (!b || !Number.isFinite(v)) return;
+    readProgress(b, 0, today(), v);
+  },
   questxp(el) {
     const q = S.data.quests.find((x) => x.id === el.dataset.id);
     if (!q) return;
@@ -901,7 +929,9 @@ document.addEventListener('change', (e) => {
   const el = e.target.closest('[data-change]');
   if (!el || !changes[el.dataset.change]) return;
   if (!editable()) { blocked(); return; }
+  const before = todayComplete();
   changes[el.dataset.change](el);
+  if (!before && todayComplete()) celebrate();
 });
 document.addEventListener('submit', (e) => {
   const form = e.target.closest('form[data-form]');
