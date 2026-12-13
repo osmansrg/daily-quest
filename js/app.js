@@ -2,9 +2,9 @@ import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare
-} from './logic.js?v=2026121309';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121309';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121309';
+} from './logic.js?v=2026121310';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121310';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121310';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -401,9 +401,9 @@ function pageToday(st) {
     <section class="card grow2 col gap18">
       ${P.head}
       ${P.challenge}
-      <div class="box col gap14">${P.spor}
-      </div>
       <div class="box col gap14">${P.okuma}
+      </div>
+      <div class="box col gap14">${P.spor}
       </div>
       ${P.quests}
     </section>
