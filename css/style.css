@@ -519,3 +519,10 @@ html { transition: background .2s; }
 .whatif.wi-late { border-color: color-mix(in srgb, var(--orange) 60%, var(--card)); background: color-mix(in srgb, var(--orange) 6%, var(--card)); }
 .whatif.wi-late .wi-tag { color: var(--orange); }
 .whatif.wi-late .wi-range { accent-color: var(--orange); }
+
+/* Okuma kartı: mobilde başlık > yazar > format rozeti */
+.tag-below { display: none; }
+@media (max-width: 760px) {
+  .tag-inline { display: none; }
+  .tag-below { display: flex; margin-top: 2px; }
+}
