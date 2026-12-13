@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-13 18:10)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-13 18:40)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -35,8 +35,18 @@
 - Kilometre taşları: %25/%50/%75 geçilince +15 XP (`settings.milestoneXp`, varsayılan 15). `book.ms = { "25": "YYYY-MM-DD" }` olarak saklanır; sadece o güncellemede geçilen taş sayılır (geriye dönük yok).
 - 3D (three.js) sayfa denendi, beğenilmedi, silindi (cb0f795).
 
+## 13 Ara akşam: Yatırım sayfası v3
+- Başlangıç bakiyesi: `goal.initial` (birikime/grafiğe dahil; aylık çubuk ve plan XP'sine dahil değil). Ayarlar modalında "… girişini başlangıç bakiyesine taşı" (ilk ay > plan × 3 ise görünür). Taşıyınca o ayın plan XP'si düşer.
+- Katkı geçmişi: `goal.log = [{ id, date, month, amount }]`; `entries` aylık toplam olarak kalır (XP hesapları buna bakar). Log'u olmayan eski aylar "aylık toplam" satırı (`m:YYYY-MM`). Düzenle / Sil (iki aşamalı) `entries`'i de günceller.
+- Grafik: Y ızgarası (niceStep), sağ uçta "Hedef: ₺3,6 mn" etiketi, hover ipucu (ay, birikim, plana / senaryoya fark; gelecek = TAHMİN). Legend'dan Hedef kaldırıldı.
+- Yeni hedef formu `+ Yeni hedef` kesikli kartla modal'a taşındı; hedef ayarları (ad, tutar, plan, başlangıç) "Ayarlar" modalında; silme orada, iki aşamalı onay.
+- Başlık sağı: tek özet şeridi (ay · TL · USD · plan x/y).
+- Katkı ekle: "Kalanı tamamla (+₺…)" butonu (plan − bu ay).
+- What-if: plan üstü erken → yeşil "N ay daha erken (Ay Yıl)", plan altı → turuncu kutu + "Plan altında: N ay gecikme".
+- "Son girişi geri al" kaldırıldı (geçmişten düzenlenir).
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121316).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121317).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

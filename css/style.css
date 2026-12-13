@@ -481,3 +481,27 @@ html { transition: background .2s; }
   .rd-seg button { flex: 1; min-width: 0; padding: 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .finish-btn.ready, .rd-ms.pop, .book3d { animation: none; transition: none; } }
+
+/* Yatırım v3: özet şeridi, yeni hedef kartı, modal form, katkı geçmişi, grafik ipucu */
+.inv-strip { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 14px; }
+.add-goal-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 120px; padding: 20px; border-radius: 16px; border: 2px dashed var(--line2); background: transparent; color: var(--text); text-align: center; }
+.add-goal-card:hover, .add-goal-card:focus-visible { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.add-plus { font-size: 28px; line-height: 1; color: var(--accent); font-weight: 700; }
+.form-modal { width: 100%; max-width: 460px; padding: 20px; }
+.del-zone { padding-top: 10px; border-top: 1px solid var(--line); min-height: 44px; }
+.btn.link.red { color: var(--red); }
+.btn.danger { background: var(--red); color: #fff; }
+.btn.accent-line { background: transparent; border-color: var(--accent); color: var(--accent); }
+.hist-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); min-height: 44px; }
+.hist-row:last-child { border-bottom: 0; }
+.hist-row.warn { color: var(--red); }
+.hist-in { width: 110px; min-height: 36px; }
+.grid-l { stroke: var(--line); stroke-dasharray: 2 4; }
+.chart-guide { stroke: var(--line2); stroke-width: 1; }
+.chart-hit { cursor: crosshair; touch-action: pan-y; }
+.whatif { transition: border-color .2s, background-color .2s; }
+.whatif.wi-early { border-color: color-mix(in srgb, var(--accent) 70%, var(--card)); }
+.whatif.wi-early .wi-tag { color: var(--accent); }
+.whatif.wi-late { border-color: color-mix(in srgb, var(--orange) 60%, var(--card)); background: color-mix(in srgb, var(--orange) 6%, var(--card)); }
+.whatif.wi-late .wi-tag { color: var(--orange); }
+.whatif.wi-late .wi-range { accent-color: var(--orange); }

@@ -317,7 +317,8 @@ export function weekSummary(data, key) {
 
 // ---------- yatırım ----------
 export function goalSaved(goal) {
-  return Object.values(goal.entries || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+  // initial: başlangıç bakiyesi (aylık girişlere ve plan XP'sine sayılmaz)
+  return (Number(goal.initial) || 0) + Object.values(goal.entries || {}).reduce((a, b) => a + (Number(b) || 0), 0);
 }
 export function goalPct(goal) {
   return goal.target ? Math.min(100, Math.round((goalSaved(goal) / goal.target) * 100)) : 0;
@@ -332,7 +333,7 @@ export function goalSeries(goal, endMonth, months = 12) {
   const start = addMonths(endMonth, -(months - 1));
   const before = Object.entries(goal.entries || {}).filter(([m]) => m < start).reduce((a, [, v]) => a + (Number(v) || 0), 0);
   const out = [];
-  let cum = before;
+  let cum = before + (Number(goal.initial) || 0);
   for (let i = 0; i < months; i++) {
     const mk = addMonths(start, i);
     const v = Number(goal.entries?.[mk]) || 0;

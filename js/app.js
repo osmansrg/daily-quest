@@ -3,16 +3,16 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121316';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121316';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121316';
+} from './logic.js?v=2026121317';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121317';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121317';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
   status: '', statusKind: '', testMsg: '',
   viewDay: null, quickCat: null, quickAmt: null,
   sportSel: null, sportPeriod: 'month',
-  goalSel: null, lastEntry: null,
+  goalSel: null, modal: null, delAsk: false, logEdit: null, logDel: null, logAll: false,
   monthSel: null, pairSvg: '',
   pop: null, whatIf: {}, coverGlow: {}
 };
@@ -817,6 +817,8 @@ function whatIfRange(g) {
   const step = niceStep(g.plan / 20);
   return { step, min: Math.max(step, Math.round((g.plan * 0.25) / step) * step), max: Math.ceil((g.plan * 3) / step) * step };
 }
+const shortAmt = (v) => (v >= 1e6 ? nf(v / 1e6, 1) + ' mn' : v >= 1e3 ? nf(v / 1e3, 0) + ' bin' : nf(v, 0));
+const CH_L = 60, CH_R = 630;
 function chartGeom(g) {
   const mk = monthKey(today());
   const ser = goalSeries(g, mk, 12);
@@ -824,8 +826,10 @@ function chartGeom(g) {
   const proj = [lastCum];
   for (let i = 1; i <= 12; i++) proj.push(Math.min(g.target, lastCum + (g.plan || 0) * i));
   const wiTop = g.plan ? Math.min(g.target, lastCum + whatIfRange(g).max * 12) : 0;
-  const ymax = Math.max(proj[12], lastCum, wiTop, 1) * 1.15;
-  const X = (i) => 48 + (i / 23) * 582;
+  const base = Math.max(proj[12], lastCum, wiTop, 1);
+  // Hedef çok uzakta değilse ölçeğe dahil et; hedef çizgisi ve etiketi görünsün.
+  const ymax = (g.target <= base * 2 ? Math.max(base, g.target) : base) * 1.12;
+  const X = (i) => CH_L + (i / 23) * (CH_R - CH_L);
   const Y = (v) => 210 - (v / ymax) * 190;
   return { mk, ser, lastCum, proj, ymax, X, Y };
 }
@@ -834,21 +838,27 @@ function projPts(G, g, plan) {
   for (let i = 0; i <= 12; i++) out.push(`${G.X(11 + i).toFixed(1)},${G.Y(Math.min(g.target, G.lastCum + plan * i)).toFixed(1)}`);
   return out.join(' ');
 }
-function whatIfText(g, v) {
+// Senaryo metni + renk sınıfı: plan üstü erken → yeşil, plan altı → kehribar.
+function whatIfState(g, v) {
   const left = g.target - goalSaved(g);
   const mk = monthKey(today());
   const a = Math.ceil(left / g.plan), b = Math.ceil(left / v), d = a - b;
-  return `Aylık <strong>${money(g.currency, v)}</strong> ile hedefe <strong>${b} ay</strong> sonra ulaşırsın (${monLabel(addMonths(mk, b), true)}). ${d > 0 ? `Plana göre <strong class="accent">${d} ay önce</strong>.` : d < 0 ? `Plana göre <strong class="red">${-d} ay geç</strong>.` : 'Plandakiyle aynı süre.'}`;
+  const end = monLabel(addMonths(mk, b), true);
+  let tail = 'Plandakiyle aynı süre.', cls = '';
+  if (v > g.plan && d > 0) { tail = `<strong class="wi-tag">${d} ay daha erken (${end})</strong>`; cls = 'wi-early'; }
+  else if (v < g.plan) { tail = `<strong class="wi-tag">Plan altında: ${Math.max(0, -d)} ay gecikme (${end})</strong>`; cls = 'wi-late'; }
+  return { cls, html: `Aylık <strong>${money(g.currency, v)}</strong> ile hedefe <strong>${b} ay</strong> sonra ulaşırsın. ${tail}` };
 }
 function whatIfBox(g) {
   if (!g.plan || g.target - goalSaved(g) <= 0) return '';
   const r = whatIfRange(g);
   const v = S.whatIf[g.id] ?? g.plan;
-  return `<div class="whatif col gap10">
+  const w = whatIfState(g, v);
+  return `<div class="whatif col gap10 ${w.cls}">
     <div class="row between center wrap gap8"><h3 class="h4">Ya aylık farklı yatırırsam?</h3><button type="button" class="btn link sm" data-action="wireset" data-id="${esc(g.id)}">Plana dön</button></div>
     <input type="range" class="wi-range" data-whatif="${esc(g.id)}" min="${r.min}" max="${r.max}" step="${r.step}" value="${v}" aria-label="Aylık senaryo tutarı">
     <div class="row between xs muted"><span>${money(g.currency, r.min)}</span><span>${money(g.currency, r.max)}</span></div>
-    <p class="wi-out small" aria-live="polite">${whatIfText(g, v)}</p>
+    <p class="wi-out small" aria-live="polite">${w.html}</p>
   </div>`;
 }
 function goalChart(g) {
@@ -857,20 +867,138 @@ function goalChart(g) {
   const wi = S.whatIf[g.id] ?? g.plan;
   const pts = (arr, off) => arr.map((v, i) => `${X(off + i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const color = g.color || '#B8FF3C';
-  const short = (v) => (v >= 1e6 ? nf(v / 1e6, 1) + ' mn' : v >= 1e3 ? nf(v / 1e3, 0) + ' bin' : nf(v, 0));
+  const sym = SYM[g.currency];
+  const step = niceStep(ymax / 4);
+  const ticks = [];
+  for (let v = step; v < ymax; v += step) ticks.push(v);
+  const ty = Y(g.target);
   return `<svg viewBox="0 0 640 240" class="chart" role="img" aria-label="${esc(g.name)} birikim grafiği">
-    <line x1="48" y1="20" x2="48" y2="210" style="stroke:var(--line)"/><line x1="48" y1="210" x2="630" y2="210" style="stroke:var(--line)"/>
-    ${g.target <= ymax ? `<line x1="48" y1="${Y(g.target).toFixed(1)}" x2="630" y2="${Y(g.target).toFixed(1)}" style="stroke:var(--gold)" stroke-width="1.5" stroke-dasharray="2 4"/>` : ''}
+    ${ticks.map((v) => `<line x1="${CH_L}" y1="${Y(v).toFixed(1)}" x2="${CH_R}" y2="${Y(v).toFixed(1)}" class="grid-l"/><text x="${CH_L - 6}" y="${(Y(v) + 4).toFixed(1)}" style="fill:var(--muted)" font-size="11" text-anchor="end">${sym}${shortAmt(v)}</text>`).join('')}
+    <line x1="${CH_L}" y1="20" x2="${CH_L}" y2="210" style="stroke:var(--line)"/><line x1="${CH_L}" y1="210" x2="${CH_R}" y2="210" style="stroke:var(--line)"/>
+    ${g.target <= ymax ? `<line x1="${CH_L}" y1="${ty.toFixed(1)}" x2="${CH_R}" y2="${ty.toFixed(1)}" style="stroke:var(--gold)" stroke-width="1.5" stroke-dasharray="2 4"/>
+    <text x="${CH_R}" y="${(ty - 7).toFixed(1)}" style="fill:var(--gold)" font-size="12" font-weight="700" text-anchor="end">Hedef: ${sym}${shortAmt(g.target)}</text>` : ''}
     <polyline points="${pts(proj, 11)}" fill="none" style="stroke:var(--muted)" stroke-width="2" stroke-dasharray="6 6"/>
     ${g.plan ? `<polyline class="wi-line" points="${projPts(G, g, wi)}" fill="none" style="stroke:var(--accent);opacity:${wi === g.plan ? 0 : 1}" stroke-width="2.5" stroke-dasharray="3 5" stroke-linecap="round"/>` : ''}
     <polyline points="${pts(ser.map((x) => x.cum), 0)}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${X(11).toFixed(1)}" cy="${Y(lastCum).toFixed(1)}" r="5" fill="${color}"/>
-    <text x="44" y="24" style="fill:var(--muted)" font-size="11" text-anchor="end">${SYM[g.currency]}${short(ymax)}</text>
-    <text x="44" y="214" style="fill:var(--muted)" font-size="11" text-anchor="end">0</text>
-    <text x="48" y="232" style="fill:var(--muted)" font-size="11">${monLabel(ser[0].month)}</text>
+    <text x="${CH_L - 6}" y="214" style="fill:var(--muted)" font-size="11" text-anchor="end">0</text>
+    <text x="${CH_L}" y="232" style="fill:var(--muted)" font-size="11">${monLabel(ser[0].month)}</text>
     <text x="${X(11).toFixed(1)}" y="232" style="fill:var(--text)" font-size="11" text-anchor="middle">${monLabel(mk)}</text>
-    <text x="630" y="232" style="fill:var(--muted)" font-size="11" text-anchor="end">${monLabel(addMonths(mk, 12))}</text>
+    <text x="${CH_R}" y="232" style="fill:var(--muted)" font-size="11" text-anchor="end">${monLabel(addMonths(mk, 12))}</text>
+    <line class="chart-guide" x1="0" y1="20" x2="0" y2="210" visibility="hidden"/>
+    <circle class="chart-gdot" r="5" fill="${color}" visibility="hidden"/>
+    <rect class="chart-hit" data-goal="${esc(g.id)}" x="${CH_L}" y="10" width="${CH_R - CH_L}" height="205" fill="transparent"/>
   </svg>`;
+}
+// Grafik ipucu: ay, kümülatif tutar, plana / senaryoya göre fark.
+let chartTipEl = null;
+function hideChartTip() {
+  if (chartTipEl) chartTipEl.hidden = true;
+  for (const el of document.querySelectorAll('.chart-guide, .chart-gdot')) el.setAttribute('visibility', 'hidden');
+}
+function showChartTip(hit, cx, cy) {
+  const g = S.data.goals.find((x) => x.id === hit.dataset.goal);
+  const svg = hit.ownerSVGElement;
+  if (!g || !svg) return;
+  const G = chartGeom(g);
+  const box = svg.getBoundingClientRect();
+  const sx = ((cx - box.left) / box.width) * 640;
+  const i = Math.max(0, Math.min(23, Math.round(((sx - CH_L) / (CH_R - CH_L)) * 23)));
+  const sym = (v) => money(g.currency, v);
+  const sign = (v) => `${v >= 0 ? '+' : '−'}${sym(Math.abs(v))}`;
+  const wi = S.whatIf[g.id] ?? g.plan;
+  let month, val, lines;
+  if (i <= 11) {
+    const p = G.ser[i];
+    month = p.month; val = p.cum;
+    lines = [`Birikim <strong>${sym(p.cum)}</strong>`, `Bu ay <strong>${sign(p.value)}</strong>${g.plan ? ` <span class="muted">· plan ${sym(g.plan)}</span>` : ''}`];
+    if (g.plan) lines.push(`Plana göre <strong class="${p.value >= g.plan ? 'accent' : 'orange'}">${sign(p.value - g.plan)}</strong>`);
+  } else {
+    const n = i - 11;
+    const pv = Math.min(g.target, G.lastCum + (g.plan || 0) * n);
+    const wv = Math.min(g.target, G.lastCum + wi * n);
+    month = addMonths(G.mk, n); val = wi !== g.plan ? wv : pv;
+    lines = [`Plan devam ederse <strong>${sym(pv)}</strong>`];
+    if (g.plan && wi !== g.plan) lines.push(`Senaryo <strong>${sym(wv)}</strong> <strong class="${wv >= pv ? 'accent' : 'orange'}">(${sign(wv - pv)})</strong>`);
+    lines.push(`Hedefe kalan <strong>${sym(Math.max(0, g.target - val))}</strong>`);
+  }
+  const gx = G.X(i), gy = G.Y(val);
+  const guide = svg.querySelector('.chart-guide'), dot = svg.querySelector('.chart-gdot');
+  guide.setAttribute('x1', gx); guide.setAttribute('x2', gx); guide.setAttribute('visibility', 'visible');
+  dot.setAttribute('cx', gx); dot.setAttribute('cy', gy); dot.setAttribute('visibility', 'visible');
+  if (!chartTipEl) {
+    chartTipEl = document.createElement('div');
+    chartTipEl.className = 'heat-tip';
+    chartTipEl.setAttribute('role', 'tooltip');
+    document.body.appendChild(chartTipEl);
+  }
+  chartTipEl.innerHTML = `<div class="row between gap12 center"><strong>${monLabel(month, true)}</strong>${i > 11 ? '<span class="pix xs2 muted">TAHMİN</span>' : i === 11 ? '<span class="pix xs2 accent">BU AY</span>' : ''}</div>
+    <div class="col gap4">${lines.map((l) => `<span class="small">${l}</span>`).join('')}</div>`;
+  chartTipEl.hidden = false;
+  const w = chartTipEl.offsetWidth, h = chartTipEl.offsetHeight;
+  const px = box.left + (gx / 640) * box.width;
+  const py = box.top + (gy / 240) * box.height;
+  chartTipEl.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, px - w / 2))}px`;
+  chartTipEl.style.top = `${py - h - 14 < 8 ? py + 14 : py - h - 14}px`;
+}
+// Katkı geçmişi: log kayıtları + log'u olmayan eski aylık toplamlar ("m:YYYY-MM").
+function goalHistory(g) {
+  const log = Array.isArray(g.log) ? g.log : [];
+  const rows = log.filter((e) => Number(g.entries?.[e.month]) > 0).map((e) => ({ ...e }));
+  for (const [m, v] of Object.entries(g.entries || {})) {
+    const rest = (Number(v) || 0) - log.filter((e) => e.month === m).reduce((a, e) => a + e.amount, 0);
+    if (rest > 0.005) rows.push({ id: `m:${m}`, month: m, date: '', amount: rest, legacy: true });
+  }
+  return rows.sort((a, b) => (b.month + (b.date || '')).localeCompare(a.month + (a.date || '')));
+}
+function historyCard(g) {
+  const rows = goalHistory(g);
+  const shown = S.logAll ? rows : rows.slice(0, 8);
+  const label = (e) => (e.legacy ? `${monLabel(e.month, true)} · aylık toplam` : e.date.slice(0, 7) === e.month ? fmtDay(e.date, { day: 'numeric', month: 'short', year: 'numeric' }) : `${monLabel(e.month, true)} · ${fmtDay(e.date, { day: 'numeric', month: 'short' })} girildi`);
+  const row = (e) => {
+    const id = esc(e.id);
+    if (S.logEdit === e.id) return `<div class="hist-row edit"><span class="small grow">${label(e)}</span><input class="hist-in" inputmode="decimal" value="${e.amount}" aria-label="Yeni tutar" data-login="${id}"><button type="button" class="btn accent-bg sm" data-action="logsave" data-id="${id}">Kaydet</button><button type="button" class="btn link" data-action="logcancel">İptal</button></div>`;
+    if (S.logDel === e.id) return `<div class="hist-row warn"><span class="small grow">${money(g.currency, e.amount)} silinsin mi?</span><button type="button" class="btn danger sm" data-action="logdel" data-id="${id}">Evet, sil</button><button type="button" class="btn link" data-action="logcancel">Vazgeç</button></div>`;
+    return `<div class="hist-row"><span class="small grow">${label(e)}</span><strong class="small">+${money(g.currency, e.amount)}</strong><button type="button" class="btn link" data-action="logedit" data-id="${id}">Düzenle</button><button type="button" class="btn link" data-action="logdelask" data-id="${id}">Sil</button></div>`;
+  };
+  return `<section class="card col gap10">
+    <div class="row between baseline"><h2 class="h3">Katkı geçmişi</h2><span class="muted xs">${esc(g.name)}</span></div>
+    ${rows.length ? `<div class="col">${shown.map(row).join('')}</div>` : '<span class="muted small">Henüz katkı yok.</span>'}
+    ${rows.length > 8 ? `<button type="button" class="btn link" data-action="logall">${S.logAll ? 'Daha az göster' : `Tümünü göster (${rows.length})`}</button>` : ''}
+  </section>`;
+}
+// Başlangıç bakiyesine taşınabilecek ilk ay: plan × 3'ten büyük, tek seferlik giriş.
+function outlierMonth(g) {
+  const ms = Object.keys(g.entries || {}).sort();
+  if (!ms.length || !g.plan) return null;
+  const v = Number(g.entries[ms[0]]) || 0;
+  return v > g.plan * 3 ? { month: ms[0], amount: v } : null;
+}
+function goalModal() {
+  const m = S.modal;
+  if (!m) return '';
+  const g = m.type === 'goalset' ? S.data.goals.find((x) => x.id === m.id) : null;
+  if (m.type === 'goalset' && !g) return '';
+  const o = g && outlierMonth(g);
+  const body = g ? `<form class="col gap12" data-form="editgoal">
+      <div class="row between center"><h2 class="h3">Hedef ayarları</h2><button type="button" class="x" data-action="modalclose" aria-label="Kapat">×</button></div>
+      <label>Ad<input name="name" required maxlength="40" value="${esc(g.name)}"></label>
+      <div class="grid2"><label>Hedef tutar<input name="target" inputmode="decimal" required value="${g.target}"></label><label>Aylık plan<input name="plan" inputmode="decimal" required value="${g.plan}"></label></div>
+      <label>Başlangıç bakiyesi (${g.currency === 'USD' ? 'USD' : 'TL'})<input name="initial" inputmode="decimal" value="${Number(g.initial) || 0}"></label>
+      <span class="muted xs">Başlangıç bakiyesi birikime ve grafiğe eklenir, aylık çubuklarda ve plan XP'sinde sayılmaz.</span>
+      ${o ? `<button type="button" class="btn ghost sm" data-action="toinitial" data-id="${esc(g.id)}">${monLabel(o.month, true)} girişini (${money(g.currency, o.amount)}) başlangıç bakiyesine taşı</button>` : ''}
+      <button class="btn accent-bg" type="submit">Kaydet</button>
+      <div class="row between center wrap gap8 del-zone">${S.delAsk
+        ? `<span class="small">"${esc(g.name)}" ve tüm girişleri silinecek. Emin misin?</span><div class="row gap8"><button type="button" class="btn danger sm" data-action="delgoal" data-id="${esc(g.id)}">Evet, sil</button><button type="button" class="btn link" data-action="delgoalno">Vazgeç</button></div>`
+        : '<button type="button" class="btn link red" data-action="delgoalask">Hedefi sil…</button>'}</div>
+    </form>` : `<form class="col gap12" data-form="addgoal">
+      <div class="row between center"><h2 class="h3">Yeni hedef</h2><button type="button" class="x" data-action="modalclose" aria-label="Kapat">×</button></div>
+      <label>Ad<input name="name" required maxlength="40" placeholder="Örn. ABD ETF portföyü" data-autofocus></label>
+      <div class="grid2"><label>Hedef tutar<input name="target" inputmode="decimal" required placeholder="20000"></label><label>Para birimi<select name="currency"><option value="TRY">TL (₺)</option><option value="USD">USD ($)</option></select></label></div>
+      <div class="grid2"><label>Aylık plan<input name="plan" inputmode="decimal" required placeholder="500"></label><label>Başlangıç bakiyesi<input name="initial" inputmode="decimal" placeholder="0"></label></div>
+      <button class="btn gold-bg" type="submit">Hedef ekle</button>
+    </form>`;
+  return `<div class="modal" data-backdrop role="dialog" aria-modal="true" aria-label="${g ? 'Hedef ayarları' : 'Yeni hedef'}"><div class="modal-box form-modal">${body}</div></div>`;
 }
 function pageInvest() {
   const goals = S.data.goals;
@@ -881,47 +1009,49 @@ function pageInvest() {
   const ser = g ? goalSeries(g, mk, 12) : [];
   const mmax = g ? Math.max(1, g.plan || 0, ...ser.map((x) => x.value)) : 1;
   const quick = g ? [...new Set([g.plan / 4, g.plan / 2, g.plan].map((v) => Math.round(v)).filter((v) => v > 0))] : [];
+  const thisMonth = g ? Number(g.entries?.[mk]) || 0 : 0;
+  const rest = g && g.plan ? Math.round(g.plan - thisMonth) : 0;
+  const mon = MON[Number(mk.slice(5)) - 1];
+  const curs = [...new Set(goals.map((x) => x.currency))];
+  const strip = goals.length ? `<div class="inv-strip"><span class="muted">${mon}</span>${curs.map((c) => `<strong>${money(c, ms.invest[c] || 0)}</strong>`).join('<span class="muted">·</span>')}<span class="muted">·</span><span>Plan <strong class="${ms.planHit === ms.goals ? 'accent' : ''}">${ms.planHit}/${ms.goals}</strong> tuttu</span></div>` : '';
+  const addCard = `<button type="button" class="add-goal-card" data-action="goalmodal" data-type="addgoal"><span class="add-plus">+</span><strong>Yeni hedef</strong>${goals.length ? '' : '<span class="muted small">İlk hedefini ekle (ör. ABD ETF · USD, Ev birikimi · TL)</span>'}</button>`;
   return `
   ${readonlyBanner()}
-  ${pageTitle('Yatırım hedefleri', 'Her ay ayırdığın tutarı gir; hedefe ne kadar kaldığını gör.', `<div class="row gap12 wrap">${tile(`${MON[Number(mk.slice(5)) - 1]} · TL`, money('TRY', ms.invest.TRY), '')}${tile(`${MON[Number(mk.slice(5)) - 1]} · USD`, money('USD', ms.invest.USD), '')}${tile('Aylık plan tutturuldu', `${ms.planHit} / ${ms.goals}`, 'accent')}</div>`)}
-  ${goals.length ? `<div class="grid3">
+  ${pageTitle('Yatırım hedefleri', 'Her ay ayırdığın tutarı gir; hedefe ne kadar kaldığını gör.', strip)}
+  <div class="grid3">
     ${goals.map((x, i) => { const c = x.color || GOAL_COLORS[i % 6]; const eta = goalEta(x, mk); return `<button class="goal-card ${x.id === S.goalSel ? 'on' : ''}" style="--c:${c}" data-action="goalsel" data-id="${esc(x.id)}" aria-pressed="${x.id === S.goalSel}">
       <div class="row between center gap8"><strong>${esc(x.name)}</strong><span class="cur">${x.currency === 'USD' ? 'USD' : 'TL'}</span></div>
       <div class="row baseline gap8 wrap"><span class="display-s">${money(x.currency, goalSaved(x))}</span><span class="muted small">/ ${money(x.currency, x.target)}</span></div>
       <div class="bar"><div style="width:${goalPct(x)}%;background:${c}"></div></div>
       <div class="row between small muted"><span>%${goalPct(x)} · aylık plan ${money(x.currency, x.plan)}</span><span>Bitiş: ${/^\d{4}-\d{2}$/.test(eta) ? monLabel(eta, true) : eta}</span></div></button>`; }).join('')}
-  </div>` : '<div class="empty">Henüz hedef yok. Sağdaki formdan ilk hedefini ekle (ör. ABD ETF · USD, Ev birikimi · TL).</div>'}
+    ${addCard}
+  </div>
   <div class="row wrap gap20 stretch">
     ${g ? `<section class="card grow2 col gap14">
       <div class="row between baseline wrap gap8">
-        <h2 class="h2">${esc(g.name)} · birikim</h2>
-        <div class="row gap14 xs muted center"><span class="row gap6 center"><span class="lg-line" style="background:${g.color}"></span>Gerçekleşen</span><span class="row gap6 center"><span class="lg-dash"></span>Plan devam ederse</span><span class="row gap6 center"><span class="lg-dash wi"></span>Senaryo</span><span class="row gap6 center"><span class="lg-dot"></span>Hedef</span></div>
+        <div class="row gap10 center"><h2 class="h2">${esc(g.name)} · birikim</h2><button type="button" class="btn link" data-action="goalmodal" data-type="goalset" data-id="${esc(g.id)}">Ayarlar</button></div>
+        <div class="row gap14 xs muted center"><span class="row gap6 center"><span class="lg-line" style="background:${g.color}"></span>Gerçekleşen</span><span class="row gap6 center"><span class="lg-dash"></span>Plan devam ederse</span><span class="row gap6 center"><span class="lg-dash wi"></span>Senaryo</span></div>
       </div>
+      ${Number(g.initial) ? `<span class="muted xs">Başlangıç bakiyesi ${money(g.currency, g.initial)} dahil.</span>` : ''}
       ${goalChart(g)}
       ${whatIfBox(g)}
       <h3 class="h4">Aylık yatırılan</h3>
       <div class="bars sm">${ser.map((x, i) => `<div class="bar-col"><span class="muted xs">${x.value ? nf(x.value >= 1000 ? x.value / 1000 : x.value, 1) + (x.value >= 1000 ? 'b' : '') : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((x.value / mmax) * 100))}px;background:${i === 11 ? g.color : x.value >= g.plan ? 'var(--bar-hit)' : 'var(--bar-miss)'}"></div><span class="xs ${i === 11 ? 'txt' : 'muted'}">${MON[Number(x.month.slice(5)) - 1]}</span></div>`).join('')}</div>
-    </section>` : ''}
+    </section>
     <aside class="grow1 col gap20">
-      ${g ? `<form class="card col gap12" data-form="addentry">
+      <form class="card col gap12" data-form="addentry">
         <h2 class="h3">Katkı ekle</h2>
         <span class="muted small">${esc(g.name)} · ${g.currency === 'USD' ? 'USD' : 'TL'}</span>
-        <div class="row wrap gap8">${quick.map((v) => `<button type="button" class="btn ghost sm" data-action="quickentry" data-v="${v}">+ ${money(g.currency, v)}</button>`).join('')}</div>
+        <div class="row wrap gap8">${quick.map((v) => `<button type="button" class="btn ghost sm" data-action="quickentry" data-v="${v}">+ ${money(g.currency, v)}</button>`).join('')}${rest > 0 ? `<button type="button" class="btn accent-line sm" data-action="quickentry" data-v="${rest}">Kalanı tamamla (+${money(g.currency, rest)})</button>` : ''}</div>
         <div class="grid2"><label>Tutar<input name="amount" inputmode="decimal" placeholder="0"></label><label>Ay<input name="month" type="month" value="${mk}" max="${mk}"></label></div>
         <button class="btn accent-bg" type="submit">Ekle</button>
-        <span class="muted small">${MON[Number(mk.slice(5)) - 1]} toplamı: <strong class="txt">${money(g.currency, g.entries?.[mk] || 0)}</strong> · plan ${money(g.currency, g.plan)}</span>
-        <div class="row wrap gap12">${S.lastEntry ? '<button type="button" class="btn link" data-action="undoentry">Son girişi geri al</button>' : ''}<button type="button" class="btn link" data-action="delgoal" data-id="${esc(g.id)}">Hedefi sil</button></div>
-      </form>` : ''}
-      <form class="card col gap12" data-form="addgoal">
-        <h2 class="h3">Yeni hedef</h2>
-        <label>Ad<input name="name" required maxlength="40" placeholder="Örn. ABD ETF portföyü"></label>
-        <div class="grid2"><label>Hedef tutar<input name="target" inputmode="decimal" required placeholder="20000"></label><label>Para birimi<select name="currency"><option value="TRY">TL (₺)</option><option value="USD">USD ($)</option></select></label></div>
-        <label>Aylık plan<input name="plan" inputmode="decimal" required placeholder="500"></label>
-        <button class="btn gold-bg" type="submit">Hedef ekle</button>
+        <span class="muted small">${mon} toplamı: <strong class="txt">${money(g.currency, thisMonth)}</strong> · plan ${money(g.currency, g.plan)}${g.plan && rest <= 0 ? ' <strong class="accent">✓</strong>' : ''}</span>
       </form>
-    </aside>
+      ${historyCard(g)}
+    </aside>` : ''}
   </div>
-  <span class="muted xs">Tutarlar elle girilir; kur ya da piyasa verisi çekilmez. TL ve USD hedefler kendi para biriminde toplanır. Aylık planı tutturduğun her hedef +${S.data.settings.planXp} XP.</span>`;
+  <span class="muted xs">Tutarlar elle girilir; kur ya da piyasa verisi çekilmez. TL ve USD hedefler kendi para biriminde toplanır. Aylık planı tutturduğun her hedef +${S.data.settings.planXp} XP.</span>
+  ${goalModal()}`;
 }
 
 // ---------- Ödüller ----------
@@ -1151,6 +1281,9 @@ function render() {
   document.title = danger ? '⚠ Seri tehlikede · Daily Quest' : 'Daily Quest';
   app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}<div id="danger-slot">${danger}</div>${pages[r](st)}</div>`;
   if (r === 'okuma') sampleCovers();
+  hideChartTip();
+  if (S.modal && r === 'yatirim') app.querySelector('.modal [data-autofocus]')?.focus();
+  if (S.modal && r !== 'yatirim') S.modal = null;
 }
 
 function setQuestCount(q, value) {
@@ -1169,7 +1302,7 @@ function setQuestCount(q, value) {
 }
 
 // ---------- olaylar ----------
-const READ_ONLY_OK = new Set(['wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
+const READ_ONLY_OK = new Set(['wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide', 'goalmodal', 'modalclose', 'delgoalno', 'logall', 'logcancel']);
 
 const actions = {
   day(el) { const n = addDays(curDay(), Number(el.dataset.delta)); S.viewDay = n >= today() ? null : n; render(); },
@@ -1238,22 +1371,39 @@ const actions = {
     S.data.sportCats = S.data.sportCats.filter((x) => x.id !== c.id);
     commit(`kategori silindi: ${c.label}`);
   },
-  goalsel(el) { S.goalSel = el.dataset.id; S.lastEntry = null; render(); },
+  goalsel(el) { S.goalSel = el.dataset.id; S.logEdit = S.logDel = null; S.logAll = false; render(); },
   quickentry(el) { addEntry(S.goalSel, monthKey(today()), Number(el.dataset.v)); },
-  undoentry() {
-    const e = S.lastEntry;
-    if (!e) return;
-    const g = S.data.goals.find((x) => x.id === e.goal);
-    if (g) { g.entries[e.month] = Math.max(0, (g.entries[e.month] || 0) - e.amount); if (!g.entries[e.month]) delete g.entries[e.month]; }
-    S.lastEntry = null;
-    commit('yatırım girişi geri alındı');
-  },
+  goalmodal(el) { S.modal = { type: el.dataset.type, id: el.dataset.id }; S.delAsk = false; render(); },
+  modalclose() { S.modal = null; S.delAsk = false; render(); },
+  delgoalask() { S.delAsk = true; render(); },
+  delgoalno() { S.delAsk = false; render(); },
   delgoal(el) {
     const g = S.data.goals.find((x) => x.id === el.dataset.id);
-    if (!g || !confirm(`"${g.name}" hedefi ve tüm girişleri silinsin mi?`)) return;
+    if (!g || !S.delAsk) return;
     S.data.goals = S.data.goals.filter((x) => x !== g);
+    S.modal = null; S.delAsk = false;
     commit(`hedef silindi: ${g.name}`);
   },
+  toinitial(el) {
+    const g = S.data.goals.find((x) => x.id === el.dataset.id);
+    const o = g && outlierMonth(g);
+    if (!o) return;
+    g.initial = (Number(g.initial) || 0) + o.amount;
+    delete g.entries[o.month];
+    if (Array.isArray(g.log)) g.log = g.log.filter((e) => e.month !== o.month);
+    commit(`başlangıç bakiyesi: ${g.name} ${o.month}`);
+  },
+  logall() { S.logAll = !S.logAll; render(); },
+  logedit(el) { S.logEdit = el.dataset.id; S.logDel = null; render(); document.querySelector('.hist-in')?.select(); },
+  logdelask(el) { S.logDel = el.dataset.id; S.logEdit = null; render(); },
+  logcancel() { S.logEdit = S.logDel = null; render(); },
+  logsave(el) {
+    const inp = el.closest('.hist-row')?.querySelector('.hist-in');
+    const v = num(inp?.value);
+    if (!(v > 0)) { setStatus('Tutarı kontrol et (silmek için Sil)', 'warn'); return; }
+    setLogAmount(el.dataset.id, v);
+  },
+  logdel(el) { setLogAmount(el.dataset.id, 0); },
   claim(el) {
     const r = S.data.rewards.find((x) => x.id === el.dataset.id);
     if (!r) return;
@@ -1388,8 +1538,25 @@ function addEntry(goalId, mk, amount) {
   if (!g || !(amount > 0)) return;
   g.entries ||= {};
   g.entries[mk] = (Number(g.entries[mk]) || 0) + amount;
-  S.lastEntry = { goal: g.id, month: mk, amount };
+  if (!Array.isArray(g.log)) g.log = [];
+  g.log.push({ id: uid('e'), date: today(), month: mk, amount });
   commit(`yatırım ${mk}: ${g.name} +${amount}`, 600);
+}
+// Katkı geçmişi satırını düzelt / sil (amount 0 = sil). "m:YYYY-MM" = log'u olmayan eski aylık toplam.
+function setLogAmount(id, amount) {
+  const g = S.data.goals.find((x) => x.id === S.goalSel);
+  if (!g) return;
+  const row = goalHistory(g).find((e) => e.id === id);
+  if (!row) return;
+  const m = row.month;
+  g.entries[m] = Math.max(0, (Number(g.entries[m]) || 0) + amount - row.amount);
+  if (!g.entries[m]) delete g.entries[m];
+  if (!row.legacy) {
+    if (amount > 0) g.log.find((e) => e.id === id).amount = amount;
+    else g.log = g.log.filter((e) => e.id !== id);
+  }
+  S.logEdit = S.logDel = null;
+  commit(`yatırım ${m}: ${g.name} ${amount > 0 ? `düzeltildi ${amount}` : 'silindi'}`);
 }
 // "20.000" → 20000 (binlik nokta), "5,5" ve "5.5" → 5.5
 const num = (v) => {
@@ -1441,13 +1608,27 @@ const forms = {
   },
   addgoal(form) {
     const f = new FormData(form);
-    const target = num(f.get('target')), plan = num(f.get('plan'));
-    if (!(target > 0) || !(plan >= 0)) { setStatus('Tutarları kontrol et', 'warn'); return; }
+    const target = num(f.get('target')), plan = num(f.get('plan')), initial = num(f.get('initial') || 0);
+    if (!(target > 0) || !(plan >= 0) || !(initial >= 0)) { setStatus('Tutarları kontrol et', 'warn'); return; }
     const id = uid('g');
     S.data.goals.push({ id, name: String(f.get('name')).trim(), currency: f.get('currency') === 'USD' ? 'USD' : 'TRY', target, plan,
-      color: GOAL_COLORS[S.data.goals.length % 6], entries: {} });
+      ...(initial ? { initial } : {}), color: GOAL_COLORS[S.data.goals.length % 6], entries: {}, log: [] });
     S.goalSel = id;
+    S.modal = null;
     commit('yeni yatırım hedefi');
+  },
+  editgoal(form) {
+    const g = S.data.goals.find((x) => x.id === S.modal?.id);
+    if (!g) return;
+    const f = new FormData(form);
+    const target = num(f.get('target')), plan = num(f.get('plan')), initial = num(f.get('initial') || 0);
+    if (!(target > 0) || !(plan >= 0) || !(initial >= 0)) { setStatus('Tutarları kontrol et', 'warn'); return; }
+    g.name = String(f.get('name')).trim() || g.name;
+    Object.assign(g, { target, plan });
+    if (initial) g.initial = initial; else delete g.initial;
+    S.modal = null;
+    delete S.whatIf[g.id];
+    commit(`hedef güncellendi: ${g.name}`);
   },
   addentry(form) {
     const f = new FormData(form);
@@ -1495,6 +1676,7 @@ const changes = {
 
 const blocked = () => { setStatus('Salt okunur: önce Yönetim\'den bağlan', 'warn'); };
 document.addEventListener('click', (e) => {
+  if (e.target.matches?.('.modal[data-backdrop]')) { actions.modalclose(); return; }
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled) return;
   const name = el.dataset.action;
@@ -1536,7 +1718,21 @@ document.addEventListener('input', (e) => {
   S.whatIf[g.id] = v;
   const line = document.querySelector('.wi-line');
   if (line) { line.setAttribute('points', projPts(chartGeom(g), g, v)); line.style.opacity = v === g.plan ? 0 : 1; }
-  el.closest('.whatif').querySelector('.wi-out').innerHTML = whatIfText(g, v);
+  const box = el.closest('.whatif');
+  const w = whatIfState(g, v);
+  box.classList.remove('wi-early', 'wi-late');
+  if (w.cls) box.classList.add(w.cls);
+  box.querySelector('.wi-out').innerHTML = w.html;
+});
+document.addEventListener('pointermove', (e) => {
+  const hit = e.target.closest?.('.chart-hit');
+  if (hit) showChartTip(hit, e.clientX, e.clientY); else if (chartTipEl && !chartTipEl.hidden) hideChartTip();
+});
+document.addEventListener('pointerleave', hideChartTip);
+addEventListener('scroll', hideChartTip, { passive: true });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && S.modal) actions.modalclose();
+  if (e.key === 'Enter' && e.target.matches?.('.hist-in')) { e.preventDefault(); e.target.closest('.hist-row').querySelector('[data-action="logsave"]')?.click(); }
 });
 document.addEventListener('mouseover', (e) => {
   const c = e.target.closest?.('.heat .cell[data-key]');
