@@ -599,3 +599,6 @@ html { transition: background .2s; }
 
 /* Meydan okuma: sağ sütunda seri kartının altında; tamamlanınca check */
 .ch-check { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--blue); color: var(--card); box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 55%, transparent); }
+
+/* Durum: "Bağlı" / "Kaydedildi" (ok) yalnızca yeşil nokta; metin ekran okuyucu ve title için kalır */
+.status[data-kind="ok"]:not(:empty) { font-size: 0; line-height: 0; width: 10px; height: 10px; flex: none; display: inline-block; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent); overflow: hidden; }

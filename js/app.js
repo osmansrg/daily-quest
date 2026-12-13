@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121332';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121332';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121332';
+} from './logic.js?v=2026121333';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121333';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121333';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -300,7 +300,7 @@ function commit(message, debounce = 0) {
 function setStatus(text, kind) {
   S.status = text; S.statusKind = kind;
   const el = document.getElementById('status');
-  if (el) { el.textContent = text; el.dataset.kind = kind; }
+  if (el) { el.textContent = text; el.dataset.kind = kind; el.title = text; }
 }
 
 // ---------- iskelet ----------
@@ -324,7 +324,7 @@ function header(st, cur) {
       </nav>
     </div>
     <div class="tb-right row gap12 wrap center">
-      <span id="status" class="status" data-kind="${S.statusKind}" role="status">${esc(S.status)}</span>
+      <span id="status" class="status" data-kind="${S.statusKind}" role="status" title="${esc(S.status)}">${esc(S.status)}</span>
       <span class="lv pix">LV ${st.level}</span>
       <div class="xp"><div class="xp-top"><span>XP</span><span>${st.into} / ${st.need}</span></div><div class="bar"><div style="width:${pct}%"></div></div></div>
       <span class="streak-pill" title="Seri">${icon('fire', 16)}<span>${st.streak}</span></span>
