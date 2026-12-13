@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121347';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121347';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121347';
+} from './logic.js?v=2026121348';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121348';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121348';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -318,20 +318,20 @@ function header(st, cur) {
   return `
   <header class="topbar card">
     <div class="tb-left row gap24 wrap center">
-      <a class="logo" href="#/bugun">DAILY QUEST</a>
+      <a class="logo" href="#/bugun" title="Bugün">DAILY QUEST</a>
       <nav class="nav" aria-label="Sayfalar">
-        ${ROUTES.map(([id, label, ic, mob]) => `<a href="#/${id}" class="${id === cur ? 'on' : ''}" data-m="${mob}" ${id === cur ? 'aria-current="page"' : ''}>${icon(ic, 20, 'class="nav-ic"')}<span>${label}</span></a>`).join('')}
+        ${ROUTES.filter(([id]) => id !== 'yonetim').map(([id, label, ic, mob]) => `<a href="#/${id}" class="${id === cur ? 'on' : ''}" data-m="${mob}" ${id === cur ? 'aria-current="page"' : ''}>${icon(ic, 20, 'class="nav-ic"')}<span>${label}</span></a>`).join('')}
       </nav>
     </div>
     <div class="tb-right row gap12 wrap center">
       <span id="status" class="status" data-kind="${S.statusKind}" role="status" title="${esc(S.status)}">${esc(S.status)}</span>
       <span class="lv pix">LV ${st.level}</span>
-      <div class="xp"><div class="xp-top"><span>XP</span><span>${st.into} / ${st.need}</span></div><div class="bar"><div style="width:${pct}%"></div></div></div>
-      <span class="streak-pill" title="Seri">${icon('fire', 16)}<span>${st.streak}</span></span>
+      <div class="xp ${pct >= 85 ? 'near' : ''}" title="%${pct} · Sonraki seviyeye ${st.need - st.into} XP"><div class="xp-top"><span>XP</span><span>${st.into} / ${st.need} <span class="xp-pct">· %${pct}</span></span></div><div class="bar"><div style="width:${pct}%"></div></div></div>
+      ${streakPill(st)}
       <span class="tb-icons row gap8">
         <button class="theme-btn" data-action="theme" aria-label="${isLight() ? 'Koyu temaya geç' : 'Açık temaya geç'}" title="${isLight() ? 'Koyu tema' : 'Açık tema'}">${icon(isLight() ? 'moon' : 'sun', 18)}</button>
         <a class="icon-link mob-only" href="#/oduller" aria-label="Ödüller">${icon('gift', 20)}</a>
-        <a class="icon-link mob-only" href="#/yonetim" aria-label="Yönetim">${icon('gear', 20)}</a>
+        <a class="icon-link gear-link ${cur === 'yonetim' ? 'on' : ''}" href="#/yonetim" aria-label="Yönetim" title="Yönetim" ${cur === 'yonetim' ? 'aria-current="page"' : ''}>${icon('gear', 20)}</a>
       </span>
     </div>
   </header>`;
@@ -364,6 +364,13 @@ function leftText(ms) {
   const m = Math.max(0, Math.floor(ms / 60000));
   return `${String(Math.floor(m / 60)).padStart(2, '0')}s ${String(m % 60).padStart(2, '0')}dk`;
 }
+// Üst bardaki seri rozeti: gün bitimine (dayEndHour) kalan süre; son 3 saatte ve gün tamam değilse yanıp söner.
+function streakPill(st) {
+  const left = dayDeadline() - Date.now();
+  const done = todayComplete();
+  const urgent = !done && left < 3 * 3600e3;
+  return `<span class="streak-pill ${urgent ? 'urgent' : ''}" data-deadline="${dayDeadline()}" title="Seri ${st.streak} gün · ${done ? 'bugün tamam' : `gün bitimine ${leftText(left)}`}">${icon('fire', 16)}<span>${st.streak}</span>${done ? '' : `<span class="sp-left">· ${leftText(left)}</span>`}</span>`;
+}
 function countdown() {
   const left = dayDeadline() - Date.now();
   return `<span class="ch-left xs ${left < 3 * 3600e3 ? 'urgent' : ''}" data-deadline="${dayDeadline()}">Kalan süre: <strong>${leftText(left)}</strong></span>`;
@@ -373,6 +380,13 @@ function tickCountdowns() {
     const left = Number(el.dataset.deadline) - Date.now();
     el.querySelector('strong').textContent = leftText(left);
     el.classList.toggle('urgent', left < 3 * 3600e3);
+  }
+  const sp = document.querySelector('.streak-pill[data-deadline]');
+  const sl = sp?.querySelector('.sp-left');
+  if (sl) {
+    const left = Number(sp.dataset.deadline) - Date.now();
+    sl.textContent = `· ${leftText(left)}`;
+    sp.classList.toggle('urgent', left < 3 * 3600e3);
   }
 }
 let tipEl = null;

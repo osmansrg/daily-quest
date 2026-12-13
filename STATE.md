@@ -70,8 +70,10 @@
 
 - Seri kartı (`.seri-card`): sağ üst "Min. N işlem/gün"; rekora eşitse altın "Rekor"; kupa arkasında altın radyal ışıltı; tamamsa yeşil "✓ Bugün tamam" rozeti; sıradaki freeze kalkanı seri % freezeEvery oranında buz mavisi dolu; metin "x / max freeze · N gün sonra +1" (muted).
 
+- Üst bar: Yönetim sekmesi navdan çıktı, sağda dişli ikonu (aktifken yeşil). Logo = Bugün kısayolu, hover neon parlama. XP "into / need · %N" + title "Sonraki seviyeye X XP"; %85+ nabız. Seri rozeti `streakPill`: gün bitimine kalan süre (tamamsa gizli), son 3 saatte yanıp söner; 30 sn tick. Masaüstünde sticky + blur cam (mobilde değil: alt nav header içinde fixed).
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121347).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121348).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
