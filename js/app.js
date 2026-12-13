@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121333';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121333';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121333';
+} from './logic.js?v=2026121334';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121334';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121334';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -457,43 +457,41 @@ function pageToday(st) {
         <div class="row between center"><h2 class="h3 orange">Spor</h2><span class="muted small">${doneCats.size ? `Bugün ${doneCats.size} kategori` : 'Kategori seç, miktarı gir'}</span></div>
         <div class="sport-grid">
           ${cats.map((c) => { const t = sportDone[c.id]; const sel = c.id === S.quickCat; const best = sportPR(S.data, c.id, key).best; return `<button class="sport-tile ${sel ? 'sel' : ''} ${t ? 'done' : ''}" data-action="quickcat" data-id="${esc(c.id)}" aria-pressed="${sel}" aria-label="${esc(c.label)}${t ? `, bugün ${nf(t)} ${esc(c.unit)} yapıldı` : ''}">
+            <span class="st-ic">${icon(c.icon, 18)}</span>
+            <span class="st-txt"><span class="st-label">${esc(c.label)}</span><span class="st-sub">${t ? `${nf(t)} ${esc(c.unit)}` : best > 0 ? `En iyi ${nf(best)} ${esc(c.unit)}` : `0 ${esc(c.unit)}`}${t && isPR(c.id) ? ` <span class="st-pr" title="Yeni rekor">${icon('cup', 12)}</span>` : ''}</span></span>
             ${t ? `<span class="tile-badge" aria-hidden="true">${icon('check', 12, 'stroke-width="3.5"')}</span>` : ''}
-            ${t && isPR(c.id) ? '<span class="tile-pr pix">REKOR</span>' : ''}
-            <span class="st-ic">${icon(c.icon, 22)}</span>
-            <span class="st-label">${esc(c.label)}</span>
-            <span class="st-sub">${t ? `${nf(t)} ${esc(c.unit)}` : best > 0 ? `En iyi ${nf(best)} ${esc(c.unit)}` : `0 ${esc(c.unit)}`}</span>
           </button>`; }).join('')}
-          <a class="sport-tile add" href="#/spor" aria-label="Kategori ekle">${icon('plus', 22)}<span class="st-label">Kategori</span><span class="st-sub">&nbsp;</span></a>
+          <a class="sport-tile add" href="#/spor" aria-label="Kategori ekle"><span class="st-ic">${icon('plus', 18)}</span><span class="st-txt"><span class="st-label">Kategori</span></span></a>
         </div>
         ${sportDock(qc, key, isToday, sportDone, lastIdx >= 0 ? day.sport[lastIdx] : null, lastIdx)}`,
     okuma: `
-        <div class="row between center gap8 wrap"><h2 class="h3 blue">Okuma</h2><span class="muted small">Bugün ${[pages ? `<strong class="txt">${pages} sayfa</strong>` : '', readPct ? `<strong class="txt">%${nf(readPct)}</strong> Kindle` : ''].filter(Boolean).join(' · ') || '0'}</span></div>
-        <div class="bar blue read-goal ${readToday ? 'done' : ''}" style="--ad:${animPhase(2400)}" role="progressbar" aria-valuenow="${readGoalPct}" aria-valuemin="0" aria-valuemax="100" aria-label="Günlük okuma görevi${readToday ? ' tamamlandı' : ''}" title="Görev: ${s.readMinPages} sayfa ya da %${s.readMinPercent}"><div style="width:${readGoalPct}%"></div></div>
-        ${readingBooks.map((b) => `<div class="row wrap gap12 center read-row read-neon" style="--glow:${S.coverGlow[safeUrl(b.cover)] || tintOf(b.id)}">
-          <div class="book3d">${coverBox(b, 'cover xs')}</div>
-          <div class="col gap6 grow min0"><span class="row gap8 center wrap"><strong class="small2">${esc(b.title)}</strong><span class="tag-inline">${fmtTag(b)}</span></span>${b.author ? `<span class="muted xs">${esc(b.author)}</span>` : ''}<span class="tag-below">${fmtTag(b)}</span>${neonLine(b)}</div>
-          <div class="row gap8">${readButtons(b)}</div>
-        </div>`).join('') || '<div class="row between center"><span class="muted small">Okunan kitap yok.</span><a class="btn ghost-blue sm" href="#/okuma">Kitap ekle</a></div>'}`,
-    quests: `
-      <div class="grid2">
+        <div class="row between center gap8"><h2 class="h3 blue">Okuma</h2><span class="today-badge ${readToday ? 'done' : ''}" title="Görev: ${s.readMinPages} sayfa ya da %${s.readMinPercent}">${readToday ? icon('check', 14, 'stroke-width="3.5"') : ''}Bugün ${[pages ? `<strong>${pages} sayfa</strong>` : '', readPct ? `<strong>%${nf(readPct)}</strong> Kindle` : ''].filter(Boolean).join(' · ') || '0'}</span></div>
+        ${readingBooks.map((b) => { const p = bookPct(b); return `<div class="read-line read-neon" style="--glow:${S.coverGlow[safeUrl(b.cover)] || tintOf(b.id)}">
+          <div class="book3d">${coverBox(b, 'cover xxs')}</div>
+          <div class="col gap4 grow min0">
+            <strong class="rl-title" title="${esc(b.title)}">${esc(b.title)}</strong>
+            <span class="muted xs rl-meta">${[b.author ? esc(b.author) : '', b.format === 'kindle' ? 'Kindle' : `${b.page || 0}/${b.total} s.`].filter(Boolean).join(' · ')}</span>
+            <div class="row gap8 center"><div class="rd-bar thin grow" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme"><div class="rd-fill" style="width:${p}%"></div>${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''}" style="left:${m}%"></span>`).join('')}</div><span class="xs muted rl-pct">%${p}</span></div>
+          </div>
+          <div class="row gap6 rl-btns">${readButtons(b)}</div>
+        </div>`; }).join('') || '<div class="row between center"><span class="muted small">Okunan kitap yok.</span><a class="btn ghost-blue sm" href="#/okuma">Kitap ekle</a></div>'}`,
+    quests: quests.length ? `
+      <div class="habits" role="group" aria-label="Günlük görevler">
         ${quests.map((q) => {
           const on = (day.quests || []).includes(q.id);
+          const chk = on ? `<span class="h-check" aria-hidden="true">${icon('check', 12, 'stroke-width="3.5"')}</span>` : '';
           if ((q.target || 1) > 1) {
             const n = questCount(q, day), tgt = q.target;
-            return `<div class="quest counter ${on ? 'on' : ''}" style="--c:${esc(q.color || '#FF6FB5')}">
-              <span class="q-ic">${icon(q.icon, 18)}</span>
-              <div class="col gap6 grow">
-                <div class="row between center gap8"><span class="q-title">${esc(q.title)}</span><span class="pix q-xp">+${Number(q.xp) || 0}</span></div>
-                <div class="pips" role="group" aria-label="${esc(q.title)}">${Array.from({ length: tgt }, (_, i) => `<button type="button" class="pip ${i < n ? 'on' : ''} ${S.pop?.id === q.id && i < S.pop.to && i >= S.pop.from ? 'pop' : ''}" style="--d:${S.pop?.id === q.id ? Math.max(0, i - S.pop.from) * 45 : 0}ms" data-action="qset" data-id="${esc(q.id)}" data-n="${i + 1}" aria-label="${i + 1} ${esc(q.unit || '')}" aria-pressed="${i < n}"></button>`).join('')}</div>
-                <span class="muted xs" aria-live="polite">${n} / ${tgt} ${esc(q.unit || '')}${on ? ' · tamam' : ''}</span>
-              </div>
-              <div class="row gap6"><button class="cnt-btn" data-action="qcount" data-id="${esc(q.id)}" data-delta="-1" aria-label="${esc(q.title)} azalt" ${n ? '' : 'disabled'}>−</button><button class="cnt-btn plus" data-action="qcount" data-id="${esc(q.id)}" data-delta="1" aria-label="${esc(q.title)} artır">+</button></div>
+            return `<div class="habit ${on ? 'done' : ''}" style="--c:${esc(q.color || '#FF6FB5')}">
+              <button type="button" class="habit-main" data-action="qcount" data-id="${esc(q.id)}" data-delta="1" aria-label="${esc(q.title)}: ${n} / ${tgt} ${esc(q.unit || '')}, bir artır">
+                <span class="h-ic">${icon(q.icon, 16)}</span><span class="h-t">${esc(q.title)}</span><span class="h-n">${n}/${tgt}<span class="h-u"> ${esc(q.unit || '')}</span></span>${chk}</button>
+              <button type="button" class="habit-minus" data-action="qcount" data-id="${esc(q.id)}" data-delta="-1" aria-label="${esc(q.title)} azalt" ${n ? '' : 'disabled'}>−</button>
             </div>`;
           }
-          return `<button class="quest ${on ? 'on' : ''}" style="--c:${esc(q.color || '#FF6FB5')}" data-action="toggle" data-id="${esc(q.id)}" aria-pressed="${on}">
-            <span class="q-ic">${icon(q.icon, 18)}</span><span class="grow q-title">${esc(q.title)}</span><span class="pix q-xp">+${Number(q.xp) || 0}</span></button>`;
-        }).join('') || '<span class="muted small">Günlük görev yok. Yönetim sayfasından ekleyebilirsin.</span>'}
-      </div>`,
+          return `<button type="button" class="habit habit-main ${on ? 'done' : ''}" style="--c:${esc(q.color || '#FF6FB5')}" data-action="toggle" data-id="${esc(q.id)}" aria-pressed="${on}">
+            <span class="h-ic">${icon(q.icon, 16)}</span><span class="h-t">${esc(q.title)}</span>${on ? chk : `<span class="h-xp">+${Number(q.xp) || 0}</span>`}</button>`;
+        }).join('')}
+      </div>` : '',
     seri: `
       <div class="card col gap10">
         <span class="label">Seri</span>
@@ -536,10 +534,9 @@ function pageToday(st) {
   <div class="col gap16">
     ${P.seri}
     ${P.challenge}
-    <section class="card col gap16">${P.head}</section>
-    <section class="card col gap14">${P.okuma}</section>
-    <section class="card col gap12"><h2 class="h3">Günlük görevler</h2>${P.quests}</section>
-    <section class="card col gap14">${P.spor}</section>
+    <section class="card col gap14">${P.head}${P.quests}</section>
+    <section class="card col gap12">${P.okuma}</section>
+    <section class="card col gap12">${P.spor}</section>
     ${P.reward}
     ${P.heat}
   </div>
@@ -550,10 +547,10 @@ function pageToday(st) {
   <div class="row wrap gap20 stretch dash">
     <section class="card grow2 col gap18">
       ${P.head}
-      <div class="box col gap14">${P.okuma}
-      </div>
       ${P.quests}
-      <div class="box col gap14">${P.spor}
+      <div class="t-sec col gap12">${P.okuma}
+      </div>
+      <div class="t-sec col gap12">${P.spor}
       </div>
     </section>
     <aside class="grow1 col gap20">
@@ -610,29 +607,26 @@ function sportDock(c, key, isToday, sportDone, last, lastIdx) {
   const amt = S.quickAmt;
   const presets = (SPORT_PRESETS[c.unit] || []).map((v) => `<button type="button" class="pill ${amt === v ? 'on' : ''}" data-action="quickset" data-v="${v}">${fmtAmt(v)}${c.unit === 'tekrar' ? '' : ` ${esc(c.unit)}`}</button>`).join('');
   const undo = last ? `<button type="button" class="undo-btn" data-action="delsport" data-day="${key}" data-i="${lastIdx}" title="${esc(`${fmtAmt(last.amount)} ${c.unit} kaydını geri al`)}" aria-label="${esc(`${fmtAmt(last.amount)} ${c.unit} ${c.label} kaydını geri al`)}">${icon('undo', 16)}<span>${fmtAmt(last.amount)} ${esc(c.unit)}</span></button>` : '';
-  const head = `<span class="dock-cat">${icon(c.icon, 16)}${esc(c.label)}</span>`;
   if (usesTimer(c, isToday)) {
     const t = S.timer?.cat === c.id ? S.timer : null;
     const left = t ? Math.max(0, Math.ceil(t.dur - (Date.now() - t.start) / 1000)) : amt;
     return `<div class="sport-dock ${t ? 'running' : ''}" style="--p:${t ? Math.min(100, ((t.dur - left) / t.dur) * 100) : 0}%">
-      <div class="dock-row">${head}<div class="pills">${t ? '' : presets}</div>${undo}</div>
-      <div class="dock-row">
-        ${t
-          ? `<button type="button" class="btn orange-bg timer-btn grow" data-action="timerstop"><span class="row gap8 center">${icon('stop', 16)}Bitir ve kaydet</span><span class="timer-left" data-timer-left>${left} sn</span></button><button type="button" class="icon-btn" data-action="timercancel" aria-label="Kronometreyi iptal et" title="İptal">${icon('x', 16)}</button>`
-          : `<button type="button" class="btn orange-bg timer-btn grow" data-action="timerstart">${icon('play', 16)}&nbsp;${amt} sn Başlat · +${s.sportXp} XP${wouldPR(c.id, key, amt, sportDone) ? prMini() : ''}</button>`}
-      </div>
+      ${t ? '' : `<div class="pills">${presets}</div>`}
+      ${t
+        ? `<button type="button" class="btn orange-bg timer-btn" data-action="timerstop"><span class="row gap8 center">${icon('stop', 16)}Bitir ve kaydet</span><span class="timer-left" data-timer-left>${left} sn</span></button><button type="button" class="icon-btn" data-action="timercancel" aria-label="Kronometreyi iptal et" title="İptal">${icon('x', 16)}</button>`
+        : `<button type="button" class="btn orange-bg timer-btn" data-action="timerstart">${icon('play', 16)}&nbsp;${amt} sn Başlat · +${s.sportXp} XP${wouldPR(c.id, key, amt, sportDone) ? prMini() : ''}</button>`}
+      ${undo}
     </div>`;
   }
   return `<div class="sport-dock">
-    <div class="dock-row">${head}<div class="pills">${presets}</div>${undo}</div>
-    <div class="dock-row">
-      <div class="stepper">
-        <button type="button" data-action="quickamt" data-delta="-1" aria-label="${fmtAmt(c.step)} azalt">−${fmtAmt(c.step)}</button>
-        <label class="step-in"><input type="text" inputmode="decimal" value="${fmtAmt(amt)}" data-quickin aria-label="${esc(c.label)} miktarı (${esc(c.unit)})"><span>${esc(c.unit)}</span></label>
-        <button type="button" data-action="quickamt" data-delta="1" aria-label="${fmtAmt(c.step)} artır">+${fmtAmt(c.step)}</button>
-      </div>
-      <button class="btn orange-bg save-btn grow" data-action="addsport"><span class="long">${esc(c.label)} kaydet</span><span class="short">Kaydet</span>&nbsp;· +${s.sportXp} XP<span data-prslot>${wouldPR(c.id, key, amt, sportDone) ? prMini() : ''}</span></button>
+    <div class="pills">${presets}</div>
+    <div class="stepper">
+      <button type="button" data-action="quickamt" data-delta="-1" aria-label="${fmtAmt(c.step)} azalt">−${fmtAmt(c.step)}</button>
+      <label class="step-in"><input type="text" inputmode="decimal" value="${fmtAmt(amt)}" data-quickin aria-label="${esc(c.label)} miktarı (${esc(c.unit)})"><span>${esc(c.unit)}</span></label>
+      <button type="button" data-action="quickamt" data-delta="1" aria-label="${fmtAmt(c.step)} artır">+${fmtAmt(c.step)}</button>
     </div>
+    <button class="btn orange-bg save-btn" data-action="addsport" aria-label="${esc(c.label)} kaydet">Kaydet · +${s.sportXp} XP<span data-prslot>${wouldPR(c.id, key, amt, sportDone) ? prMini() : ''}</span></button>
+    ${undo}
   </div>`;
 }
 function todaySportDone(key) {

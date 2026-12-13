@@ -53,8 +53,14 @@
 
 - Üst bardaki durum: "Bağlı" ve "Kaydedildi" (ok) yalnızca yeşil nokta; metin title + ekran okuyucuda.
 
+## 13 Ara gece: Bugün v4 (kompakt)
+- Sıra: başlık > Hızlı alışkanlıklar şeridi (`.habits`; sayaçlı görevde gövde +1, sağda −) > Okuma > Spor. Masaüstünde bölümler iç kutu yerine `.t-sec` (1px `--sep` ayırıcı); mobilde ayrı kartlar.
+- Tek "tamam" rengi: `--accent` check rozeti (görev, okuma rozeti, spor kartı). Seçim/odak: nötr açık halka `--focus`. Yüzey tonu `--raise`.
+- Okuma: tam genişlik hedef çubuğu kaldırıldı; sağ üstte "Bugün 50 sayfa · %9 Kindle" rozeti (tamamsa yeşil check). Kitap tek satır: 42×60 kapak (`cover xxs`), başlık, yazar · format, ince neon çubuk + %, +%1/+%5.
+- Spor: yatay kompakt kategori kartları; çekmece çerçevesiz tek satır (preset | stepper | Kaydet · +XP | ↺), kategori başlığı kaldırıldı. Mobilde: stepper + ↺ / preset / Kaydet.
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121333).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121334).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

@@ -602,3 +602,84 @@ html { transition: background .2s; }
 
 /* Durum: "Bağlı" / "Kaydedildi" (ok) yalnızca yeşil nokta; metin ekran okuyucu ve title için kalır */
 .status[data-kind="ok"]:not(:empty) { font-size: 0; line-height: 0; width: 10px; height: 10px; flex: none; display: inline-block; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent); overflow: hidden; }
+
+/* ===== Bugün v4: kompakt, iç çerçevesiz, tek "tamam" rengi (accent) ===== */
+:root { --sep: rgba(255, 255, 255, .06); --raise: color-mix(in srgb, #fff 3.5%, var(--card)); --focus: color-mix(in srgb, var(--text) 70%, transparent); }
+:root[data-theme="light"] { --sep: rgba(0, 0, 0, .07); --raise: color-mix(in srgb, #000 3%, var(--card)); }
+.t-sec { padding-top: 18px; border-top: 1px solid var(--sep); }
+
+/* Hızlı alışkanlıklar şeridi */
+.habits { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 1px; }
+.habits::-webkit-scrollbar { display: none; }
+.habit { --c: #FF6FB5; flex: none; display: inline-flex; align-items: center; height: 44px; border-radius: 999px; background: var(--raise); border: 1px solid transparent; }
+.habit-main { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 6px; border: 0; background: transparent; color: var(--text); font-size: 14px; font-weight: 600; border-radius: 999px; white-space: nowrap; }
+button.habit.habit-main { border: 1px solid transparent; }
+.habit .h-ic { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); flex: none; }
+.habit .h-n { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 700; }
+.habit .h-u { font-weight: 500; }
+.habit .h-xp { font-size: 12px; color: var(--muted); font-weight: 700; }
+.habit-minus { width: 36px; height: 44px; border: 0; border-left: 1px solid var(--sep); background: transparent; color: var(--muted); font-size: 18px; font-weight: 700; border-radius: 0 999px 999px 0; }
+.habit-minus:disabled { opacity: .35; }
+.habit-main:focus-visible, .habit-minus:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.h-check { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--card); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.habit.done .h-ic { background: transparent; opacity: .7; }
+.habit.done .h-n { color: var(--text); }
+
+/* Okuma: rozet + tek satırlık kitap */
+.today-badge { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--raise); color: var(--muted); font-size: 12px; white-space: nowrap; }
+.today-badge strong { color: var(--text); }
+.today-badge.done svg { width: 16px; height: 16px; padding: 3px; border-radius: 50%; background: var(--accent); color: var(--card); box-sizing: border-box; }
+.read-line { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.read-line + .read-line { border-top: 1px solid var(--sep); }
+.read-line.read-neon { margin: 0; padding: 8px 0; overflow: visible; }
+.read-line.read-neon::before { inset: -4px 0; }
+.cover.xxs { width: 42px; height: 60px; font-size: 0; padding: 0; border-radius: 4px; }
+.read-line .book3d { align-self: center; }
+.rl-title { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-pct { flex: none; min-width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+.rl-btns { flex: none; }
+.rl-btns .btn { min-height: 40px; padding: 0 12px; }
+
+/* Spor: yatay kompakt kategori kartları, nötr seçim halkası, yeşil tamam */
+.sport-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sport-tile, .sport-tile.sel { flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px 6px 6px; text-align: left; border: 1px solid transparent; background: var(--raise); transform: none; box-shadow: none; border-radius: 12px; }
+.sport-tile .st-ic { width: 36px; height: 36px; border-radius: 10px; background: var(--card); flex: none; }
+.sport-tile .st-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.sport-tile .st-label { font-size: 14px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sport-tile .st-sub { font-size: 12px; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); opacity: .75; }
+.sport-tile.done .st-sub { color: var(--text); opacity: 1; font-weight: 600; }
+.sport-tile.sel { border-color: var(--focus); background: color-mix(in srgb, var(--text) 6%, var(--card)); }
+.sport-tile.sel .st-ic, .sport-tile.done.sel { color: var(--text); box-shadow: none; }
+.sport-tile .tile-badge { position: static; flex: none; width: 18px; height: 18px; }
+.st-pr { color: var(--gold); vertical-align: -2px; }
+.sport-tile.add { background: transparent; border: 1px dashed var(--line2); }
+
+/* Spor çekmecesi: çerçevesiz tek satır */
+.sport-dock { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 0; padding: 8px; border: 0; border-radius: 14px; background: var(--raise); }
+.sport-dock .pills { flex: none; }
+.sport-dock .pill { height: 44px; padding: 0 14px; border: 1px solid var(--sep); background: transparent; }
+.sport-dock .pill.on { border-color: var(--focus); color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent); }
+.sport-dock .stepper { border: 1px solid var(--sep); background: var(--card); height: 44px; flex: none; }
+.sport-dock .stepper button { height: 42px; }
+.sport-dock .step-in { height: 42px; border-left: 1px solid var(--sep); border-right: 1px solid var(--sep); }
+.sport-dock .step-in input:not([type="range"]) { width: 48px; text-align: center; }
+.sport-dock .step-in { flex: 1; }
+.sport-dock .step-in:focus-within { box-shadow: inset 0 0 0 2px var(--focus); }
+.sport-dock .save-btn, .sport-dock .timer-btn { flex: 1 1 160px; height: 44px; min-height: 44px; }
+.sport-dock .undo-btn { margin-left: 0; height: 44px; padding: 0 12px; border-color: var(--sep); }
+.sport-dock .icon-btn { width: 44px; height: 44px; }
+
+@media (max-width: 760px) {
+  .sport-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sport-dock { padding: 8px; }
+  .sport-dock .stepper { flex: 1 1 calc(100% - 120px); min-width: 0; order: 1; }
+  .sport-dock .stepper button { min-width: 50px; }
+  .sport-dock .undo-btn { order: 2; }
+  .sport-dock .pills { order: 3; flex: none; }
+  .sport-dock .save-btn, .sport-dock .timer-btn { order: 4; flex: 1 1 120px; }
+  .sport-dock .step-in { flex: 1; }
+  .rl-btns .btn { padding: 0 10px; }
+  .read-line { gap: 10px; }
+  .habits { flex-wrap: wrap; overflow: visible; }
+}
