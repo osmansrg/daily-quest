@@ -3,14 +3,14 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121323';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121323';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121323';
+} from './logic.js?v=2026121325';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121325';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121325';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
   status: '', statusKind: '', testMsg: '',
-  viewDay: null, quickCat: null, quickAmt: null,
+  viewDay: null, quickCat: null, quickAmt: null, timer: null,
   sportSel: null, sportPeriod: 'month',
   goalSel: null, modal: null, delAsk: false, logEdit: null, logDel: null, logAll: false,
   monthSel: null, pairSvg: '',
@@ -418,7 +418,7 @@ function pageToday(st) {
   const cats = S.data.sportCats;
   if (!cats.some((c) => c.id === S.quickCat)) { S.quickCat = cats[0]?.id; S.quickAmt = null; }
   const qc = cat(S.quickCat);
-  if (S.quickAmt == null) S.quickAmt = qc.step * (qc.unit === 'km' ? 6 : qc.unit === 'set' ? 3 : 4);
+  if (S.quickAmt == null) S.quickAmt = qc.unit === 'sn' ? 60 : qc.step * (qc.unit === 'km' ? 6 : qc.unit === 'set' ? 3 : 4);
   const readingBooks = S.data.books.filter((b) => b.status === 'reading').slice(0, 3);
   const pages = day.pages || 0, readPct = day.readPct || 0;
   const readToday = readDone(S.data, day);
@@ -454,24 +454,16 @@ function pageToday(st) {
     spor: `
         <div class="row between center"><h2 class="h3 orange">Spor</h2><span class="muted small">${doneCats.size ? `Bugün ${doneCats.size} kategori` : 'Kategori seç, miktarı gir'}</span></div>
         <div class="sport-grid">
-          ${cats.map((c) => { const t = sportDone[c.id]; const sel = c.id === S.quickCat; return `<button class="sport-tile ${sel ? 'sel' : ''} ${t ? 'done' : ''}" data-action="quickcat" data-id="${esc(c.id)}" aria-pressed="${sel}" aria-label="${esc(c.label)}${t ? `, bugün ${nf(t)} ${esc(c.unit)} yapıldı` : ''}">
-            ${t ? `<span class="tile-badge" aria-hidden="true">${icon('check', 15, 'stroke-width="3.5"')}</span>` : ''}
+          ${cats.map((c) => { const t = sportDone[c.id]; const sel = c.id === S.quickCat; const best = sportPR(S.data, c.id, key).best; return `<button class="sport-tile ${sel ? 'sel' : ''} ${t ? 'done' : ''}" data-action="quickcat" data-id="${esc(c.id)}" aria-pressed="${sel}" aria-label="${esc(c.label)}${t ? `, bugün ${nf(t)} ${esc(c.unit)} yapıldı` : ''}">
+            ${t ? `<span class="tile-badge" aria-hidden="true">${icon('check', 12, 'stroke-width="3.5"')}</span>` : ''}
             ${t && isPR(c.id) ? '<span class="tile-pr pix">REKOR</span>' : ''}
             <span class="st-ic">${icon(c.icon, 22)}</span>
             <span class="st-label">${esc(c.label)}</span>
-            <span class="st-sub">${t ? `${nf(t)} ${esc(c.unit)}` : '&nbsp;'}</span>
+            <span class="st-sub">${t ? `${nf(t)} ${esc(c.unit)}` : best > 0 ? `En iyi ${nf(best)} ${esc(c.unit)}` : `0 ${esc(c.unit)}`}</span>
           </button>`; }).join('')}
           <a class="sport-tile add" href="#/spor" aria-label="Kategori ekle">${icon('plus', 22)}<span class="st-label">Kategori</span><span class="st-sub">&nbsp;</span></a>
         </div>
-        <div class="row wrap gap12 center sport-actions">
-          <div class="stepper">
-            <button data-action="quickamt" data-delta="-1" aria-label="Azalt">−</button>
-            <span>${nf(S.quickAmt)} ${esc(qc.unit)}</span>
-            <button data-action="quickamt" data-delta="1" aria-label="Artır">+</button>
-          </div>
-          <button class="btn orange-bg save-btn" data-action="addsport"><span class="long">${esc(qc.label)} kaydet</span><span class="short">Kaydet</span>&nbsp;· +${s.sportXp} XP</button>
-          ${lastIdx >= 0 ? `<button class="btn link" data-action="delsport" data-day="${key}" data-i="${lastIdx}">Son ${esc(qc.label.toLowerCase())} kaydını geri al</button>` : ''}
-        </div>`,
+        ${sportDock(qc, key, isToday, sportDone, lastIdx >= 0 ? day.sport[lastIdx] : null, lastIdx)}`,
     okuma: `
         <div class="row between center gap8 wrap"><h2 class="h3 blue">Okuma</h2><span class="muted small">${readToday ? `<strong class="accent">Görev tamam</strong> · ` : ''}Bugün ${[pages ? `<strong class="txt">${pages} sayfa</strong>` : '', readPct ? `<strong class="txt">%${nf(readPct)}</strong> Kindle` : ''].filter(Boolean).join(' · ') || '0'} · görev ${s.readMinPages} sayfa ya da %${s.readMinPercent}</span></div>
         <div class="bar blue"><div style="width:${readGoalPct}%"></div></div>
@@ -600,6 +592,81 @@ function bookPct(b) {
 }
 const fmtTag = (b) => `<span class="fmt-tag ${b.format === 'kindle' ? 'k' : 'p'}">${b.format === 'kindle' ? 'Kindle' : 'Kitap'}</span>`;
 // Bugün kartı: Okuma sayfasındaki neon çubuğun ince sürümü (gradient + parlayan uç + kilometre taşları).
+// ---------- Bugün · Spor: kontrol çekmecesi ----------
+const SPORT_PRESETS = { km: [2, 5], tekrar: [20, 50], set: [3, 5], dk: [15, 30], sn: [30, 60, 90] };
+const fmtAmt = (v) => String(v).replace('.', ',');
+const usesTimer = (c, isToday) => c.unit === 'sn' && isToday;
+// Kaydedilirse bugünkü toplam önceki en iyi günü geçer mi?
+function wouldPR(cid, key, amount, sportDone) {
+  const prev = sportPR(S.data, cid, key).best;
+  return prev > 0 && (sportDone[cid] || 0) + amount > prev;
+}
+function prMini() { return `<span class="pr-mini">${icon('cup', 14)}Yeni rekor</span>`; }
+function sportDock(c, key, isToday, sportDone, last, lastIdx) {
+  const s = S.data.settings;
+  const amt = S.quickAmt;
+  const presets = (SPORT_PRESETS[c.unit] || []).map((v) => `<button type="button" class="pill ${amt === v ? 'on' : ''}" data-action="quickset" data-v="${v}">${fmtAmt(v)}${c.unit === 'tekrar' ? '' : ` ${esc(c.unit)}`}</button>`).join('');
+  const undo = last ? `<button type="button" class="undo-btn" data-action="delsport" data-day="${key}" data-i="${lastIdx}" title="${esc(`${fmtAmt(last.amount)} ${c.unit} kaydını geri al`)}" aria-label="${esc(`${fmtAmt(last.amount)} ${c.unit} ${c.label} kaydını geri al`)}">${icon('undo', 16)}<span>${fmtAmt(last.amount)} ${esc(c.unit)}</span></button>` : '';
+  const head = `<span class="dock-cat">${icon(c.icon, 16)}${esc(c.label)}</span>`;
+  if (usesTimer(c, isToday)) {
+    const t = S.timer?.cat === c.id ? S.timer : null;
+    const left = t ? Math.max(0, Math.ceil(t.dur - (Date.now() - t.start) / 1000)) : amt;
+    return `<div class="sport-dock ${t ? 'running' : ''}" style="--p:${t ? Math.min(100, ((t.dur - left) / t.dur) * 100) : 0}%">
+      <div class="dock-row">${head}<div class="pills">${t ? '' : presets}</div>${undo}</div>
+      <div class="dock-row">
+        ${t
+          ? `<button type="button" class="btn orange-bg timer-btn grow" data-action="timerstop"><span class="row gap8 center">${icon('stop', 16)}Bitir ve kaydet</span><span class="timer-left" data-timer-left>${left} sn</span></button><button type="button" class="icon-btn" data-action="timercancel" aria-label="Kronometreyi iptal et" title="İptal">${icon('x', 16)}</button>`
+          : `<button type="button" class="btn orange-bg timer-btn grow" data-action="timerstart">${icon('play', 16)}&nbsp;${amt} sn Başlat · +${s.sportXp} XP${wouldPR(c.id, key, amt, sportDone) ? prMini() : ''}</button>`}
+      </div>
+    </div>`;
+  }
+  return `<div class="sport-dock">
+    <div class="dock-row">${head}<div class="pills">${presets}</div>${undo}</div>
+    <div class="dock-row">
+      <div class="stepper">
+        <button type="button" data-action="quickamt" data-delta="-1" aria-label="${fmtAmt(c.step)} azalt">−${fmtAmt(c.step)}</button>
+        <label class="step-in"><input type="text" inputmode="decimal" value="${fmtAmt(amt)}" data-quickin aria-label="${esc(c.label)} miktarı (${esc(c.unit)})"><span>${esc(c.unit)}</span></label>
+        <button type="button" data-action="quickamt" data-delta="1" aria-label="${fmtAmt(c.step)} artır">+${fmtAmt(c.step)}</button>
+      </div>
+      <button class="btn orange-bg save-btn grow" data-action="addsport"><span class="long">${esc(c.label)} kaydet</span><span class="short">Kaydet</span>&nbsp;· +${s.sportXp} XP<span data-prslot>${wouldPR(c.id, key, amt, sportDone) ? prMini() : ''}</span></button>
+    </div>
+  </div>`;
+}
+function todaySportDone(key) {
+  const out = {};
+  for (const e of S.data.days[key]?.sport || []) out[e.cat] = (out[e.cat] || 0) + (Number(e.amount) || 0);
+  return out;
+}
+function addSport(cid, amount) {
+  const key = curDay();
+  dayObj(key).sport.push({ cat: cid, amount });
+  checkRecord(cid, key, amount);
+  commit(`spor ${key}: ${cat(cid).label} ${amount}`, 600);
+}
+// Plank kronometresi: süre dolunca kaydı kendisi işler.
+let timerTick = null;
+function timerFinish(amount) {
+  const t = S.timer;
+  clearInterval(timerTick); timerTick = null;
+  S.timer = null;
+  if (!t) return;
+  const before = snapshot();
+  if (amount >= 5) { SFX.challenge(); addSport(t.cat, amount); } else { setStatus('5 sn altı kaydedilmedi', 'warn'); render(); }
+  afterChange(before, document.querySelector('.timer-btn'));
+}
+function timerLoop() {
+  clearInterval(timerTick);
+  timerTick = setInterval(() => {
+    const t = S.timer;
+    if (!t) { clearInterval(timerTick); return; }
+    const el = (t.dur - (Date.now() - t.start) / 1000);
+    const left = Math.max(0, Math.ceil(el));
+    const lab = document.querySelector('[data-timer-left]');
+    if (lab) lab.textContent = `${left} sn`;
+    document.querySelector('.sport-dock.running')?.style.setProperty('--p', `${Math.min(100, ((t.dur - el) / t.dur) * 100)}%`);
+    if (el <= 0) timerFinish(t.dur);
+  }, 250);
+}
 function neonLine(b) {
   const p = bookPct(b);
   return `<div class="rd-bar thin" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme"><div class="rd-fill" style="width:${p}%"></div>${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''}" style="left:${m}%"></span>`).join('')}</div><span class="muted xs">${b.format === 'kindle' ? `%${p}` : `Sayfa ${b.page || 0} / ${b.total} · %${p}`}</span>`;
@@ -1311,19 +1378,23 @@ function setQuestCount(q, value) {
 }
 
 // ---------- olaylar ----------
-const READ_ONLY_OK = new Set(['wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide', 'goalmodal', 'modalclose', 'delgoalno', 'logall', 'logcancel']);
+const READ_ONLY_OK = new Set(['wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'quickset', 'timercancel', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide', 'goalmodal', 'modalclose', 'delgoalno', 'logall', 'logcancel']);
 
 const actions = {
   day(el) { const n = addDays(curDay(), Number(el.dataset.delta)); S.viewDay = n >= today() ? null : n; render(); },
   goto(el) { S.viewDay = el.dataset.key === today() ? null : el.dataset.key; location.hash = '#/bugun'; render(); scrollTo({ top: 0, behavior: 'smooth' }); },
-  quickcat(el) { S.quickCat = el.dataset.id; S.quickAmt = null; render(); },
+  quickcat(el) { if (S.timer) return; S.quickCat = el.dataset.id; S.quickAmt = null; render(); },
   quickamt(el) { const c = cat(S.quickCat); S.quickAmt = Math.max(c.step, +(S.quickAmt + Number(el.dataset.delta) * c.step).toFixed(2)); render(); },
+  quickset(el) { S.quickAmt = Number(el.dataset.v); render(); },
   addsport() {
-    const key = curDay();
-    dayObj(key).sport.push({ cat: S.quickCat, amount: S.quickAmt });
-    checkRecord(S.quickCat, key, S.quickAmt);
-    commit(`spor ${key}: ${cat(S.quickCat).label} ${S.quickAmt}`, 600);
+    const v = num(document.querySelector('[data-quickin]')?.value ?? S.quickAmt);
+    if (!(v > 0)) { setStatus('Miktarı kontrol et', 'warn'); return; }
+    S.quickAmt = v;
+    addSport(S.quickCat, v);
   },
+  timerstart() { S.timer = { cat: S.quickCat, dur: S.quickAmt, start: Date.now() }; SFX.pip(); render(); timerLoop(); },
+  timerstop() { const t = S.timer; if (t) timerFinish(Math.round(Math.min(t.dur, (Date.now() - t.start) / 1000))); return Promise.resolve(); }, // afterChange timerFinish'te
+  timercancel() { clearInterval(timerTick); S.timer = null; render(); },
   delsport(el) {
     const key = el.dataset.day;
     const d = S.data.days[key];
@@ -1719,6 +1790,15 @@ document.addEventListener('submit', (e) => {
 });
 
 document.addEventListener('input', (e) => {
+  const qi = e.target.closest?.('[data-quickin]');
+  if (qi) {
+    const v = num(qi.value);
+    if (v > 0) S.quickAmt = v;
+    const slot = document.querySelector('[data-prslot]');
+    if (slot) slot.innerHTML = v > 0 && wouldPR(S.quickCat, curDay(), v, todaySportDone(curDay())) ? prMini() : '';
+    for (const p of document.querySelectorAll('.sport-dock .pill')) p.classList.toggle('on', Number(p.dataset.v) === v);
+    return;
+  }
   const el = e.target.closest('[data-whatif]');
   if (!el) return;
   const g = S.data.goals.find((x) => x.id === el.dataset.whatif);
@@ -1741,6 +1821,7 @@ document.addEventListener('pointerleave', hideChartTip);
 addEventListener('scroll', hideChartTip, { passive: true });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && S.modal) actions.modalclose();
+  if (e.key === 'Enter' && e.target.matches?.('[data-quickin]')) { e.preventDefault(); document.querySelector('[data-action="addsport"]')?.click(); }
   if (e.key === 'Enter' && e.target.matches?.('.hist-in')) { e.preventDefault(); e.target.closest('.hist-row').querySelector('[data-action="logsave"]')?.click(); }
 });
 document.addEventListener('mouseover', (e) => {

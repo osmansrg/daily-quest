@@ -253,15 +253,18 @@ html { transition: background .2s; }
 .sport-tile .st-ic { width: 40px; height: 40px; border-radius: 12px; background: var(--deep); color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .sport-tile .st-label { font-size: 14px; font-weight: 600; }
 .sport-tile .st-sub { font-size: 12px; color: var(--muted); min-height: 16px; }
-.sport-tile.sel { border-color: var(--orange); }
+.sport-tile { transition: border-color .15s, background .15s, transform .15s, box-shadow .15s; }
+.sport-tile.sel { border: 1.5px solid #FF9F1C; padding: 12.5px 8.5px; transform: translateY(-2px); box-shadow: 0 8px 18px -10px color-mix(in srgb, #FF9F1C 70%, transparent), 0 0 0 3px color-mix(in srgb, #FF9F1C 14%, transparent); }
+.sport-tile.sel::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; margin-left: -6px; background: inherit; border-right: 1.5px solid #FF9F1C; border-bottom: 1.5px solid #FF9F1C; transform: rotate(45deg); border-bottom-right-radius: 3px; }
 .sport-tile.sel .st-ic { color: var(--orange); }
-.sport-tile.done { background: color-mix(in srgb, var(--accent) 9%, var(--card)); }
-.sport-tile.done .st-ic { background: color-mix(in srgb, var(--accent) 22%, var(--card)); color: var(--accent); }
-.sport-tile.done .st-sub { color: var(--accent); font-weight: 600; }
-.sport-tile.done.sel { border-color: var(--orange); }
+.sport-tile.done { box-shadow: inset 0 -3px 0 var(--accent); }
+.sport-tile.done.sel { box-shadow: inset 0 -3px 0 var(--accent), 0 8px 18px -10px color-mix(in srgb, #FF9F1C 70%, transparent), 0 0 0 3px color-mix(in srgb, #FF9F1C 14%, transparent); }
+.sport-tile .st-sub { color: var(--muted); opacity: .7; }
+.sport-tile.done .st-sub { color: var(--accent); font-weight: 600; opacity: 1; }
+
 .sport-tile.add { border-style: dashed; color: var(--muted); background: transparent; }
-.tile-badge { position: absolute; top: -9px; right: -9px; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--card);
-  display: flex; align-items: center; justify-content: center; border: 3px solid var(--deep); animation: badge-pop .3s steps(3); }
+.tile-badge { position: absolute; top: 7px; right: 7px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--card);
+  display: flex; align-items: center; justify-content: center; animation: badge-pop .3s steps(3); }
 @keyframes badge-pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .tile-badge { animation: none; } }
 
@@ -552,3 +555,38 @@ html { transition: background .2s; }
 .rd-bar.thin { height: 7px; }
 .rd-bar.thin .rd-fill::after { width: 10px; height: 10px; margin-top: -5px; right: -3px; }
 .rd-bar.thin .rd-ms { top: -2px; height: 11px; }
+
+/* Bugün · Spor çekmecesi: seçili karta bağlı kontrol alanı */
+.sport-dock { position: relative; display: flex; flex-direction: column; gap: 12px; margin-top: 4px; padding: 14px; border-radius: 14px; background: var(--deep); border: 1px solid var(--line); border-top: 2px solid #FF9F1C; overflow: hidden; }
+.sport-dock.running::before { content: ''; position: absolute; left: 0; top: 0; height: 3px; width: var(--p, 0%); background: #FF9F1C; box-shadow: 0 0 8px #FF9F1C; transition: width .25s linear; }
+.dock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dock-cat { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #FF9F1C; }
+.pills { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+.pill { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; }
+.pill:hover { color: var(--text); }
+.pill.on { border-color: #FF9F1C; color: #FF9F1C; background: color-mix(in srgb, #FF9F1C 10%, var(--card)); }
+.undo-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; }
+.undo-btn:hover, .undo-btn:focus-visible { color: var(--text); border-color: var(--line2); }
+.sport-dock .stepper { background: var(--card); }
+.sport-dock .stepper button { width: auto; min-width: 52px; padding: 0 10px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.step-in { flex-direction: row; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; border-left: 2px solid var(--line); border-right: 2px solid var(--line); height: 44px; }
+.step-in input:not([type="range"]) { width: 64px; height: 40px; border: 0; padding: 0; background: transparent; text-align: right; font-weight: 700; font-size: 16px; }
+.step-in span { min-width: 0; color: var(--muted); font-size: 13px; font-weight: 600; }
+.step-in input:focus, .step-in input:focus-visible { outline: none; box-shadow: none; border: 0; }
+.step-in:focus-within { box-shadow: inset 0 0 0 2px #FF9F1C; }
+.save-btn, .timer-btn { gap: 6px; white-space: nowrap; }
+.timer-btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; }
+.sport-dock.running .timer-btn { justify-content: space-between; }
+.timer-left { font: 700 18px 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
+.pr-mini { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(11, 12, 22, .18); font-size: 12px; animation: badge-pop .3s steps(3); }
+@media (max-width: 760px) {
+  .sport-dock { padding: 12px; }
+  .sport-dock .stepper { flex: 1 1 100%; }
+  .sport-dock .stepper button { min-width: 64px; font-size: 14px; }
+  .sport-dock .step-in { flex: 1; }
+  .sport-dock .save-btn { flex: 1 1 100%; height: 48px; }
+  .sport-dock .save-btn .long { display: inline; }
+  .sport-dock .save-btn .short { display: none; }
+  .pr-mini { margin-left: 6px; padding: 2px 6px; font-size: 11px; }
+}
+}

@@ -45,8 +45,14 @@
 - What-if: plan üstü erken → yeşil "N ay daha erken (Ay Yıl)", plan altı → turuncu kutu + "Plan altında: N ay gecikme".
 - "Son girişi geri al" kaldırıldı (geçmişten düzenlenir).
 
+## 13 Ara: Bugün · Spor yenilendi
+- Kart durumları: seçili = 1,5 px #FF9F1C çerçeve, -2 px kalkma, alttaki çekmeceye bakan ok; tamamlanan = nötr zemin, sağ üst küçük yeşil tik + yeşil alt çizgi. Boş kartta sönük "En iyi N birim" ya da "0 birim".
+- Çekmece (`sportDock`): turuncu üst çizgi; kategori etiketi + hızlı seçim (`SPORT_PRESETS`: km 2/5, tekrar 20/50, set 3/5, dk 15/30, sn 30/60/90) + ↺ geri al (son kayıt). Stepper `−step [input] +step`, input elle yazılır (Enter = kaydet).
+- Kaydet butonunda canlı "Yeni rekor" rozeti (bugün + giriş > önceki en iyi gün).
+- `sn` birimli kategoride (Plank) bugün için kronometre: "▶ 60 sn Başlat"; bitince otomatik kayıt; "Bitir ve kaydet" geçen süreyi yazar (5 sn altı kaydetmez), × iptal. Durum `S.timer` (sayfa yenilenince sıfırlanır).
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121323).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121325).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

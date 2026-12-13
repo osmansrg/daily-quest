@@ -26,7 +26,10 @@ export const ICONS = {
   moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
   trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14',
   pencil: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
-  x: 'M6 6l12 12M18 6L6 18'
+  x: 'M6 6l12 12M18 6L6 18',
+  undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  play: 'M7 4l13 8-13 8z',
+  stop: 'M6 6h12v12H6z'
 };
 
 export const UNITS = ['km', 'dk', 'sn', 'set', 'tekrar'];
