@@ -596,3 +596,6 @@ html { transition: background .2s; }
 .read-goal.done { overflow: visible; }
 @keyframes goal-glow { 0%, 100% { box-shadow: 0 0 5px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent); } 50% { box-shadow: 0 0 8px var(--accent), 0 0 22px color-mix(in srgb, var(--accent) 75%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .read-goal.done > div { animation: none; } }
+
+/* Meydan okuma: sağ sütunda seri kartının altında; tamamlanınca check */
+.ch-check { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--blue); color: var(--card); box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 55%, transparent); animation: badge-pop .3s steps(3); }

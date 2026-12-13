@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121330';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121330';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121330';
+} from './logic.js?v=2026121331';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121331';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121331';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -449,7 +449,7 @@ function pageToday(st) {
         <span class="ch-ic">${starSvg(40, chp.done ? 'blue' : 'gold')}</span>
         <div class="col gap6 grow"><span class="pix xs2 ${chp.done ? 'blue' : 'gold'}">GÜNÜN MEYDAN OKUMASI · 2× XP</span><strong>${esc(ch.text)}</strong>
           <div class="bar ${chp.done ? 'blue' : 'gold'} thin"><div style="width:${Math.min(100, Math.round((chp.cur / chp.target) * 100))}%"></div></div></div>
-        <div class="col end gap4"><span class="ch-val ${chp.done ? 'blue' : ''}">${chp.done ? 'TAMAM' : `${nf(Math.min(chp.cur, chp.target))} / ${nf(chp.target)}`}</span>${isToday && !chp.done ? countdown() : ''}</div>
+        <div class="col end gap4">${chp.done ? `<span class="ch-check" role="img" aria-label="Tamamlandı">${icon('check', 18, 'stroke-width="3.5"')}</span>` : `<span class="ch-val">${nf(Math.min(chp.cur, chp.target))} / ${nf(chp.target)}</span>`}${isToday && !chp.done ? countdown() : ''}</div>
       </div>` : ''}`,
     spor: `
         <div class="row between center"><h2 class="h3 orange">Spor</h2><span class="muted small">${doneCats.size ? `Bugün ${doneCats.size} kategori` : 'Kategori seç, miktarı gir'}</span></div>
@@ -533,7 +533,8 @@ function pageToday(st) {
   ${readonlyBanner()}
   <div class="col gap16">
     ${P.seri}
-    <section class="card col gap16">${P.head}${P.challenge}</section>
+    ${P.challenge}
+    <section class="card col gap16">${P.head}</section>
     <section class="card col gap14">${P.okuma}</section>
     <section class="card col gap12"><h2 class="h3">Günlük görevler</h2>${P.quests}</section>
     <section class="card col gap14">${P.spor}</section>
@@ -547,7 +548,6 @@ function pageToday(st) {
   <div class="row wrap gap20 stretch dash">
     <section class="card grow2 col gap18">
       ${P.head}
-      ${P.challenge}
       <div class="box col gap14">${P.okuma}
       </div>
       ${P.quests}
@@ -556,6 +556,7 @@ function pageToday(st) {
     </section>
     <aside class="grow1 col gap20">
       ${P.seri}
+      ${P.challenge}
       ${P.reward}
       ${P.heat}
     </aside>

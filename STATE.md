@@ -21,7 +21,7 @@
 
 - Sayaçlı görevler (hedef sayı + birim; su = 8 bardak), Bugün'de "Bu hafta" karşılaştırma kartları.
 - Açık / koyu tema (üst bar düğmesi, `dq2.theme`, ilk açılışta sistem ayarı).
-- Bugün düzeni: Seri > Bugün (meydan okuma) > Okuma > Günlük görevler > Spor (mobil); masaüstünde sol kart içinde aynı sıra. Masaüstü satırları ortak ızgara: sol alan + 340 px sağ sütun, 20 px aralık. Mobilde tüm kartlar 12 px kenar, 16 px aralık; üst bar iki satır.
+- Bugün düzeni: Seri > Meydan okuma (sağ sütunda serinin altında, tamamlanınca mavi check) > Bugün > Okuma > Günlük görevler > Spor (mobil); masaüstünde sol kart içinde aynı sıra. Masaüstü satırları ortak ızgara: sol alan + 340 px sağ sütun, 20 px aralık. Mobilde tüm kartlar 12 px kenar, 16 px aralık; üst bar iki satır.
 
 ## 13 Ara eklemeleri (juice + RPG)
 - Uçan XP: XP değişen her işlemde tıklanan yerden `+N XP` + piksel parçacıkları (`floatXp`). Üst XP çubuğu eski→yeni kayar ve parlar (`animateXpBar`); level atlanırsa önce %100, sonra modal "LV a ▶ LV b" + iki sesli 8-bit fanfar (`fanfare`, Web Audio).
@@ -52,7 +52,7 @@
 - `sn` birimli kategoride (Plank) bugün için kronometre: "▶ 60 sn Başlat"; bitince otomatik kayıt; "Bitir ve kaydet" geçen süreyi yazar (5 sn altı kaydetmez), × iptal. Durum `S.timer` (sayfa yenilenince sıfırlanır).
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121330).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121331).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
