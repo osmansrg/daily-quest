@@ -740,3 +740,5 @@ button.habit.habit-main { border: 1px solid transparent; }
 .challenge.done .bar.blue > div { background: color-mix(in srgb, var(--accent) 38%, var(--card)); }
 .challenge.done .ch-ic { opacity: .75; }
 .challenge.done .ch-check { background: var(--accent); box-shadow: none; }
+.month-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.month-ok svg { width: 16px; height: 16px; padding: 2px; border-radius: 50%; background: var(--accent); color: var(--card); box-sizing: border-box; }

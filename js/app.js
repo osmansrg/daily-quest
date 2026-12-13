@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121345';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121345';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121345';
+} from './logic.js?v=2026121346';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121346';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121346';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -517,7 +517,7 @@ function pageToday(st) {
     </a>
     <a class="card grow1 col gap14 link-card" href="#/yatirim">
       <div class="row between baseline"><h2 class="h2">Yatırım hedefleri</h2><span class="muted small">Tümü ›</span></div>
-      ${S.data.goals.map((g, i) => `<div class="col gap6"><div class="row between small"><span>${esc(g.name)}</span><span class="muted">${money(g.currency, goalSaved(g))} / ${money(g.currency, g.target)}</span></div><div class="bar"><div style="width:${goalPct(g)}%;background:${g.color || GOAL_COLORS[i % 6]}"></div></div></div>`).join('') || '<span class="muted small">Henüz hedef yok.</span>'}
+      ${S.data.goals.map((g, i) => `<div class="col gap6"><div class="row between small"><span>${esc(g.name)}</span><span class="muted">${money(g.currency, goalSaved(g))} / ${money(g.currency, g.target)}</span></div><div class="bar"><div style="width:${goalPct(g)}%;background:${g.color || GOAL_COLORS[i % 6]}"></div></div>${monthHint(g)}</div>`).join('') || '<span class="muted small">Henüz hedef yok.</span>'}
     </a>
   </div>`;
   if (isMobile()) {
@@ -894,6 +894,17 @@ function pageReading(st) {
 }
 
 // ---------- Yatırım ----------
+// Bugün özet kartı: bu ayki plana kalan tutar (tek satır).
+function monthHint(g) {
+  if (!g.plan || goalSaved(g) >= g.target) return '';
+  const mk = monthKey(today());
+  const cur = Number(g.entries?.[mk]) || 0;
+  const rest = g.plan - cur;
+  const mon = MONTH_FULL[Number(mk.slice(5)) - 1];
+  return rest > 0
+    ? `<span class="xs muted">${mon} planına <strong class="txt">${money(g.currency, rest)}</strong> kaldı · ${money(g.currency, cur)} / ${money(g.currency, g.plan)}</span>`
+    : `<span class="xs month-ok">${icon('check', 12, 'stroke-width="3.5"')}${mon} planı tamam · ${money(g.currency, cur)}</span>`;
+}
 // What-if kaydırıcısının aralığı: plan × 0,25 … plan × 3, yuvarlak adımlarla.
 function niceStep(v) {
   const p = 10 ** Math.floor(Math.log10(Math.max(1, v)));
