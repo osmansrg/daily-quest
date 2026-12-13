@@ -1,0 +1,882 @@
+import {
+  ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
+  dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
+  rewardProgress, weekStart, daysInMonth
+} from './logic.js';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js';
+
+const S = {
+  data: null, sha: null, cfg: loadConfig(),
+  status: '', statusKind: '', testMsg: '',
+  viewDay: null, quickCat: null, quickAmt: null,
+  sportSel: null, sportPeriod: 'month',
+  goalSel: null, lastEntry: null,
+  monthSel: null, pairSvg: ''
+};
+const app = document.getElementById('app');
+let pairTimer = null;
+
+// ---------- yardımcılar ----------
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const icon = (name, size = 20, extra = '') =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}><path d="${ICONS[name] || ICONS.star}"></path></svg>`;
+const safeUrl = (u) => (/^https:\/\//i.test(u || '') ? u : '');
+const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const today = () => todayKey(S.data.settings);
+const curDay = () => S.viewDay || today();
+const editable = () => canWrite(S.cfg);
+const nf = (v, d = 1) => Number(v || 0).toLocaleString('tr-TR', { maximumFractionDigits: d });
+const SYM = { TRY: '₺', USD: '$' };
+const money = (cur, v) => (SYM[cur] || '') + nf(v, 0);
+const MON = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const MONTH_FULL = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const monLabel = (mk, full = false) => { const [y, m] = mk.split('-').map(Number); return full ? `${MONTH_FULL[m - 1]} ${y}` : `${MON[m - 1]} ${String(y).slice(2)}`; };
+const fmtDay = (key, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parseKey(key).toLocaleDateString('tr-TR', o);
+const shortDay = (key) => (key === today() ? 'Bugün' : key === addDays(today(), -1) ? 'Dün' : fmtDay(key, { day: 'numeric', month: 'short' }));
+const HEAT = ['#1F2338', '#2F4A1A', '#5A8F1F', '#8BD12E', '#B8FF3C'];
+const GOAL_COLORS = ['#B8FF3C', '#7FD7FF', '#FFD43B', '#FF9F43', '#B79CFF', '#FF6FB5'];
+const TINTS = ['#7FD7FF', '#B79CFF', '#FFD43B', '#FF9F43', '#8BD12E', '#FF6FB5'];
+const tintOf = (id) => TINTS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
+const cat = (id) => S.data.sportCats.find((c) => c.id === id) || { id, label: id, unit: '', step: 1, icon: 'gym' };
+
+function dayObj(key) {
+  const d = (S.data.days[key] ||= {});
+  d.sport ||= []; d.quests ||= []; d.pages ||= 0;
+  return d;
+}
+function cleanupDay(key) {
+  const d = S.data.days[key];
+  if (d && !(d.sport || []).length && !(d.quests || []).length && !d.pages) delete S.data.days[key];
+}
+
+// ---------- kaydetme ----------
+let chain = Promise.resolve();
+let timer = null;
+function commit(message, debounce = 0) {
+  render();
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    chain = chain.then(async () => {
+      setStatus('Kaydediliyor…', '');
+      try {
+        S.sha = await writeData(S.cfg, S.data, S.sha, message);
+        setStatus('Kaydedildi', 'ok');
+      } catch (e) {
+        setStatus(e.message, 'err');
+      }
+    });
+  }, debounce);
+}
+function setStatus(text, kind) {
+  S.status = text; S.statusKind = kind;
+  const el = document.getElementById('status');
+  if (el) { el.textContent = text; el.dataset.kind = kind; }
+}
+
+// ---------- iskelet ----------
+const ROUTES = [
+  ['bugun', 'Bugün', 'check', 1], ['spor', 'Spor', 'gym', 1], ['okuma', 'Okuma', 'book', 1],
+  ['yatirim', 'Yatırım', 'trend', 1], ['oduller', 'Ödüller', 'gift', 0], ['ozet', 'Özet', 'chart', 1], ['yonetim', 'Yönetim', 'gear', 0]
+];
+function route() {
+  const r = (location.hash.replace(/^#\/?/, '') || 'bugun').split('/')[0];
+  return ROUTES.some(([id]) => id === r) ? r : 'bugun';
+}
+
+function header(st, cur) {
+  const pct = Math.min(100, Math.round((st.into / st.need) * 100));
+  return `
+  <header class="topbar card">
+    <div class="row gap24 wrap center">
+      <a class="logo" href="#/bugun">DAILY QUEST</a>
+      <nav class="nav" aria-label="Sayfalar">
+        ${ROUTES.map(([id, label, ic, mob]) => `<a href="#/${id}" class="${id === cur ? 'on' : ''}" data-m="${mob}" ${id === cur ? 'aria-current="page"' : ''}>${icon(ic, 20, 'class="nav-ic"')}<span>${label}</span></a>`).join('')}
+      </nav>
+    </div>
+    <div class="row gap12 wrap center">
+      <span id="status" class="status" data-kind="${S.statusKind}" role="status">${esc(S.status)}</span>
+      <span class="lv pix">LV ${st.level}</span>
+      <div class="xp"><div class="xp-top"><span>XP</span><span>${st.into} / ${st.need}</span></div><div class="bar"><div style="width:${pct}%"></div></div></div>
+      <span class="streak-pill">${icon('fire', 16)}<span>${st.streak}</span></span>
+      <a class="icon-link mob-only" href="#/oduller" aria-label="Ödüller">${icon('gift', 20)}</a>
+      <a class="icon-link mob-only" href="#/yonetim" aria-label="Yönetim">${icon('gear', 20)}</a>
+    </div>
+  </header>`;
+}
+
+function readonlyBanner() {
+  if (editable()) return '';
+  return `<div class="banner">Salt okunur: kayıt yapmak için <a href="#/yonetim">Yönetim</a> sayfasından bağlan ya da Mac'teki siteden QR ile eşle.</div>`;
+}
+const pageTitle = (t, sub, right = '') => `<div class="row between wrap gap16 end"><div class="col gap6"><h1 class="h1">${t}</h1>${sub ? `<span class="muted">${sub}</span>` : ''}</div>${right}</div>`;
+function coverBox(b, cls) {
+  const u = safeUrl(b.cover);
+  return u ? `<img class="${cls}" src="${esc(u)}" alt="" loading="lazy">` : `<div class="${cls}" style="background:${tintOf(b.id)}"><span>${esc((b.title || '').slice(0, 18))}</span></div>`;
+}
+
+// ---------- Bugün ----------
+function pageToday(st) {
+  const s = S.data.settings;
+  const key = curDay();
+  const isToday = key === today();
+  const day = S.data.days[key] || {};
+  const cats = S.data.sportCats;
+  if (!cats.some((c) => c.id === S.quickCat)) { S.quickCat = cats[0]?.id; S.quickAmt = null; }
+  const qc = cat(S.quickCat);
+  if (S.quickAmt == null) S.quickAmt = qc.step * (qc.unit === 'km' ? 6 : qc.unit === 'set' ? 3 : 4);
+  const book = S.data.books.find((b) => b.status === 'reading');
+  const pages = day.pages || 0;
+  const quests = S.data.quests.filter((q) => q.active !== false);
+  const ms = monthStats(S.data, monthKey(today()), today());
+  const next = S.data.rewards.filter((r) => !r.claimed).map((r) => ({ r, p: rewardProgress(S.data, r, st, today()) })).sort((a, b) => b.p.pct - a.p.pct)[0];
+  const heat = heatmap(S.data, today(), 12);
+  return `
+  ${readonlyBanner()}
+  <div class="row wrap gap20 stretch">
+    <section class="card grow2 col gap18">
+      <div class="row between wrap gap8 baseline">
+        <h1 class="h1">${isToday ? 'Bugün' : 'Geçmiş gün'}</h1>
+        <div class="row gap8 center">
+          <button class="icon-btn" data-action="day" data-delta="-1" aria-label="Önceki gün">‹</button>
+          <span class="muted small">${esc(fmtDay(key))} · <strong class="txt">+${dayXp(S.data, day)} XP</strong></span>
+          <button class="icon-btn" data-action="day" data-delta="1" aria-label="Sonraki gün" ${isToday ? 'disabled' : ''}>›</button>
+        </div>
+      </div>
+
+      <div class="box col gap14">
+        <div class="row between center"><h2 class="h3 orange">Spor kaydı</h2><a href="#/spor" class="small muted">Kategoriler ›</a></div>
+        <div class="row wrap gap8">
+          ${cats.map((c) => `<button class="chip ${c.id === S.quickCat ? 'on' : ''}" data-action="quickcat" data-id="${esc(c.id)}" aria-pressed="${c.id === S.quickCat}">${icon(c.icon, 18)}${esc(c.label)}</button>`).join('')}
+        </div>
+        <div class="row wrap gap12 center">
+          <div class="stepper">
+            <button data-action="quickamt" data-delta="-1" aria-label="Azalt">−</button>
+            <span>${nf(S.quickAmt)} ${esc(qc.unit)}</span>
+            <button data-action="quickamt" data-delta="1" aria-label="Artır">+</button>
+          </div>
+          <button class="btn orange-bg" data-action="addsport">Kaydet · +${s.sportXp} XP</button>
+        </div>
+        ${(day.sport || []).length ? `<div class="row wrap gap8">${day.sport.map((e, i) => `<span class="pill">${icon('check', 14)}${esc(cat(e.cat).label)} · ${nf(e.amount)} ${esc(cat(e.cat).unit)}<button class="x" data-action="delsport" data-day="${key}" data-i="${i}" aria-label="Kaydı sil">×</button></span>`).join('')}</div>` : ''}
+      </div>
+
+      <div class="box row wrap gap16 center">
+        ${book ? coverBox(book, 'cover xs') : ''}
+        <div class="col gap8 grow">
+          <div class="row between gap8"><h2 class="h3 blue">Okuma</h2><span class="muted small">${book ? `${esc(book.title)} · %${bookPct(book)}` : 'Okunan kitap yok'}</span></div>
+          <div class="bar blue"><div style="width:${Math.min(100, Math.round((pages / s.readMinPages) * 100))}%"></div></div>
+          <span class="muted small"><strong class="txt">${pages} sayfa</strong> · görev ${s.readMinPages} sayfa</span>
+        </div>
+        <div class="row gap8">
+          ${book ? `<button class="btn ghost-blue" data-action="pages" data-delta="10">+10 sayfa</button><button class="btn ghost" data-action="pages" data-delta="25">+25</button>` : '<a class="btn ghost-blue" href="#/okuma">Kitap ekle</a>'}
+        </div>
+      </div>
+
+      <div class="grid2">
+        ${quests.map((q) => {
+          const on = (day.quests || []).includes(q.id);
+          return `<button class="quest ${on ? 'on' : ''}" style="--c:${esc(q.color || '#FF6FB5')}" data-action="toggle" data-id="${esc(q.id)}" aria-pressed="${on}">
+            <span class="q-ic">${icon(q.icon, 18)}</span><span class="grow q-title">${esc(q.title)}</span><span class="pix q-xp">+${Number(q.xp) || 0}</span></button>`;
+        }).join('') || '<span class="muted small">Günlük görev yok. Yönetim sayfasından ekleyebilirsin.</span>'}
+      </div>
+    </section>
+
+    <aside class="grow1 col gap20">
+      <div class="card col gap10">
+        <span class="label">Seri</span>
+        <div class="row gap10 baseline"><span class="display orange">${st.streak}</span><span class="muted">gün · rekor ${st.longest}</span></div>
+        <div class="row gap8 center blue small">${Array.from({ length: s.freezeMax }, (_, i) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${i < st.freezes ? 'rgba(127,215,255,.2)' : 'none'}" stroke="${i < st.freezes ? '#7FD7FF' : '#3A4062'}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS.shield}"></path></svg>`).join('')}<span>${st.freezes} freeze hakkı</span></div>
+      </div>
+      ${next ? `<a class="card col gap12 link-card" href="#/oduller">
+        <span class="label">Sıradaki ödül</span>
+        <div class="row gap12 center"><span class="reward-ic ${next.p.reached ? 'ready' : ''}">${icon(next.r.icon || 'gift', 22)}</span><div class="col gap2"><strong>${esc(next.r.title)}</strong><span class="muted small">${esc(condText(next.r))}</span></div></div>
+        <div class="bar gold"><div style="width:${next.p.pct}%"></div></div>
+        <span class="muted small">${next.p.reached ? 'Kilidi açıldı — ödülünü al!' : `${nf(next.p.cur)} / ${nf(next.p.target)}`}</span>
+      </a>` : `<a class="card col gap8 link-card" href="#/oduller"><span class="label">Ödüller</span><span class="muted small">Kendine bir ödül koy: ör. 30 gün seri = yeni oyun.</span></a>`}
+      <div class="card col gap12">
+        <span class="label">Son 12 hafta</span>
+        <div class="heat">${heat.map((col) => `<div class="heat-col">${col.map((d) => `<button class="cell ${d.today ? 'today' : ''}" style="background:${d.future ? 'transparent' : HEAT[d.level]}" data-action="goto" data-key="${d.key}" ${d.future ? 'disabled' : ''} aria-label="${esc(d.key)}: ${d.level} işlem" title="${esc(fmtDay(d.key, { day: 'numeric', month: 'short' }))}"></button>`).join('')}</div>`).join('')}</div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="row wrap gap20 stretch">
+    <a class="card grow2 col gap14 link-card" href="#/ozet">
+      <div class="row between baseline"><h2 class="h2">${MONTH_FULL[Number(today().slice(5, 7)) - 1]} özeti</h2><span class="muted small">Rapor kartı ›</span></div>
+      <div class="grid4">
+        ${tile('Spor günü', ms.sportDays, 'orange')}${tile('Okunan sayfa', nf(ms.pages, 0), 'blue')}${tile('Biten kitap', ms.books, '')}${tile('Yatırım planı', `${ms.planHit} / ${ms.goals}`, 'accent')}
+      </div>
+    </a>
+    <a class="card grow1 col gap14 link-card" href="#/yatirim">
+      <div class="row between baseline"><h2 class="h2">Yatırım hedefleri</h2><span class="muted small">Tümü ›</span></div>
+      ${S.data.goals.map((g, i) => `<div class="col gap6"><div class="row between small"><span>${esc(g.name)}</span><span class="muted">${money(g.currency, goalSaved(g))} / ${money(g.currency, g.target)}</span></div><div class="bar"><div style="width:${goalPct(g)}%;background:${g.color || GOAL_COLORS[i % 6]}"></div></div></div>`).join('') || '<span class="muted small">Henüz hedef yok.</span>'}
+    </a>
+  </div>`;
+}
+const tile = (label, value, color, sub = '') => `<div class="tile"><span class="muted xs">${label}</span><strong class="tile-v ${color}">${value}</strong>${sub}</div>`;
+function bookPct(b) {
+  if (b.total) return Math.min(100, Math.round(((b.page || 0) / b.total) * 100));
+  return b.progress || 0;
+}
+function condText(r) {
+  if (r.cond === 'goalPct') { const g = S.data.goals.find((x) => x.id === r.goalId); return `${g ? g.name : 'Hedef'} %${r.target}`; }
+  if (r.cond === 'level') return `LV ${r.target}`;
+  return `${r.target} ${COND_LABEL[r.cond] || ''}`;
+}
+
+// ---------- Spor ----------
+function pageSport() {
+  const cats = S.data.sportCats;
+  if (!cats.some((c) => c.id === S.sportSel)) S.sportSel = cats[0]?.id;
+  const t = today();
+  const from = S.sportPeriod === 'week' ? weekStart(t) : S.sportPeriod === 'month' ? `${monthKey(t)}-01` : addDays(weekStart(t), -49);
+  const sel = cat(S.sportSel);
+  const weeks = sportWeekly(S.data, sel.id, t, 8);
+  const max = Math.max(1, ...weeks.map((w) => w.total));
+  const pr = sportPR(S.data, sel.id);
+  const avg = weeks.reduce((a, w) => a + w.total, 0) / 8;
+  const last = weeks[7].total, prev = weeks[6].total;
+  const diff = prev ? Math.round(((last - prev) / prev) * 100) : null;
+  const history = Object.entries(S.data.days).sort((a, b) => b[0].localeCompare(a[0])).flatMap(([k, d]) => (d.sport || []).map((e, i) => ({ k, i, e }))).slice(0, 12);
+  return `
+  ${readonlyBanner()}
+  ${pageTitle('Spor', 'Kategori seç; toplamlarını, grafiğini ve rekorlarını gör.', `<div class="seg" role="tablist" aria-label="Dönem">${[['week', 'Bu hafta'], ['month', 'Bu ay'], ['all', 'Son 8 hafta']].map(([id, l]) => `<button role="tab" aria-selected="${S.sportPeriod === id}" class="${S.sportPeriod === id ? 'on' : ''}" data-action="sportperiod" data-id="${id}">${l}</button>`).join('')}</div>`)}
+  <div class="grid6">
+    ${cats.map((c) => { const tt = sportTotals(S.data, c.id, from, t); return `<button class="cat-card ${c.id === sel.id ? 'on' : ''}" data-action="sportsel" data-id="${esc(c.id)}" aria-pressed="${c.id === sel.id}">
+      <span class="cat-ic">${icon(c.icon, 22)}</span><span class="small2">${esc(c.label)}</span><span class="tile-v">${nf(tt.total)} ${esc(c.unit)}</span><span class="muted xs">${tt.sessions} seans</span></button>`; }).join('')}
+  </div>
+  <div class="row wrap gap20 stretch">
+    <section class="card grow2 col gap16">
+      <div class="row between baseline wrap gap8"><h2 class="h2">${esc(sel.label || '—')} · son 8 hafta</h2><span class="muted small">Haftalık toplam (${esc(sel.unit || '')})</span></div>
+      <div class="bars">${weeks.map((w, i) => `<div class="bar-col"><span class="muted xs">${w.total ? nf(w.total) : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((w.total / max) * 170))}px;background:${i === 7 ? '#FF9F43' : '#5A4A35'}"></div><span class="muted xs">${esc(fmtDay(w.week, { day: 'numeric', month: 'short' }))}</span></div>`).join('')}</div>
+      <div class="grid3">
+        ${tile('Kişisel rekor (günlük)', pr.best ? `${nf(pr.best)} ${esc(sel.unit)}` : '—', 'gold', pr.when ? `<span class="muted xs">${esc(shortDay(pr.when))}</span>` : '')}
+        ${tile('Haftalık ortalama', `${nf(avg)} ${esc(sel.unit || '')}`, '')}
+        ${tile('Bu hafta / geçen hafta', diff == null ? '—' : `${diff >= 0 ? '+' : ''}${diff}%`, diff == null ? '' : diff >= 0 ? 'accent' : 'red')}
+      </div>
+    </section>
+    <aside class="grow1 col gap20">
+      <form class="card col gap12" data-form="addsport">
+        <h2 class="h3">Kayıt ekle</h2>
+        <label>Kategori<select name="cat">${cats.map((c) => `<option value="${esc(c.id)}" ${c.id === sel.id ? 'selected' : ''}>${esc(c.label)} (${esc(c.unit)})</option>`).join('')}</select></label>
+        <div class="grid2"><label>Miktar<input name="amount" inputmode="decimal" required placeholder="3"></label><label>Tarih<input name="date" type="date" value="${t}" max="${t}" required></label></div>
+        <label>Not (isteğe bağlı)<input name="note" maxlength="60" placeholder="Örn. sahil yolu"></label>
+        <button class="btn orange-bg" type="submit">Kaydet · +${S.data.settings.sportXp} XP</button>
+      </form>
+      <div class="card col gap12">
+        <h2 class="h3">Kategoriler</h2>
+        ${cats.map((c) => `<div class="row between center small"><span class="row gap8 center">${icon(c.icon, 16)}${esc(c.label)} <span class="muted">· ${esc(c.unit)}</span></span><button class="x" data-action="delcat" data-id="${esc(c.id)}" aria-label="${esc(c.label)} kategorisini sil">×</button></div>`).join('')}
+        <form class="col gap10" data-form="addcat">
+          <div class="grid2"><label>Ad<input name="label" required maxlength="20" placeholder="Bisiklet"></label><label>Birim<select name="unit">${UNITS.map((u) => `<option>${u}</option>`).join('')}</select></label></div>
+          <label>İkon<select name="icon">${['walk', 'run', 'bike', 'gym', 'plank', 'squat', 'pushup', 'yoga', 'star'].map((i) => `<option>${i}</option>`).join('')}</select></label>
+          <button class="btn ghost" type="submit">+ Kategori ekle</button>
+        </form>
+      </div>
+    </aside>
+  </div>
+  <section class="card col gap8">
+    <h2 class="h2">Son kayıtlar</h2>
+    ${history.map(({ k, i, e }) => `<div class="list-row"><span class="muted w90">${esc(shortDay(k))}</span><strong class="grow">${esc(cat(e.cat).label)}</strong><span>${nf(e.amount)} ${esc(cat(e.cat).unit)}</span><span class="muted w120 right">${esc(e.note || '')}</span><button class="x" data-action="delsport" data-day="${k}" data-i="${i}" aria-label="Kaydı sil">×</button></div>`).join('') || '<span class="muted small">Henüz kayıt yok.</span>'}
+  </section>`;
+}
+
+// ---------- Okuma ----------
+function readStreak() {
+  const min = S.data.settings.readMinPages;
+  let k = (S.data.days[today()]?.pages || 0) >= min ? today() : addDays(today(), -1);
+  let n = 0;
+  while ((S.data.days[k]?.pages || 0) >= min) { n += 1; k = addDays(k, -1); }
+  return n;
+}
+function pageReading(st) {
+  const s = S.data.settings;
+  const reading = S.data.books.filter((b) => b.status === 'reading');
+  const done = S.data.books.filter((b) => b.status === 'done').sort((a, b) => (b.finished || '').localeCompare(a.finished || ''));
+  const ms = monthStats(S.data, monthKey(today()), today());
+  const spans = done.filter((b) => b.started && b.finished).map((b) => (parseKey(b.finished) - parseKey(b.started)) / 864e5 + 1);
+  const avgSpan = spans.length ? Math.round(spans.reduce((a, b) => a + b, 0) / spans.length) : null;
+  return `
+  ${readonlyBanner()}
+  ${pageTitle('Okuma', 'Kindle\'da okuduklarını sayfa sayfa takip et. Biten kitap rafa geçer.', `<div class="card goal col gap8"><div class="row between small"><span class="muted">${today().slice(0, 4)} hedefi</span><strong>${st.booksThisYear} / ${s.yearlyBookGoal} kitap</strong></div><div class="goal-grid">${Array.from({ length: s.yearlyBookGoal }, (_, i) => `<span class="${i < st.booksThisYear ? 'on' : ''}"></span>`).join('')}</div></div>`)}
+  <section class="col gap14">
+    <h2 class="h2">Okunuyor</h2>
+    <div class="grid2">
+      ${reading.map((b) => { const p = bookPct(b); const left = b.total ? b.total - (b.page || 0) : null; return `
+      <div class="card row gap18">
+        ${coverBox(b, 'cover md')}
+        <div class="col gap10 grow">
+          <div class="col gap2"><strong class="big-t">${esc(b.title)}</strong><span class="muted small">${esc(b.author || '')}${b.total ? ` · ${b.total} sayfa` : ''}</span></div>
+          <div class="bar blue"><div style="width:${p}%"></div></div>
+          <div class="row between small muted"><span><strong class="txt">%${p}</strong>${b.total ? ` · sayfa ${b.page || 0}` : ''}</span><span>${left != null && left > 0 ? `~${Math.max(1, Math.ceil(left / 26))} günde biter` : left === 0 ? 'Son sayfa!' : ''}</span></div>
+          <div class="row wrap gap8">
+            <button class="btn ghost-blue sm" data-action="bookpages" data-id="${esc(b.id)}" data-delta="10">+10 sayfa</button>
+            <button class="btn ghost sm" data-action="bookpages" data-id="${esc(b.id)}" data-delta="25">+25</button>
+            <button class="btn accent-bg sm" data-action="finishbook" data-id="${esc(b.id)}">Bitirdim · +${s.bookXp} XP</button>
+            <button class="x" data-action="delbook" data-id="${esc(b.id)}" aria-label="Kitabı sil">×</button>
+          </div>
+        </div>
+      </div>`; }).join('') || '<div class="empty">Şu an okunan kitap yok. Aşağıdan ekle.</div>'}
+    </div>
+  </section>
+  <div class="row wrap gap20 stretch">
+    <section class="grow2 col gap14">
+      <h2 class="h2">Tamamlananlar</h2>
+      <div class="grid5">
+        ${done.map((b) => `<div class="col gap8">
+          <div class="shelf">${coverBox(b, 'cover fill')}<span class="pix tag">DONE</span></div>
+          <strong class="small2">${esc(b.title)}</strong>
+          <span class="muted xs">${b.finished ? esc(fmtDay(b.finished, { day: 'numeric', month: 'short', year: 'numeric' })) : ''}${b.started && b.finished ? ` · ${Math.round((parseKey(b.finished) - parseKey(b.started)) / 864e5) + 1} günde` : ''}</span>
+          <span class="stars" role="group" aria-label="Puan">${[1, 2, 3, 4, 5].map((v) => `<button data-action="rate" data-id="${esc(b.id)}" data-v="${v}" aria-label="${v} yıldız" class="${v <= (b.rating || 0) ? 'on' : ''}">★</button>`).join('')}</span>
+        </div>`).join('') || '<span class="muted small">Bitirdiğin kitaplar burada birikecek.</span>'}
+      </div>
+    </section>
+    <aside class="grow1 col gap20">
+      <div class="card col gap4">
+        <span class="label">İstatistik</span>
+        <div class="kv"><span class="muted">Okuma serisi</span><strong>${readStreak()} gün</strong></div>
+        <div class="kv"><span class="muted">Bu ay sayfa</span><strong>${nf(ms.pages, 0)}</strong></div>
+        <div class="kv"><span class="muted">Günlük ortalama</span><strong>${nf(ms.pages / Math.max(1, ms.days), 0)} sayfa</strong></div>
+        <div class="kv"><span class="muted">Ort. bitirme süresi</span><strong>${avgSpan ? avgSpan + ' gün' : '—'}</strong></div>
+      </div>
+      <form class="card col gap12" data-form="addbook">
+        <h2 class="h3">Kitap ekle</h2>
+        <label>Kitap adı<input name="title" required maxlength="80"></label>
+        <div class="grid2"><label>Yazar<input name="author" maxlength="60"></label><label>Sayfa sayısı<input name="total" inputmode="numeric" required placeholder="320"></label></div>
+        <label>Kapak (https görsel linki, isteğe bağlı)<input name="cover" type="url" placeholder="https://…"></label>
+        <button class="btn ghost-blue" type="submit">Ekle</button>
+      </form>
+    </aside>
+  </div>`;
+}
+
+// ---------- Yatırım ----------
+function goalChart(g) {
+  const mk = monthKey(today());
+  const ser = goalSeries(g, mk, 12);
+  const lastCum = ser[11].cum;
+  const proj = [lastCum];
+  for (let i = 1; i <= 12; i++) proj.push(Math.min(g.target, lastCum + (g.plan || 0) * i));
+  const ymax = Math.max(proj[12], lastCum, 1) * 1.15;
+  const X = (i) => 48 + (i / 23) * 582;
+  const Y = (v) => 210 - (v / ymax) * 190;
+  const pts = (arr, off) => arr.map((v, i) => `${X(off + i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const color = g.color || '#B8FF3C';
+  const short = (v) => (v >= 1e6 ? nf(v / 1e6, 1) + ' mn' : v >= 1e3 ? nf(v / 1e3, 0) + ' bin' : nf(v, 0));
+  return `<svg viewBox="0 0 640 240" class="chart" role="img" aria-label="${esc(g.name)} birikim grafiği">
+    <line x1="48" y1="20" x2="48" y2="210" stroke="#262B45"/><line x1="48" y1="210" x2="630" y2="210" stroke="#262B45"/>
+    ${g.target <= ymax ? `<line x1="48" y1="${Y(g.target).toFixed(1)}" x2="630" y2="${Y(g.target).toFixed(1)}" stroke="#FFD43B" stroke-width="1.5" stroke-dasharray="2 4"/>` : ''}
+    <polyline points="${pts(proj, 11)}" fill="none" stroke="#9AA0C3" stroke-width="2" stroke-dasharray="6 6"/>
+    <polyline points="${pts(ser.map((x) => x.cum), 0)}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(11).toFixed(1)}" cy="${Y(lastCum).toFixed(1)}" r="5" fill="${color}"/>
+    <text x="44" y="24" fill="#9AA0C3" font-size="11" text-anchor="end">${SYM[g.currency]}${short(ymax)}</text>
+    <text x="44" y="214" fill="#9AA0C3" font-size="11" text-anchor="end">0</text>
+    <text x="48" y="232" fill="#9AA0C3" font-size="11">${monLabel(ser[0].month)}</text>
+    <text x="${X(11).toFixed(1)}" y="232" fill="#E8EAF6" font-size="11" text-anchor="middle">${monLabel(mk)}</text>
+    <text x="630" y="232" fill="#9AA0C3" font-size="11" text-anchor="end">${monLabel(addMonths(mk, 12))}</text>
+  </svg>`;
+}
+function pageInvest() {
+  const goals = S.data.goals;
+  if (!goals.some((g) => g.id === S.goalSel)) S.goalSel = goals[0]?.id;
+  const g = goals.find((x) => x.id === S.goalSel);
+  const mk = monthKey(today());
+  const ms = monthStats(S.data, mk, today());
+  const ser = g ? goalSeries(g, mk, 12) : [];
+  const mmax = g ? Math.max(1, g.plan || 0, ...ser.map((x) => x.value)) : 1;
+  const quick = g ? [...new Set([g.plan / 4, g.plan / 2, g.plan].map((v) => Math.round(v)).filter((v) => v > 0))] : [];
+  return `
+  ${readonlyBanner()}
+  ${pageTitle('Yatırım hedefleri', 'Her ay ayırdığın tutarı gir; hedefe ne kadar kaldığını gör.', `<div class="row gap12 wrap">${tile(`${MON[Number(mk.slice(5)) - 1]} · TL`, money('TRY', ms.invest.TRY), '')}${tile(`${MON[Number(mk.slice(5)) - 1]} · USD`, money('USD', ms.invest.USD), '')}${tile('Aylık plan tutturuldu', `${ms.planHit} / ${ms.goals}`, 'accent')}</div>`)}
+  ${goals.length ? `<div class="grid3">
+    ${goals.map((x, i) => { const c = x.color || GOAL_COLORS[i % 6]; const eta = goalEta(x, mk); return `<button class="goal-card ${x.id === S.goalSel ? 'on' : ''}" style="--c:${c}" data-action="goalsel" data-id="${esc(x.id)}" aria-pressed="${x.id === S.goalSel}">
+      <div class="row between center gap8"><strong>${esc(x.name)}</strong><span class="cur">${x.currency === 'USD' ? 'USD' : 'TL'}</span></div>
+      <div class="row baseline gap8 wrap"><span class="display-s">${money(x.currency, goalSaved(x))}</span><span class="muted small">/ ${money(x.currency, x.target)}</span></div>
+      <div class="bar"><div style="width:${goalPct(x)}%;background:${c}"></div></div>
+      <div class="row between small muted"><span>%${goalPct(x)} · aylık plan ${money(x.currency, x.plan)}</span><span>Bitiş: ${/^\d{4}-\d{2}$/.test(eta) ? monLabel(eta, true) : eta}</span></div></button>`; }).join('')}
+  </div>` : '<div class="empty">Henüz hedef yok. Sağdaki formdan ilk hedefini ekle (ör. ABD ETF · USD, Ev birikimi · TL).</div>'}
+  <div class="row wrap gap20 stretch">
+    ${g ? `<section class="card grow2 col gap14">
+      <div class="row between baseline wrap gap8">
+        <h2 class="h2">${esc(g.name)} · birikim</h2>
+        <div class="row gap14 xs muted center"><span class="row gap6 center"><span class="lg-line" style="background:${g.color}"></span>Gerçekleşen</span><span class="row gap6 center"><span class="lg-dash"></span>Plan devam ederse</span><span class="row gap6 center"><span class="lg-dot"></span>Hedef</span></div>
+      </div>
+      ${goalChart(g)}
+      <h3 class="h4">Aylık yatırılan</h3>
+      <div class="bars sm">${ser.map((x, i) => `<div class="bar-col"><span class="muted xs">${x.value ? nf(x.value >= 1000 ? x.value / 1000 : x.value, 1) + (x.value >= 1000 ? 'b' : '') : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((x.value / mmax) * 100))}px;background:${i === 11 ? g.color : x.value >= g.plan ? '#4A5A3A' : '#3A3F5C'}"></div><span class="xs ${i === 11 ? 'txt' : 'muted'}">${MON[Number(x.month.slice(5)) - 1]}</span></div>`).join('')}</div>
+    </section>` : ''}
+    <aside class="grow1 col gap20">
+      ${g ? `<form class="card col gap12" data-form="addentry">
+        <h2 class="h3">Katkı ekle</h2>
+        <span class="muted small">${esc(g.name)} · ${g.currency === 'USD' ? 'USD' : 'TL'}</span>
+        <div class="row wrap gap8">${quick.map((v) => `<button type="button" class="btn ghost sm" data-action="quickentry" data-v="${v}">+ ${money(g.currency, v)}</button>`).join('')}</div>
+        <div class="grid2"><label>Tutar<input name="amount" inputmode="decimal" placeholder="0"></label><label>Ay<input name="month" type="month" value="${mk}" max="${mk}"></label></div>
+        <button class="btn accent-bg" type="submit">Ekle</button>
+        <span class="muted small">${MON[Number(mk.slice(5)) - 1]} toplamı: <strong class="txt">${money(g.currency, g.entries?.[mk] || 0)}</strong> · plan ${money(g.currency, g.plan)}</span>
+        <div class="row wrap gap12">${S.lastEntry ? '<button type="button" class="btn link" data-action="undoentry">Son girişi geri al</button>' : ''}<button type="button" class="btn link" data-action="delgoal" data-id="${esc(g.id)}">Hedefi sil</button></div>
+      </form>` : ''}
+      <form class="card col gap12" data-form="addgoal">
+        <h2 class="h3">Yeni hedef</h2>
+        <label>Ad<input name="name" required maxlength="40" placeholder="Örn. ABD ETF portföyü"></label>
+        <div class="grid2"><label>Hedef tutar<input name="target" inputmode="decimal" required placeholder="20000"></label><label>Para birimi<select name="currency"><option value="TRY">TL (₺)</option><option value="USD">USD ($)</option></select></label></div>
+        <label>Aylık plan<input name="plan" inputmode="decimal" required placeholder="500"></label>
+        <button class="btn gold-bg" type="submit">Hedef ekle</button>
+      </form>
+    </aside>
+  </div>
+  <span class="muted xs">Tutarlar elle girilir; kur ya da piyasa verisi çekilmez. TL ve USD hedefler kendi para biriminde toplanır. Aylık planı tutturduğun her hedef +${S.data.settings.planXp} XP.</span>`;
+}
+
+// ---------- Ödüller ----------
+function pageRewards(st) {
+  const items = S.data.rewards.map((r) => ({ r, p: rewardProgress(S.data, r, st, today()) }));
+  const open = items.filter((x) => !x.r.claimed);
+  const claimed = items.filter((x) => x.r.claimed).sort((a, b) => b.r.claimed.localeCompare(a.r.claimed));
+  return `
+  ${readonlyBanner()}
+  ${pageTitle('Ödüller', 'Kendine ödül koy. Koşul tamamlanınca kilidi açılır; aldığında geçmişe yazılır.')}
+  <div class="grid3">
+    ${open.map(({ r, p }) => `<div class="card col gap12 reward ${p.reached ? 'ready' : ''}">
+      <div class="row gap12 center"><span class="reward-ic ${p.reached ? 'ready' : ''}">${icon(r.icon || 'gift', 22)}</span><div class="col gap2 grow"><strong>${esc(r.title)}</strong><span class="muted small">${esc(condText(r))}</span></div><button class="x" data-action="delreward" data-id="${esc(r.id)}" aria-label="Ödülü sil">×</button></div>
+      <div class="bar gold"><div style="width:${p.pct}%"></div></div>
+      <div class="row between center gap8"><span class="muted small">${p.reached ? 'Kilidi açıldı!' : `${nf(p.cur)} / ${nf(p.target)}`}</span>${p.reached ? `<button class="btn gold-bg sm" data-action="claim" data-id="${esc(r.id)}">Ödülü al</button>` : ''}</div>
+    </div>`).join('') || '<div class="empty">Aktif ödül yok. Aşağıdan ekle.</div>'}
+  </div>
+  <div class="row wrap gap20 stretch">
+    <form class="card grow1 col gap12" data-form="addreward">
+      <h2 class="h3">Yeni ödül</h2>
+      <label>Ödül<input name="title" required maxlength="50" placeholder="Örn. Yeni oyun al"></label>
+      <div class="grid2">
+        <label>Koşul<select name="cond">${Object.entries({ streak: 'Seri (gün)', level: 'Level', books: 'Biten kitap', sportDaysMonth: 'Spor günü (bu ay)', goalPct: 'Yatırım hedefi (%)', weeklyDone: 'Haftalık görev (adet)' }).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+        <label>Hedef<input name="target" inputmode="numeric" required placeholder="30"></label>
+      </div>
+      <label>Yatırım hedefi (koşul yatırımsa)<select name="goalId"><option value="">—</option>${S.data.goals.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></label>
+      <label>İkon<select name="icon">${['gift', 'pad', 'book', 'cup', 'trend', 'star', 'run'].map((i) => `<option>${i}</option>`).join('')}</select></label>
+      <button class="btn gold-bg" type="submit">Ödül ekle</button>
+    </form>
+    <section class="card grow1 col gap8">
+      <h2 class="h3">Alınan ödüller</h2>
+      ${claimed.map(({ r }) => `<div class="list-row"><span class="grow">${esc(r.title)} <span class="muted">(${esc(condText(r))})</span></span><span class="muted">${esc(shortDay(r.claimed))}</span></div>`).join('') || '<span class="muted small">Henüz alınan ödül yok.</span>'}
+    </section>
+  </div>`;
+}
+
+// ---------- Aylık özet ----------
+function pageSummary() {
+  const cur = monthKey(today());
+  const mk = S.monthSel || cur;
+  const m = monthStats(S.data, mk, today());
+  const p = monthStats(S.data, addMonths(mk, -1), today());
+  const hasPrev = Object.keys(S.data.days).some((k) => k.startsWith(addMonths(mk, -1)));
+  const ratio = Math.round((m.active / Math.max(1, m.days)) * 100);
+  const grade = ratio >= 90 ? 'A' : ratio >= 75 ? 'B' : ratio >= 60 ? 'C' : 'D';
+  const gc = { A: 'accent', B: 'blue', C: 'orange', D: 'red' }[grade];
+  const delta = (a, b, unit = '') => {
+    if (!hasPrev) return '<span class="muted xs">—</span>';
+    const x = a - b;
+    return `<span class="xs ${x >= 0 ? 'accent' : 'red'}">${x >= 0 ? '▲' : '▼'} ${nf(Math.abs(x))}${unit} geçen aya göre</span>`;
+  };
+  const sportRows = S.data.sportCats.filter((c) => m.sport[c.id]).map((c) => ({ c, v: m.sport[c.id] }));
+  const smax = Math.max(1, ...sportRows.map((x) => x.v));
+  const top = sportRows.slice().sort((a, b) => b.v / smax - a.v / smax)[0];
+  const hl = [];
+  if (m.best) hl.push(`Ayın en uzun serisi: ${m.best} gün`);
+  if (m.books) hl.push(`${m.books} kitap bitti`);
+  if (top) hl.push(`En çok: ${top.c.label} · ${nf(top.v)} ${top.c.unit}`);
+  if (m.goals) hl.push(`Yatırım planı ${m.planHit} / ${m.goals} hedefte tuttu`);
+  if (m.rewards) hl.push(`${m.rewards} ödül alındı`);
+  const colors = ['orange', 'blue', 'accent'];
+  return `
+  <div class="row between wrap gap16 center">
+    <h1 class="h1">Aylık özet</h1>
+    <div class="row gap8 center">
+      <button class="icon-btn lg" data-action="month" data-delta="-1" aria-label="Önceki ay">‹</button>
+      <span class="month-name">${monLabel(mk, true)}</span>
+      <button class="icon-btn lg" data-action="month" data-delta="1" aria-label="Sonraki ay" ${mk >= cur ? 'disabled' : ''}>›</button>
+    </div>
+  </div>
+  <section class="card report col gap24">
+    <div class="row between wrap gap20 start">
+      <div class="col gap8"><span class="pix muted xs">RAPOR KARTI</span><h2 class="display">${monLabel(mk, true)}</h2><span class="muted">${mk === cur ? `Ay devam ediyor · ${m.days} gün` : 'Ay tamamlandı'}</span></div>
+      <div class="row gap16 center"><div class="col end gap4"><span class="muted small">Ay notu</span><span class="muted small">Aktif gün oranı %${ratio}</span></div><span class="grade ${gc}">${grade}</span></div>
+    </div>
+    <div class="grid4">
+      ${tile('Aktif gün', `${m.active} / ${m.days}`, '', delta(m.active, p.active))}
+      ${tile('En uzun seri', `${m.best} gün`, 'orange', delta(m.best, p.best, ' gün'))}
+      ${tile('Kazanılan XP', nf(m.xp, 0), 'accent', delta(m.xp, p.xp))}
+      ${tile('Spor günü', m.sportDays, 'orange', delta(m.sportDays, p.sportDays))}
+      ${tile('Okunan sayfa', nf(m.pages, 0), 'blue', delta(m.pages, p.pages))}
+      ${tile('Biten kitap', m.books, 'blue', delta(m.books, p.books))}
+      ${tile('Yatırım', `${money('TRY', m.invest.TRY)} · ${money('USD', m.invest.USD)}`, '', `<span class="muted xs">Plan tutan hedef: ${m.planHit} / ${m.goals}</span>`)}
+      ${tile('Alınan ödül', m.rewards, 'gold', delta(m.rewards, p.rewards))}
+    </div>
+    <div class="row wrap gap20">
+      <div class="grow2 col gap10">
+        <h3 class="h4">Spor dağılımı</h3>
+        ${sportRows.map(({ c, v }) => `<div class="row gap12 center small"><span class="w90 muted">${esc(c.label)}</span><div class="bar grow"><div style="width:${Math.round((v / smax) * 100)}%;background:#FF9F43"></div></div><span class="w90 right">${nf(v)} ${esc(c.unit)}</span></div>`).join('') || '<span class="muted small">Bu ay spor kaydı yok.</span>'}
+      </div>
+      <div class="grow1 col gap10">
+        <h3 class="h4">Öne çıkanlar</h3>
+        ${hl.map((t, i) => `<div class="hl"><span class="${colors[i % 3]}">${icon('star', 16)}</span><span>${esc(t)}</span></div>`).join('') || '<span class="muted small">Bu ay henüz kayıt yok.</span>'}
+      </div>
+    </div>
+  </section>`;
+}
+
+// ---------- Yönetim ----------
+function pageAdmin() {
+  const c = S.cfg;
+  const s = S.data.settings;
+  const rules = [
+    ['minActionsForDay', 'Günü "tamam" saymak için en az işlem'], ['freezeEvery', 'Freeze kazanımı (her N gün seri)'], ['freezeMax', 'En fazla freeze hakkı'],
+    ['levelStep', 'Level eşiği (LV × N XP)'], ['dayEndHour', 'Gün bitiş saati (0–6)'], ['readMinPages', 'Okuma görevi için en az sayfa'],
+    ['sportXp', 'Spor kaydı XP'], ['bookXp', 'Biten kitap XP'], ['planXp', 'Yatırım planı tutunca XP'], ['yearlyBookGoal', 'Yıllık kitap hedefi'],
+    ['weeklySportDays', 'Haftalık görev: spor günü'], ['weeklyPages', 'Haftalık görev: sayfa'], ['weeklyBonusXp', 'Haftalık görev bonus XP']
+  ];
+  return `
+  ${pageTitle('Yönetim', 'Kayıtların private veri reposundaki log.json dosyasına commit edilir.')}
+  <div class="row wrap gap20 stretch">
+    <form class="card grow1 col gap12" data-form="config">
+      <h2 class="h3">GitHub bağlantısı</h2>
+      <label>Veri reposu (kullanıcı/repo)<input name="repo" value="${esc(c.repo)}" required></label>
+      <div class="grid2"><label>Branch<input name="branch" value="${esc(c.branch)}" required></label><label>Dosya<input name="path" value="${esc(c.path)}" required></label></div>
+      <label>Fine-grained token (sadece veri reposu, Contents: read/write)<input name="token" type="password" value="${esc(c.token)}" placeholder="Tarayıcında saklanır, repoya yazılmaz" autocomplete="off"></label>
+      <div class="row wrap gap12 center">
+        <button class="btn accent-bg" type="submit">Kaydet ve yükle</button>
+        <button class="btn ghost" type="button" data-action="test">Bağlantıyı test et</button>
+        <span class="small muted" id="testmsg">${esc(S.testMsg)}</span>
+      </div>
+      ${c.token ? '<button class="btn link" type="button" data-action="logout">Token\'ı bu tarayıcıdan sil</button>' : ''}
+    </form>
+    ${editable() ? `<section class="card grow1 row wrap gap20 center">
+      <div class="col gap10 grow">
+        <h2 class="h3">Telefonu eşle</h2>
+        <span class="muted small">Telefonun kamerasıyla QR'ı okut; açılan sayfa bağlantıyı kendiliğinden kurar, token yazman gerekmez.</span>
+        <span class="muted xs">QR 10 dakika geçerli ve token'ı içerir: ekran görüntüsü alma, kimseye gösterme. 2 dakika sonra kendiliğinden gizlenir.</span>
+        <div>${S.pairSvg ? '<button class="btn ghost" data-action="pairhide">QR\'ı gizle</button>' : '<button class="btn accent-bg" data-action="pair">QR oluştur</button>'}</div>
+      </div>
+      ${S.pairSvg ? `<div class="qr-box" role="img" aria-label="Eşleme QR kodu">${S.pairSvg}</div>` : ''}
+    </section>` : ''}
+  </div>
+  <div class="row wrap gap20 stretch">
+    <form class="card grow1 col" data-form="rules">
+      <h2 class="h3 pb8">Kurallar</h2>
+      ${rules.map(([k, l]) => `<label class="rule"><span>${l}</span><input type="number" name="${k}" value="${esc(s[k])}" min="0"></label>`).join('')}
+      <div class="row end pt12"><button class="btn accent-bg" type="submit">Kuralları kaydet</button></div>
+    </form>
+    <section class="card grow1 col gap12">
+      <h2 class="h3">Günlük görevler</h2>
+      <span class="muted small">Spor ve okuma kendi bölümlerinde; burası "oyun oynadım", "su içtim" gibi tek dokunuşluk görevler için.</span>
+      ${S.data.quests.map((q) => `<div class="list-row ${q.active === false ? 'off' : ''}"><span style="color:${esc(q.color)}">${icon(q.icon, 18)}</span><strong class="grow">${esc(q.title)}</strong><input class="xp-in" type="number" min="0" value="${Number(q.xp) || 0}" data-change="questxp" data-id="${esc(q.id)}" aria-label="XP"><button class="switch ${q.active !== false ? 'on' : ''}" role="switch" aria-checked="${q.active !== false}" aria-label="Aktif" data-action="questactive" data-id="${esc(q.id)}"><span></span></button><button class="x" data-action="delquest" data-id="${esc(q.id)}" aria-label="Görevi sil">×</button></div>`).join('')}
+      <form class="form-row" data-form="addquest">
+        <label>Görev<input name="title" required maxlength="40" placeholder="Örn. Meditasyon"></label>
+        <label class="w90">XP<input name="xp" type="number" min="0" value="10" required></label>
+        <label class="w120">İkon<select name="icon">${['star', 'drop', 'pad', 'cup', 'book', 'yoga'].map((i) => `<option>${i}</option>`).join('')}</select></label>
+        <button class="btn ghost" type="submit">+ Ekle</button>
+      </form>
+      <h2 class="h3 pt12">Veri</h2>
+      <span class="muted small">${Object.keys(S.data.days).length} gün kayıt · ${esc(c.repo)}</span>
+      <div class="row wrap gap10"><button class="btn ghost" data-action="download">JSON indir</button><button class="btn ghost" data-action="reload">Yeniden yükle</button></div>
+    </section>
+  </div>`;
+}
+
+// ---------- render ----------
+function render() {
+  if (!S.data) return;
+  const st = computeStats(S.data, today());
+  const r = route();
+  const pages = { bugun: pageToday, spor: pageSport, okuma: pageReading, yatirim: pageInvest, oduller: pageRewards, ozet: pageSummary, yonetim: pageAdmin };
+  app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}${pages[r](st)}</div>`;
+}
+
+// ---------- olaylar ----------
+const READ_ONLY_OK = new Set(['day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
+
+const actions = {
+  day(el) { const n = addDays(curDay(), Number(el.dataset.delta)); S.viewDay = n >= today() ? null : n; render(); },
+  goto(el) { S.viewDay = el.dataset.key === today() ? null : el.dataset.key; location.hash = '#/bugun'; render(); scrollTo({ top: 0, behavior: 'smooth' }); },
+  quickcat(el) { S.quickCat = el.dataset.id; S.quickAmt = null; render(); },
+  quickamt(el) { const c = cat(S.quickCat); S.quickAmt = Math.max(c.step, +(S.quickAmt + Number(el.dataset.delta) * c.step).toFixed(2)); render(); },
+  addsport() {
+    const key = curDay();
+    dayObj(key).sport.push({ cat: S.quickCat, amount: S.quickAmt });
+    commit(`spor ${key}: ${cat(S.quickCat).label} ${S.quickAmt}`, 600);
+  },
+  delsport(el) {
+    const key = el.dataset.day;
+    const d = S.data.days[key];
+    if (!d) return;
+    d.sport.splice(Number(el.dataset.i), 1);
+    cleanupDay(key);
+    commit(`spor silindi ${key}`, 600);
+  },
+  pages(el) {
+    const book = S.data.books.find((b) => b.status === 'reading');
+    addPages(book, Number(el.dataset.delta), curDay());
+  },
+  bookpages(el) { addPages(S.data.books.find((b) => b.id === el.dataset.id), Number(el.dataset.delta), today()); },
+  finishbook(el) {
+    const b = S.data.books.find((x) => x.id === el.dataset.id);
+    if (!b) return;
+    b.status = 'done'; b.finished = today(); if (b.total) b.page = b.total; b.progress = 100;
+    commit(`kitap bitti: ${b.title}`);
+  },
+  delbook(el) {
+    const b = S.data.books.find((x) => x.id === el.dataset.id);
+    if (!b || !confirm(`"${b.title}" silinsin mi?`)) return;
+    S.data.books = S.data.books.filter((x) => x !== b);
+    commit(`kitap silindi: ${b.title}`);
+  },
+  rate(el) {
+    const b = S.data.books.find((x) => x.id === el.dataset.id);
+    if (!b) return;
+    b.rating = Number(el.dataset.v);
+    commit(`puan: ${b.title} ${b.rating}`, 800);
+  },
+  toggle(el) {
+    const key = curDay();
+    const d = dayObj(key);
+    const id = el.dataset.id;
+    d.quests = d.quests.includes(id) ? d.quests.filter((x) => x !== id) : [...d.quests, id];
+    cleanupDay(key);
+    commit(`görev ${key}`, 600);
+  },
+  sportsel(el) { S.sportSel = el.dataset.id; render(); },
+  sportperiod(el) { S.sportPeriod = el.dataset.id; render(); },
+  delcat(el) {
+    const c = cat(el.dataset.id);
+    if (!confirm(`"${c.label}" kategorisi silinsin mi? Geçmiş kayıtlar kalır.`)) return;
+    S.data.sportCats = S.data.sportCats.filter((x) => x.id !== c.id);
+    commit(`kategori silindi: ${c.label}`);
+  },
+  goalsel(el) { S.goalSel = el.dataset.id; S.lastEntry = null; render(); },
+  quickentry(el) { addEntry(S.goalSel, monthKey(today()), Number(el.dataset.v)); },
+  undoentry() {
+    const e = S.lastEntry;
+    if (!e) return;
+    const g = S.data.goals.find((x) => x.id === e.goal);
+    if (g) { g.entries[e.month] = Math.max(0, (g.entries[e.month] || 0) - e.amount); if (!g.entries[e.month]) delete g.entries[e.month]; }
+    S.lastEntry = null;
+    commit('yatırım girişi geri alındı');
+  },
+  delgoal(el) {
+    const g = S.data.goals.find((x) => x.id === el.dataset.id);
+    if (!g || !confirm(`"${g.name}" hedefi ve tüm girişleri silinsin mi?`)) return;
+    S.data.goals = S.data.goals.filter((x) => x !== g);
+    commit(`hedef silindi: ${g.name}`);
+  },
+  claim(el) {
+    const r = S.data.rewards.find((x) => x.id === el.dataset.id);
+    if (!r) return;
+    r.claimed = today();
+    commit(`ödül alındı: ${r.title}`);
+  },
+  delreward(el) {
+    const r = S.data.rewards.find((x) => x.id === el.dataset.id);
+    if (!r || !confirm(`"${r.title}" ödülü silinsin mi?`)) return;
+    S.data.rewards = S.data.rewards.filter((x) => x !== r);
+    commit(`ödül silindi: ${r.title}`);
+  },
+  month(el) { const cur = monthKey(today()); const n = addMonths(S.monthSel || cur, Number(el.dataset.delta)); S.monthSel = n >= cur ? null : n; render(); },
+  questactive(el) {
+    const q = S.data.quests.find((x) => x.id === el.dataset.id);
+    if (!q) return;
+    q.active = q.active === false;
+    commit(`görev ${q.active ? 'açıldı' : 'kapandı'}: ${q.title}`);
+  },
+  delquest(el) {
+    const q = S.data.quests.find((x) => x.id === el.dataset.id);
+    if (!q || !confirm(`"${q.title}" görevi silinsin mi?`)) return;
+    S.data.quests = S.data.quests.filter((x) => x !== q);
+    commit(`görev silindi: ${q.title}`);
+  },
+  async test() {
+    S.testMsg = 'Test ediliyor…';
+    render();
+    const form = document.querySelector('form[data-form="config"]');
+    try { S.testMsg = (await testConnection(form ? formConfig(form) : S.cfg)).msg; } catch (e) { S.testMsg = e.message; }
+    render();
+  },
+  logout() { S.cfg = { ...S.cfg, token: '' }; saveConfig(S.cfg); S.sha = null; S.pairSvg = ''; setStatus('Token silindi', ''); render(); },
+  download() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(S.data, null, 2)], { type: 'application/json' }));
+    a.download = `daily-quest-${today()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  },
+  reload() { load(); },
+  pair() {
+    if (typeof window.qrcode !== 'function') { setStatus('QR kütüphanesi yüklenemedi', 'err'); return; }
+    const qr = window.qrcode(0, 'M');
+    qr.addData(`${location.origin}${location.pathname}#/pair/${makePairCode(S.cfg)}`);
+    qr.make();
+    S.pairSvg = qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
+    clearTimeout(pairTimer);
+    pairTimer = setTimeout(() => actions.pairhide(), 2 * 60 * 1000);
+    render();
+  },
+  pairhide() { clearTimeout(pairTimer); S.pairSvg = ''; render(); }
+};
+
+function addPages(book, delta, key) {
+  const d = dayObj(key);
+  d.pages = Math.max(0, d.pages + delta);
+  if (book) {
+    if (book.total) book.page = Math.min(book.total, Math.max(0, (book.page || 0) + delta));
+    else book.progress = Math.min(100, (book.progress || 0) + 1);
+    if (!book.started) book.started = key;
+  }
+  cleanupDay(key);
+  commit(`okuma ${key}`, 1200);
+}
+function addEntry(goalId, mk, amount) {
+  const g = S.data.goals.find((x) => x.id === goalId);
+  if (!g || !(amount > 0)) return;
+  g.entries ||= {};
+  g.entries[mk] = (Number(g.entries[mk]) || 0) + amount;
+  S.lastEntry = { goal: g.id, month: mk, amount };
+  commit(`yatırım ${mk}: ${g.name} +${amount}`, 600);
+}
+// "20.000" → 20000 (binlik nokta), "5,5" ve "5.5" → 5.5
+const num = (v) => {
+  const s = String(v ?? '').trim().replace(/\s/g, '');
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  return Number(s.replace(',', '.'));
+};
+function formConfig(form) {
+  const f = new FormData(form);
+  return {
+    repo: String(f.get('repo') || '').trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, ''),
+    branch: String(f.get('branch') || 'main').trim(),
+    path: String(f.get('path') || 'log.json').trim(),
+    token: String(f.get('token') || '').trim()
+  };
+}
+
+const forms = {
+  config(form) { S.cfg = formConfig(form); saveConfig(S.cfg); load(); },
+  rules(form) {
+    for (const [k, v] of new FormData(form).entries()) { const n = Number(v); if (Number.isFinite(n) && n >= 0) S.data.settings[k] = n; }
+    commit('kurallar güncellendi');
+  },
+  addsport(form) {
+    const f = new FormData(form);
+    const amount = num(f.get('amount'));
+    const key = String(f.get('date'));
+    if (!(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(key) || key > today()) { setStatus('Miktar ve tarihi kontrol et', 'warn'); return; }
+    const note = String(f.get('note') || '').trim();
+    dayObj(key).sport.push({ cat: String(f.get('cat')), amount, ...(note ? { note } : {}) });
+    commit(`spor ${key}`);
+  },
+  addcat(form) {
+    const f = new FormData(form);
+    const unit = String(f.get('unit'));
+    const step = { km: 0.5, dk: 5, sn: 15, set: 1, tekrar: 5 }[unit] || 1;
+    S.data.sportCats.push({ id: uid('c'), label: String(f.get('label')).trim(), unit, step, icon: String(f.get('icon')) });
+    commit('yeni spor kategorisi');
+  },
+  addbook(form) {
+    const f = new FormData(form);
+    const total = Math.round(num(f.get('total')));
+    if (!(total > 0)) { setStatus('Sayfa sayısını gir', 'warn'); return; }
+    S.data.books.push({ id: uid('b'), title: String(f.get('title')).trim(), author: String(f.get('author') || '').trim(), total, page: 0, progress: 0,
+      cover: safeUrl(String(f.get('cover') || '').trim()), status: 'reading', started: today(), finished: null, rating: 0 });
+    commit('yeni kitap');
+  },
+  addgoal(form) {
+    const f = new FormData(form);
+    const target = num(f.get('target')), plan = num(f.get('plan'));
+    if (!(target > 0) || !(plan >= 0)) { setStatus('Tutarları kontrol et', 'warn'); return; }
+    const id = uid('g');
+    S.data.goals.push({ id, name: String(f.get('name')).trim(), currency: f.get('currency') === 'USD' ? 'USD' : 'TRY', target, plan,
+      color: GOAL_COLORS[S.data.goals.length % 6], entries: {} });
+    S.goalSel = id;
+    commit('yeni yatırım hedefi');
+  },
+  addentry(form) {
+    const f = new FormData(form);
+    const mk = String(f.get('month') || monthKey(today()));
+    addEntry(S.goalSel, /^\d{4}-\d{2}$/.test(mk) ? mk : monthKey(today()), num(f.get('amount')));
+  },
+  addreward(form) {
+    const f = new FormData(form);
+    const cond = String(f.get('cond'));
+    const target = num(f.get('target'));
+    if (!(target > 0)) { setStatus('Hedefi gir', 'warn'); return; }
+    if (cond === 'goalPct' && !f.get('goalId')) { setStatus('Yatırım hedefini seç', 'warn'); return; }
+    S.data.rewards.push({ id: uid('r'), title: String(f.get('title')).trim(), cond, target, goalId: String(f.get('goalId') || '') || null, icon: String(f.get('icon')), claimed: null });
+    commit('yeni ödül');
+  },
+  addquest(form) {
+    const f = new FormData(form);
+    S.data.quests.push({ id: uid('q'), title: String(f.get('title')).trim(), xp: Number(f.get('xp')) || 0, icon: String(f.get('icon')), color: '#FF6FB5', active: true });
+    commit('yeni günlük görev');
+  }
+};
+const changes = {
+  questxp(el) {
+    const q = S.data.quests.find((x) => x.id === el.dataset.id);
+    if (!q) return;
+    q.xp = Math.max(0, Number(el.value) || 0);
+    commit(`xp: ${q.title}`, 1000);
+  }
+};
+
+const blocked = () => { setStatus('Salt okunur: önce Yönetim\'den bağlan', 'warn'); };
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  const name = el.dataset.action;
+  if (!actions[name]) return;
+  e.preventDefault();
+  if (!editable() && !READ_ONLY_OK.has(name)) { blocked(); return; }
+  actions[name](el);
+});
+document.addEventListener('change', (e) => {
+  const el = e.target.closest('[data-change]');
+  if (!el || !changes[el.dataset.change]) return;
+  if (!editable()) { blocked(); return; }
+  changes[el.dataset.change](el);
+});
+document.addEventListener('submit', (e) => {
+  const form = e.target.closest('form[data-form]');
+  if (!form || !forms[form.dataset.form]) return;
+  e.preventDefault();
+  if (form.dataset.form !== 'config' && !editable()) { blocked(); return; }
+  forms[form.dataset.form](form);
+});
+
+// #/pair/<kod>: bağlantıyı kaydet, kodu adresten ve geçmişten sil.
+function consumePairLink() {
+  const m = location.hash.match(/^#\/pair\/([A-Za-z0-9_-]+)$/);
+  if (!m) return false;
+  history.replaceState(null, '', `${location.pathname}#/bugun`);
+  try { S.cfg = readPairCode(m[1]); saveConfig(S.cfg); setStatus('Cihaz eşlendi', 'ok'); } catch (err) { setStatus(err.message, 'err'); }
+  return true;
+}
+window.addEventListener('hashchange', () => {
+  if (consumePairLink()) { load(); return; }
+  if (route() !== 'bugun') S.viewDay = null;
+  render();
+  scrollTo(0, 0);
+});
+
+// ---------- yükleme ----------
+async function load() {
+  app.innerHTML = '<div class="loading pix">YÜKLENİYOR…</div>';
+  try {
+    const { data, sha } = await readData(S.cfg);
+    S.data = normalize(data);
+    S.sha = sha;
+    if (!data && canWrite(S.cfg)) setStatus('Veri reposunda log.json yok — ilk kayıtta oluşturulacak', 'warn');
+    else if (S.status !== 'Cihaz eşlendi') setStatus(canWrite(S.cfg) ? 'Bağlı' : '', canWrite(S.cfg) ? 'ok' : '');
+  } catch (e) {
+    S.data = S.data || normalize(null);
+    setStatus(e.message, 'err');
+    if (route() !== 'yonetim') location.hash = '#/yonetim';
+  }
+  render();
+}
+
+consumePairLink();
+load();

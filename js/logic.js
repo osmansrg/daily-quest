@@ -1,0 +1,322 @@
+// Daily Quest v2 — saf hesaplama fonksiyonları (DOM yok).
+
+export const ICONS = {
+  walk: 'M13 4a1.5 1.5 0 1 0 0 .01M10 21l2-6 3 3v4M8 12l3-4 4 3 3 1M11 8l-2 5',
+  gym: 'M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12',
+  plank: 'M3 18h18M5 14l7-3 7 3',
+  squat: 'M12 4a1.5 1.5 0 1 0 0 .01M8 21l2-6h4l2 6M9 11h6l-1 4',
+  pushup: 'M3 17h18M6 13l5-3 7 2',
+  run: 'M14 4a1.5 1.5 0 1 0 0 .01M6 20l4-5 3 2 2-5 4 2M10 10l3-3 3 2',
+  bike: 'M5.5 17.5a3.5 3.5 0 1 0 0-.01M18.5 17.5a3.5 3.5 0 1 0 0-.01M5.5 17.5L9 9h6l3.5 8.5M9 9l3 8.5h6.5M14 6h2',
+  yoga: 'M12 4a1.5 1.5 0 1 0 0 .01M4 20l8-4 8 4M12 8v8M6 11l6 2 6-2',
+  book: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5',
+  pad: 'M6 11h4M8 9v4M15 12h.01M18 10h.01M17 6H7a5 5 0 0 0-5 5v1a4 4 0 0 0 7 2.6h6A4 4 0 0 0 22 12v-1a5 5 0 0 0-5-5z',
+  drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  fire: 'M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1 1 2 2 3 2 0-2-1-3 0-5z',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+  check: 'M5 12l5 5L20 7',
+  gift: 'M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z',
+  trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  cup: 'M5 8h12v6a6 6 0 0 1-12 0zM17 10h2a2 2 0 0 1 0 4h-2',
+  plus: 'M12 5v14M5 12h14',
+  trash: 'M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14'
+};
+
+export const UNITS = ['km', 'dk', 'sn', 'set', 'tekrar'];
+export const COND_LABEL = {
+  streak: 'gün seri',
+  level: 'level',
+  books: 'kitap bitir',
+  sportDaysMonth: 'spor günü (bu ay)',
+  goalPct: '% yatırım hedefi',
+  weeklyDone: 'haftalık görev'
+};
+
+export const DEFAULT_DATA = () => ({
+  version: 2,
+  settings: {
+    minActionsForDay: 2, freezeEvery: 7, freezeMax: 3, dayEndHour: 3, levelStep: 200,
+    readMinPages: 20, sportXp: 25, bookXp: 150, planXp: 50, yearlyBookGoal: 12,
+    weeklySportDays: 3, weeklyPages: 150, weeklyBonusXp: 100
+  },
+  sportCats: [
+    { id: 'walk', label: 'Yürüyüş', unit: 'km', step: 0.5, icon: 'walk' },
+    { id: 'dumbbell', label: 'Dumbbell', unit: 'set', step: 1, icon: 'gym' },
+    { id: 'plank', label: 'Plank', unit: 'sn', step: 15, icon: 'plank' },
+    { id: 'squat', label: 'Squat', unit: 'tekrar', step: 5, icon: 'squat' },
+    { id: 'pushup', label: 'Şınav', unit: 'tekrar', step: 5, icon: 'pushup' },
+    { id: 'run', label: 'Koşu', unit: 'km', step: 0.5, icon: 'run' }
+  ],
+  quests: [
+    { id: 'game', title: 'Oyun oynadım', xp: 5, icon: 'pad', color: '#B79CFF', active: true },
+    { id: 'water', title: '2 lt su içtim', xp: 10, icon: 'drop', color: '#FF6FB5', active: true }
+  ],
+  days: {},
+  books: [],
+  goals: [],
+  rewards: []
+});
+
+// ---------- tarih ----------
+export function ymd(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+export function parseKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d || 1);
+}
+export function addDays(key, n) {
+  const d = parseKey(key);
+  d.setDate(d.getDate() + n);
+  return ymd(d);
+}
+export function todayKey(settings, now = new Date()) {
+  return ymd(new Date(now.getTime() - (settings?.dayEndHour ?? 3) * 3600e3));
+}
+export function weekStart(key) {
+  const d = parseKey(key);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return ymd(d);
+}
+export const monthKey = (key) => key.slice(0, 7);
+export function addMonths(mk, n) {
+  const [y, m] = mk.split('-').map(Number);
+  const d = new Date(y, m - 1 + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+export function daysInMonth(mk) {
+  const [y, m] = mk.split('-').map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+// ---------- veri ----------
+export function normalize(raw) {
+  const base = DEFAULT_DATA();
+  if (!raw || typeof raw !== 'object') return base;
+  if (raw.version !== 2) return migrateV1(raw);
+  const d = { ...base, ...raw };
+  d.settings = { ...base.settings, ...(raw.settings || {}) };
+  for (const k of ['sportCats', 'quests', 'books', 'goals', 'rewards']) if (!Array.isArray(d[k])) d[k] = base[k];
+  if (!d.days || typeof d.days !== 'object') d.days = {};
+  return d;
+}
+
+// v1 (görev listesi) → v2
+export function migrateV1(v1) {
+  const d = DEFAULT_DATA();
+  const s = v1.settings || {};
+  for (const k of ['freezeEvery', 'freezeMax', 'dayEndHour', 'levelStep', 'readMinPages', 'bookXp', 'yearlyBookGoal', 'weeklyPages', 'weeklyBonusXp']) {
+    if (typeof s[k] === 'number') d.settings[k] = s[k];
+  }
+  if (typeof s.minQuestsForDay === 'number') d.settings.minActionsForDay = s.minQuestsForDay;
+  const typeOf = Object.fromEntries((v1.quests || []).map((q) => [q.id, q.type]));
+  for (const [key, day] of Object.entries(v1.days || {})) {
+    const nd = { sport: [], pages: day.pages || 0, quests: [] };
+    for (const id of day.quests || []) {
+      const t = typeOf[id];
+      if (t === 'gym') nd.sport.push({ cat: 'dumbbell', amount: 3 });
+      else if (t === 'game') nd.quests.push('game');
+      else if (t === 'reading') { if (!nd.pages) nd.pages = d.settings.readMinPages; }
+      else nd.quests.push(id === 'custom' ? 'water' : id);
+    }
+    d.days[key] = nd;
+  }
+  d.books = (v1.books || []).map((b) => ({
+    id: b.id, title: b.title, author: b.author || '', cover: b.cover || '', total: 0,
+    page: 0, progress: b.progress || 0, status: b.status === 'done' ? 'done' : 'reading',
+    started: b.started || null, finished: b.finished || null, rating: 0
+  }));
+  if (Array.isArray(v1.games) && v1.games.length) d.legacyGames = v1.games;
+  return d;
+}
+
+export function dayActions(data, day) {
+  if (!day) return 0;
+  return ((day.sport || []).length ? 1 : 0) + ((day.pages || 0) >= data.settings.readMinPages ? 1 : 0) + (day.quests || []).length;
+}
+
+export function dayXp(data, day) {
+  if (!day) return 0;
+  const s = data.settings;
+  let xp = (day.sport || []).length * s.sportXp;
+  const p = day.pages || 0;
+  if (p >= s.readMinPages) xp += 20 + Math.floor((p - s.readMinPages) / 10) * 2;
+  for (const id of day.quests || []) xp += Number(data.quests.find((q) => q.id === id)?.xp) || 0;
+  return xp;
+}
+
+export function levelFromXp(xp, step) {
+  let lv = 1, rem = xp;
+  while (rem >= lv * step) { rem -= lv * step; lv += 1; }
+  return { level: lv, into: rem, need: lv * step };
+}
+
+export function weekSummary(data, key) {
+  const start = weekStart(key);
+  let sportDays = 0, pages = 0;
+  for (let i = 0; i < 7; i++) {
+    const d = data.days[addDays(start, i)];
+    if (!d) continue;
+    if ((d.sport || []).length) sportDays += 1;
+    pages += d.pages || 0;
+  }
+  const s = data.settings;
+  return { start, sportDays, pages, done: sportDays >= s.weeklySportDays && pages >= s.weeklyPages };
+}
+
+// ---------- yatırım ----------
+export function goalSaved(goal) {
+  return Object.values(goal.entries || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+}
+export function goalPct(goal) {
+  return goal.target ? Math.min(100, Math.round((goalSaved(goal) / goal.target) * 100)) : 0;
+}
+export function goalEta(goal, nowMonth) {
+  const left = Math.max(0, goal.target - goalSaved(goal));
+  if (!left) return 'Tamamlandı';
+  if (!goal.plan) return '—';
+  return addMonths(nowMonth, Math.ceil(left / goal.plan));
+}
+export function goalSeries(goal, endMonth, months = 12) {
+  const start = addMonths(endMonth, -(months - 1));
+  const before = Object.entries(goal.entries || {}).filter(([m]) => m < start).reduce((a, [, v]) => a + (Number(v) || 0), 0);
+  const out = [];
+  let cum = before;
+  for (let i = 0; i < months; i++) {
+    const mk = addMonths(start, i);
+    const v = Number(goal.entries?.[mk]) || 0;
+    cum += v;
+    out.push({ month: mk, value: v, cum });
+  }
+  return out;
+}
+
+// ---------- istatistik ----------
+export function computeStats(data, today) {
+  const s = data.settings;
+  const keys = Object.keys(data.days).sort();
+  const first = keys.length && keys[0] < today ? keys[0] : today;
+  let streak = 0, longest = 0, freezes = 0, freezesUsed = 0, xp = 0;
+  const weeks = new Set();
+  for (let k = first; k <= today; k = addDays(k, 1)) {
+    const day = data.days[k];
+    xp += dayXp(data, day);
+    if (dayActions(data, day) >= s.minActionsForDay) {
+      streak += 1;
+      if (streak % s.freezeEvery === 0) freezes = Math.min(s.freezeMax, freezes + 1);
+      longest = Math.max(longest, streak);
+    } else if (k !== today) {
+      if (streak > 0 && freezes > 0) { freezes -= 1; freezesUsed += 1; } else streak = 0;
+    }
+    const ws = weekStart(k);
+    if (!weeks.has(ws)) { weeks.add(ws); if (weekSummary(data, ws).done) xp += s.weeklyBonusXp; }
+  }
+  const booksDone = data.books.filter((b) => b.status === 'done');
+  xp += booksDone.length * s.bookXp;
+  let plansHit = 0;
+  for (const g of data.goals) for (const v of Object.values(g.entries || {})) if (g.plan && v >= g.plan) plansHit += 1;
+  xp += plansHit * s.planXp;
+  let weeksDone = 0;
+  for (const ws of weeks) if (weekSummary(data, ws).done) weeksDone += 1;
+  const lv = levelFromXp(xp, s.levelStep);
+  const mk = monthKey(today);
+  const sportDaysMonth = keys.filter((k) => k.startsWith(mk) && (data.days[k].sport || []).length).length;
+  return {
+    xp, ...lv, streak, longest, freezes, freezesUsed, weeksDone,
+    booksDone: booksDone.length,
+    booksThisYear: booksDone.filter((b) => (b.finished || '').startsWith(today.slice(0, 4))).length,
+    sportDaysMonth
+  };
+}
+
+export function monthStats(data, mk, today) {
+  const s = data.settings;
+  const last = mk === monthKey(today) ? Number(today.slice(8, 10)) : daysInMonth(mk);
+  let active = 0, xp = 0, sportDays = 0, pages = 0, best = 0, run = 0;
+  const sport = {};
+  for (let i = 1; i <= last; i++) {
+    const key = `${mk}-${String(i).padStart(2, '0')}`;
+    const day = data.days[key];
+    xp += dayXp(data, day);
+    if (dayActions(data, day) >= s.minActionsForDay) { active += 1; run += 1; best = Math.max(best, run); } else run = 0;
+    if (day && (day.sport || []).length) {
+      sportDays += 1;
+      for (const e of day.sport) sport[e.cat] = (sport[e.cat] || 0) + (Number(e.amount) || 0);
+    }
+    pages += day?.pages || 0;
+  }
+  const books = data.books.filter((b) => b.status === 'done' && (b.finished || '').startsWith(mk)).length;
+  xp += books * s.bookXp;
+  const invest = { TRY: 0, USD: 0 };
+  let planHit = 0;
+  for (const g of data.goals) {
+    const v = Number(g.entries?.[mk]) || 0;
+    invest[g.currency] = (invest[g.currency] || 0) + v;
+    if (g.plan && v >= g.plan) planHit += 1;
+  }
+  const rewards = data.rewards.filter((r) => (r.claimed || '').startsWith(mk)).length;
+  return { mk, days: last, fullDays: daysInMonth(mk), active, xp, sportDays, pages, books, sport, invest, planHit, goals: data.goals.length, best, rewards };
+}
+
+export function rewardProgress(data, r, stats, today) {
+  let cur = 0;
+  if (r.cond === 'streak') cur = stats.streak;
+  else if (r.cond === 'level') cur = stats.level;
+  else if (r.cond === 'books') cur = stats.booksDone;
+  else if (r.cond === 'sportDaysMonth') cur = stats.sportDaysMonth;
+  else if (r.cond === 'weeklyDone') cur = stats.weeksDone;
+  else if (r.cond === 'goalPct') { const g = data.goals.find((x) => x.id === r.goalId); cur = g ? goalPct(g) : 0; }
+  const target = Number(r.target) || 1;
+  return { cur, target, pct: Math.min(100, Math.round((cur / target) * 100)), reached: cur >= target };
+}
+
+export function heatmap(data, today, weeks = 12) {
+  const start = addDays(weekStart(today), -(weeks - 1) * 7);
+  const cols = [];
+  for (let w = 0; w < weeks; w++) {
+    const days = [];
+    for (let d = 0; d < 7; d++) {
+      const key = addDays(start, w * 7 + d);
+      days.push({ key, level: Math.min(4, dayActions(data, data.days[key])), future: key > today, today: key === today });
+    }
+    cols.push(days);
+  }
+  return cols;
+}
+
+export function sportWeekly(data, catId, today, weeks = 8) {
+  const start = addDays(weekStart(today), -(weeks - 1) * 7);
+  const out = [];
+  for (let w = 0; w < weeks; w++) {
+    const ws = addDays(start, w * 7);
+    let total = 0, sessions = 0;
+    for (let i = 0; i < 7; i++) {
+      const day = data.days[addDays(ws, i)];
+      for (const e of day?.sport || []) if (e.cat === catId) { total += Number(e.amount) || 0; sessions += 1; }
+    }
+    out.push({ week: ws, total, sessions });
+  }
+  return out;
+}
+
+export function sportTotals(data, catId, fromKey, toKey) {
+  let total = 0, sessions = 0, best = 0;
+  for (const [k, day] of Object.entries(data.days)) {
+    if (k < fromKey || k > toKey) continue;
+    for (const e of day.sport || []) if (e.cat === catId) { const a = Number(e.amount) || 0; total += a; sessions += 1; best = Math.max(best, a); }
+  }
+  return { total, sessions, best };
+}
+
+export function sportPR(data, catId) {
+  let best = 0, when = null;
+  for (const [k, day] of Object.entries(data.days)) {
+    let sum = 0;
+    for (const e of day.sport || []) if (e.cat === catId) sum += Number(e.amount) || 0;
+    if (sum > best) { best = sum; when = k; }
+  }
+  return { best, when };
+}

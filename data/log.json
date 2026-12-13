@@ -1,0 +1,84 @@
+{
+  "version": 2,
+  "settings": {
+    "minActionsForDay": 2,
+    "freezeEvery": 7,
+    "freezeMax": 3,
+    "dayEndHour": 3,
+    "levelStep": 200,
+    "readMinPages": 20,
+    "sportXp": 25,
+    "bookXp": 150,
+    "planXp": 50,
+    "yearlyBookGoal": 12,
+    "weeklySportDays": 3,
+    "weeklyPages": 150,
+    "weeklyBonusXp": 100
+  },
+  "sportCats": [
+    {
+      "id": "walk",
+      "label": "Yürüyüş",
+      "unit": "km",
+      "step": 0.5,
+      "icon": "walk"
+    },
+    {
+      "id": "dumbbell",
+      "label": "Dumbbell",
+      "unit": "set",
+      "step": 1,
+      "icon": "gym"
+    },
+    {
+      "id": "plank",
+      "label": "Plank",
+      "unit": "sn",
+      "step": 15,
+      "icon": "plank"
+    },
+    {
+      "id": "squat",
+      "label": "Squat",
+      "unit": "tekrar",
+      "step": 5,
+      "icon": "squat"
+    },
+    {
+      "id": "pushup",
+      "label": "Şınav",
+      "unit": "tekrar",
+      "step": 5,
+      "icon": "pushup"
+    },
+    {
+      "id": "run",
+      "label": "Koşu",
+      "unit": "km",
+      "step": 0.5,
+      "icon": "run"
+    }
+  ],
+  "quests": [
+    {
+      "id": "game",
+      "title": "Oyun oynadım",
+      "xp": 5,
+      "icon": "pad",
+      "color": "#B79CFF",
+      "active": true
+    },
+    {
+      "id": "water",
+      "title": "2 lt su içtim",
+      "xp": 10,
+      "icon": "drop",
+      "color": "#FF6FB5",
+      "active": true
+    }
+  ],
+  "days": {},
+  "books": [],
+  "goals": [],
+  "rewards": []
+}
