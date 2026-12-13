@@ -255,7 +255,6 @@ html { transition: background .2s; }
 .sport-tile .st-sub { font-size: 12px; color: var(--muted); min-height: 16px; }
 .sport-tile { transition: border-color .15s, background .15s, transform .15s, box-shadow .15s; }
 .sport-tile.sel { border: 1.5px solid #FF9F1C; padding: 12.5px 8.5px; transform: translateY(-2px); box-shadow: 0 8px 18px -10px color-mix(in srgb, #FF9F1C 70%, transparent), 0 0 0 3px color-mix(in srgb, #FF9F1C 14%, transparent); }
-.sport-tile.sel::after { content: ''; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; margin-left: -6px; background: inherit; border-right: 1.5px solid #FF9F1C; border-bottom: 1.5px solid #FF9F1C; transform: rotate(45deg); border-bottom-right-radius: 3px; }
 .sport-tile.sel .st-ic { color: var(--orange); }
 .sport-tile.done { box-shadow: inset 0 -3px 0 var(--accent); }
 .sport-tile.done.sel { box-shadow: inset 0 -3px 0 var(--accent), 0 8px 18px -10px color-mix(in srgb, #FF9F1C 70%, transparent), 0 0 0 3px color-mix(in srgb, #FF9F1C 14%, transparent); }
@@ -557,7 +556,7 @@ html { transition: background .2s; }
 .rd-bar.thin .rd-ms { top: -2px; height: 11px; }
 
 /* Bugün · Spor çekmecesi: seçili karta bağlı kontrol alanı */
-.sport-dock { position: relative; display: flex; flex-direction: column; gap: 12px; margin-top: 4px; padding: 14px; border-radius: 14px; background: var(--deep); border: 1px solid var(--line); border-top: 2px solid #FF9F1C; overflow: hidden; }
+.sport-dock { position: relative; display: flex; flex-direction: column; gap: 12px; margin-top: 4px; padding: 14px; border-radius: 14px; background: var(--deep); border: 1px solid var(--line); overflow: hidden; }
 .sport-dock.running::before { content: ''; position: absolute; left: 0; top: 0; height: 3px; width: var(--p, 0%); background: #FF9F1C; box-shadow: 0 0 8px #FF9F1C; transition: width .25s linear; }
 .dock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .dock-cat { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #FF9F1C; }
