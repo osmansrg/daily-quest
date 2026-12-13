@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121329';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121329';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121329';
+} from './logic.js?v=2026121330';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121330';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121330';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -465,8 +465,8 @@ function pageToday(st) {
         </div>
         ${sportDock(qc, key, isToday, sportDone, lastIdx >= 0 ? day.sport[lastIdx] : null, lastIdx)}`,
     okuma: `
-        <div class="row between center gap8 wrap"><h2 class="h3 blue">Okuma</h2><span class="muted small">${readToday ? `<strong class="accent">Görev tamam</strong> · ` : ''}Bugün ${[pages ? `<strong class="txt">${pages} sayfa</strong>` : '', readPct ? `<strong class="txt">%${nf(readPct)}</strong> Kindle` : ''].filter(Boolean).join(' · ') || '0'} · görev ${s.readMinPages} sayfa ya da %${s.readMinPercent}</span></div>
-        <div class="bar blue"><div style="width:${readGoalPct}%"></div></div>
+        <div class="row between center gap8 wrap"><h2 class="h3 blue">Okuma</h2><span class="muted small">Bugün ${[pages ? `<strong class="txt">${pages} sayfa</strong>` : '', readPct ? `<strong class="txt">%${nf(readPct)}</strong> Kindle` : ''].filter(Boolean).join(' · ') || '0'}</span></div>
+        <div class="bar blue read-goal ${readToday ? 'done' : ''}" role="progressbar" aria-valuenow="${readGoalPct}" aria-valuemin="0" aria-valuemax="100" aria-label="Günlük okuma görevi${readToday ? ' tamamlandı' : ''}" title="Görev: ${s.readMinPages} sayfa ya da %${s.readMinPercent}"><div style="width:${readGoalPct}%"></div></div>
         ${readingBooks.map((b) => `<div class="row wrap gap12 center read-row read-neon" style="--glow:${S.coverGlow[safeUrl(b.cover)] || tintOf(b.id)}">
           <div class="book3d">${coverBox(b, 'cover xs')}</div>
           <div class="col gap6 grow min0"><span class="row gap8 center wrap"><strong class="small2">${esc(b.title)}</strong><span class="tag-inline">${fmtTag(b)}</span></span>${b.author ? `<span class="muted xs">${esc(b.author)}</span>` : ''}<span class="tag-below">${fmtTag(b)}</span>${neonLine(b)}</div>

@@ -589,3 +589,10 @@ html { transition: background .2s; }
   .pr-mini { margin-left: 6px; padding: 2px 6px; font-size: 11px; }
 }
 }
+
+/* Bugün · Okuma: görev tamamlanınca neon yeşil çubuk */
+.read-goal > div { transition: width .5s, background .3s, box-shadow .3s; }
+.read-goal.done > div { border-radius: 6px; background: var(--accent); box-shadow: 0 0 6px var(--accent), 0 0 16px color-mix(in srgb, var(--accent) 60%, transparent); animation: goal-glow 2.4s ease-in-out infinite; }
+.read-goal.done { overflow: visible; }
+@keyframes goal-glow { 0%, 100% { box-shadow: 0 0 5px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent); } 50% { box-shadow: 0 0 8px var(--accent), 0 0 22px color-mix(in srgb, var(--accent) 75%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .read-goal.done > div { animation: none; } }
