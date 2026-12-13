@@ -2,9 +2,9 @@ import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress
-} from './logic.js?v=2026121306';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121306';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121306';
+} from './logic.js?v=2026121307';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121307';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121307';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -34,7 +34,7 @@ const MONTH_FULL = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Tem
 const monLabel = (mk, full = false) => { const [y, m] = mk.split('-').map(Number); return full ? `${MONTH_FULL[m - 1]} ${y}` : `${MON[m - 1]} ${String(y).slice(2)}`; };
 const fmtDay = (key, o = { weekday: 'long', day: 'numeric', month: 'long' }) => parseKey(key).toLocaleDateString('tr-TR', o);
 const shortDay = (key) => (key === today() ? 'Bugün' : key === addDays(today(), -1) ? 'Dün' : fmtDay(key, { day: 'numeric', month: 'short' }));
-const HEAT = ['#1F2338', '#2F4A1A', '#5A8F1F', '#8BD12E', '#B8FF3C'];
+const HEAT = ['var(--h0)', 'var(--h1)', 'var(--h2)', 'var(--h3)', 'var(--h4)'];
 const GOAL_COLORS = ['#B8FF3C', '#7FD7FF', '#FFD43B', '#FF9F43', '#B79CFF', '#FF6FB5'];
 const TINTS = ['#7FD7FF', '#B79CFF', '#FFD43B', '#FF9F43', '#8BD12E', '#FF6FB5'];
 const tintOf = (id) => TINTS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
@@ -44,9 +44,15 @@ const cat = (id) => S.data.sportCats.find((c) => c.id === id) || { id, label: id
 function trophySvg(size = 64, dim = false) {
   let rects = '';
   TROPHY.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch !== '.') rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${dim && ch !== 'K' ? '#3A4062' : TROPHY_COLORS[ch]}"/>`;
+    if (ch !== '.') rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" ${dim && ch !== 'K' ? 'style="fill:var(--dim)"' : `fill="${TROPHY_COLORS[ch]}"`}/>`;
   }));
   return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+}
+const THEME_KEY = 'dq2.theme';
+const isLight = () => document.documentElement.dataset.theme === 'light';
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#F3F4F9' : '#0B0C16');
 }
 const SOUND_KEY = 'dq2.sound';
 const soundOn = () => { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch { return true; } };
@@ -230,6 +236,7 @@ function header(st, cur) {
       <span class="lv pix">LV ${st.level}</span>
       <div class="xp"><div class="xp-top"><span>XP</span><span>${st.into} / ${st.need}</span></div><div class="bar"><div style="width:${pct}%"></div></div></div>
       <span class="streak-pill">${icon('fire', 16)}<span>${st.streak}</span></span>
+      <button class="theme-btn" data-action="theme" aria-label="${isLight() ? 'Koyu temaya geç' : 'Açık temaya geç'}" title="${isLight() ? 'Koyu tema' : 'Açık tema'}">${icon(isLight() ? 'moon' : 'sun', 18)}</button>
       <a class="icon-link mob-only" href="#/oduller" aria-label="Ödüller">${icon('gift', 20)}</a>
       <a class="icon-link mob-only" href="#/yonetim" aria-label="Yönetim">${icon('gear', 20)}</a>
     </div>
@@ -340,7 +347,7 @@ function pageToday(st) {
           <div class="row gap10 baseline"><span class="display orange">${st.streak}</span><span class="muted">gün · rekor ${st.longest}</span></div>
           <div class="col center gap4 day-trophy ${todayComplete() ? 'done' : ''}" title="${todayComplete() ? 'Bugünün görevi tamam' : 'Bugün henüz tamamlanmadı'}">${trophySvg(48, !todayComplete())}<span class="pix xs2">${todayComplete() ? 'TAMAM' : `${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay}`}</span></div>
         </div>
-        <div class="row gap8 center blue small">${Array.from({ length: s.freezeMax }, (_, i) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${i < st.freezes ? 'rgba(127,215,255,.2)' : 'none'}" stroke="${i < st.freezes ? '#7FD7FF' : '#3A4062'}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS.shield}"></path></svg>`).join('')}<span>${st.freezes} freeze hakkı</span></div>
+        <div class="row gap8 center blue small">${Array.from({ length: s.freezeMax }, (_, i) => `<svg width="22" height="22" viewBox="0 0 24 24" style="fill:${i < st.freezes ? 'color-mix(in srgb, var(--blue) 22%, transparent)' : 'none'};stroke:${i < st.freezes ? 'var(--blue)' : 'var(--dim)'}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS.shield}"></path></svg>`).join('')}<span>${st.freezes} freeze hakkı</span></div>
       </div>
       ${next ? `<a class="card col gap12 link-card" href="#/oduller">
         <span class="label">Sıradaki ödül</span>
@@ -414,7 +421,7 @@ function pageSport() {
   <div class="row wrap gap20 stretch">
     <section class="card grow2 col gap16">
       <div class="row between baseline wrap gap8"><h2 class="h2">${esc(sel.label || '—')} · son 8 hafta</h2><span class="muted small">Haftalık toplam (${esc(sel.unit || '')})</span></div>
-      <div class="bars">${weeks.map((w, i) => `<div class="bar-col"><span class="muted xs">${w.total ? nf(w.total) : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((w.total / max) * 170))}px;background:${i === 7 ? '#FF9F43' : '#5A4A35'}"></div><span class="muted xs">${esc(fmtDay(w.week, { day: 'numeric', month: 'short' }))}</span></div>`).join('')}</div>
+      <div class="bars">${weeks.map((w, i) => `<div class="bar-col"><span class="muted xs">${w.total ? nf(w.total) : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((w.total / max) * 170))}px;background:${i === 7 ? 'var(--orange)' : 'var(--bar-muted)'}"></div><span class="muted xs">${esc(fmtDay(w.week, { day: 'numeric', month: 'short' }))}</span></div>`).join('')}</div>
       <div class="grid3">
         ${tile('Kişisel rekor (günlük)', pr.best ? `${nf(pr.best)} ${esc(sel.unit)}` : '—', 'gold', pr.when ? `<span class="muted xs">${esc(shortDay(pr.when))}</span>` : '')}
         ${tile('Haftalık ortalama', `${nf(avg)} ${esc(sel.unit || '')}`, '')}
@@ -535,16 +542,16 @@ function goalChart(g) {
   const color = g.color || '#B8FF3C';
   const short = (v) => (v >= 1e6 ? nf(v / 1e6, 1) + ' mn' : v >= 1e3 ? nf(v / 1e3, 0) + ' bin' : nf(v, 0));
   return `<svg viewBox="0 0 640 240" class="chart" role="img" aria-label="${esc(g.name)} birikim grafiği">
-    <line x1="48" y1="20" x2="48" y2="210" stroke="#262B45"/><line x1="48" y1="210" x2="630" y2="210" stroke="#262B45"/>
-    ${g.target <= ymax ? `<line x1="48" y1="${Y(g.target).toFixed(1)}" x2="630" y2="${Y(g.target).toFixed(1)}" stroke="#FFD43B" stroke-width="1.5" stroke-dasharray="2 4"/>` : ''}
-    <polyline points="${pts(proj, 11)}" fill="none" stroke="#9AA0C3" stroke-width="2" stroke-dasharray="6 6"/>
+    <line x1="48" y1="20" x2="48" y2="210" style="stroke:var(--line)"/><line x1="48" y1="210" x2="630" y2="210" style="stroke:var(--line)"/>
+    ${g.target <= ymax ? `<line x1="48" y1="${Y(g.target).toFixed(1)}" x2="630" y2="${Y(g.target).toFixed(1)}" style="stroke:var(--gold)" stroke-width="1.5" stroke-dasharray="2 4"/>` : ''}
+    <polyline points="${pts(proj, 11)}" fill="none" style="stroke:var(--muted)" stroke-width="2" stroke-dasharray="6 6"/>
     <polyline points="${pts(ser.map((x) => x.cum), 0)}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${X(11).toFixed(1)}" cy="${Y(lastCum).toFixed(1)}" r="5" fill="${color}"/>
-    <text x="44" y="24" fill="#9AA0C3" font-size="11" text-anchor="end">${SYM[g.currency]}${short(ymax)}</text>
-    <text x="44" y="214" fill="#9AA0C3" font-size="11" text-anchor="end">0</text>
-    <text x="48" y="232" fill="#9AA0C3" font-size="11">${monLabel(ser[0].month)}</text>
-    <text x="${X(11).toFixed(1)}" y="232" fill="#E8EAF6" font-size="11" text-anchor="middle">${monLabel(mk)}</text>
-    <text x="630" y="232" fill="#9AA0C3" font-size="11" text-anchor="end">${monLabel(addMonths(mk, 12))}</text>
+    <text x="44" y="24" style="fill:var(--muted)" font-size="11" text-anchor="end">${SYM[g.currency]}${short(ymax)}</text>
+    <text x="44" y="214" style="fill:var(--muted)" font-size="11" text-anchor="end">0</text>
+    <text x="48" y="232" style="fill:var(--muted)" font-size="11">${monLabel(ser[0].month)}</text>
+    <text x="${X(11).toFixed(1)}" y="232" style="fill:var(--text)" font-size="11" text-anchor="middle">${monLabel(mk)}</text>
+    <text x="630" y="232" style="fill:var(--muted)" font-size="11" text-anchor="end">${monLabel(addMonths(mk, 12))}</text>
   </svg>`;
 }
 function pageInvest() {
@@ -574,7 +581,7 @@ function pageInvest() {
       </div>
       ${goalChart(g)}
       <h3 class="h4">Aylık yatırılan</h3>
-      <div class="bars sm">${ser.map((x, i) => `<div class="bar-col"><span class="muted xs">${x.value ? nf(x.value >= 1000 ? x.value / 1000 : x.value, 1) + (x.value >= 1000 ? 'b' : '') : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((x.value / mmax) * 100))}px;background:${i === 11 ? g.color : x.value >= g.plan ? '#4A5A3A' : '#3A3F5C'}"></div><span class="xs ${i === 11 ? 'txt' : 'muted'}">${MON[Number(x.month.slice(5)) - 1]}</span></div>`).join('')}</div>
+      <div class="bars sm">${ser.map((x, i) => `<div class="bar-col"><span class="muted xs">${x.value ? nf(x.value >= 1000 ? x.value / 1000 : x.value, 1) + (x.value >= 1000 ? 'b' : '') : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((x.value / mmax) * 100))}px;background:${i === 11 ? g.color : x.value >= g.plan ? 'var(--bar-hit)' : 'var(--bar-miss)'}"></div><span class="xs ${i === 11 ? 'txt' : 'muted'}">${MON[Number(x.month.slice(5)) - 1]}</span></div>`).join('')}</div>
     </section>` : ''}
     <aside class="grow1 col gap20">
       ${g ? `<form class="card col gap12" data-form="addentry">
@@ -769,7 +776,7 @@ function render() {
 }
 
 // ---------- olaylar ----------
-const READ_ONLY_OK = new Set(['story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
+const READ_ONLY_OK = new Set(['theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
 
 const actions = {
   day(el) { const n = addDays(curDay(), Number(el.dataset.delta)); S.viewDay = n >= today() ? null : n; render(); },
@@ -884,6 +891,12 @@ const actions = {
   reload() { load(); },
   soundtoggle() { try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch { /* yok */ } render(); },
   celebrate() { celebrate(); },
+  theme() {
+    const t = isLight() ? 'dark' : 'light';
+    try { localStorage.setItem(THEME_KEY, t); } catch { /* yok */ }
+    applyTheme(t);
+    render();
+  },
   async story() {
     const mk = S.monthSel || monthKey(today());
     setStatus('Kart hazırlanıyor…', '');
@@ -1118,6 +1131,12 @@ async function load() {
   }
   render();
 }
+
+window.matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change', (e) => {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch { /* yok */ }
+  if (!saved) { applyTheme(e.matches ? 'light' : 'dark'); render(); }
+});
 
 setInterval(() => {
   if (!S.data) return;
