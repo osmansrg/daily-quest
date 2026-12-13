@@ -2,9 +2,9 @@ import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare
-} from './logic.js?v=2026121313';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121313';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121313';
+} from './logic.js?v=2026121314';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121314';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121314';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -310,13 +310,13 @@ function pageToday(st) {
           </button>`; }).join('')}
           <a class="sport-tile add" href="#/spor" aria-label="Kategori ekle">${icon('plus', 22)}<span class="st-label">Kategori</span><span class="st-sub">&nbsp;</span></a>
         </div>
-        <div class="row wrap gap12 center">
+        <div class="row wrap gap12 center sport-actions">
           <div class="stepper">
             <button data-action="quickamt" data-delta="-1" aria-label="Azalt">−</button>
             <span>${nf(S.quickAmt)} ${esc(qc.unit)}</span>
             <button data-action="quickamt" data-delta="1" aria-label="Artır">+</button>
           </div>
-          <button class="btn orange-bg" data-action="addsport">${esc(qc.label)} kaydet · +${s.sportXp} XP</button>
+          <button class="btn orange-bg save-btn" data-action="addsport"><span class="long">${esc(qc.label)} kaydet</span><span class="short">Kaydet</span>&nbsp;· +${s.sportXp} XP</button>
           ${lastIdx >= 0 ? `<button class="btn link" data-action="delsport" data-day="${key}" data-i="${lastIdx}">Son ${esc(qc.label.toLowerCase())} kaydını geri al</button>` : ''}
         </div>`,
     okuma: `

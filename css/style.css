@@ -221,6 +221,8 @@ form:has(input[value="kindle"]:checked) .paper-only { visibility: hidden; }
   .week-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) 340px; gap: 20px; }
 }
 
+.save-btn .short { display: none; }
+
 /* haftalık karşılaştırma */
 .week-card { padding: 16px; }
 .trend { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
@@ -347,6 +349,13 @@ html { transition: background .2s; }
   .nav-ic { display: block; }
   .stepper span { min-width: 84px; }
   .sport-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .sport-actions { flex-wrap: wrap; gap: 10px; }
+  .sport-actions .stepper { flex: none; }
+  .sport-actions .stepper span { min-width: 72px; }
+  .sport-actions .save-btn { flex: 1 1 0; min-width: 0; padding: 0 10px; height: 48px; font-size: 13px; white-space: nowrap; }
+  .sport-actions .save-btn .long { display: none; }
+  .sport-actions .save-btn .short { display: inline; }
+  .sport-actions .btn.link { flex-basis: 100%; justify-content: flex-start; }
   .read-row > .row:last-child { width: 100%; }
   .read-row > .row:last-child .btn { flex: 1; }
   .sport-tile { min-height: 92px; }
