@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-13 17:35)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-13 18:10)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -23,8 +23,20 @@
 - Açık / koyu tema (üst bar düğmesi, `dq2.theme`, ilk açılışta sistem ayarı).
 - Bugün düzeni: Seri > Bugün (meydan okuma) > Okuma > Günlük görevler > Spor (mobil); masaüstünde sol kart içinde aynı sıra. Masaüstü satırları ortak ızgara: sol alan + 340 px sağ sütun, 20 px aralık. Mobilde tüm kartlar 12 px kenar, 16 px aralık; üst bar iki satır.
 
+## 13 Ara eklemeleri (juice + RPG)
+- Uçan XP: XP değişen her işlemde tıklanan yerden `+N XP` + piksel parçacıkları (`floatXp`). Üst XP çubuğu eski→yeni kayar ve parlar (`animateXpBar`); level atlanırsa önce %100, sonra modal "LV a ▶ LV b" + iki sesli 8-bit fanfar (`fanfare`, Web Audio).
+- Sayaçlı görev kutucukları tıklanabilir (`qset`; dolu son kutuya tekrar basınca bir geri); dolanlar sırayla `pop`.
+- Combo: aynı gün spor + okuma görevi = +0,5× (`COMBO_SINCE = 2026-12-13`, geçmiş XP değişmez). Meydan okuma +1×; ikisi toplanır (2,5×). Bugün başlığında `1.5× COMBO` rozeti, aktifleşince bildirim.
+- Meydan okuma kartında geri sayım (gün sonu `dayEndHour`; son 3 saat kırmızı, 30 sn'de bir güncellenir).
+- Heatmap: özel ipucu (tarih, XP, spor/okuma/görev özeti, 2×/combo etiketi); tıklama o güne gider.
+- Özet: "Karakter statları" radar (STR spor, INT okuma + kitap + kilometre taşı, WIS tutturulan yatırım planı; `statXp`). Bu ay dolu, geçen ay kesikli; stat leveli `levelStep / 2`. Günlük görev XP'si statlara sayılmaz.
+- Yatırım: what-if kaydırıcısı (plan ×0,25–×3), grafikte yeşil kesikli senaryo çizgisi + "N ay önce/geç" metni. Veri yazmaz.
+- Okunuyor kartı: kapak rengi yansıması (CORS izin verirse kapaktan, yoksa kitap tonu), 3D kapak, hover'da sağ üstte ×, "Bugün +%x / +N sf" ya da okuma serisi rozeti, 10 px çubuk (gradient + parlayan uç), birleşik kontrol `[−] [değer] [+] [++]`, Bitirdim %100'e kadar sönük, %100'de yeşil + pulse.
+- Kilometre taşları: %25/%50/%75 geçilince +15 XP (`settings.milestoneXp`, varsayılan 15). `book.ms = { "25": "YYYY-MM-DD" }` olarak saklanır; sadece o güncellemede geçilen taş sayılır (geriye dönük yok).
+- 3D (three.js) sayfa denendi, beğenilmedi, silindi (cb0f795).
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121314).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121316).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
