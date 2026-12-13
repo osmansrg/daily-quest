@@ -199,24 +199,61 @@ export function dayActions(data, day) {
   return ((day.sport || []).length ? 1 : 0) + (readDone(data, day) ? 1 : 0) + (day.quests || []).length;
 }
 
-export function dayXp(data, day, key = null) {
-  if (!day) return 0;
-  const base = dayBaseXp(data, day);
-  if (key && base > 0 && challengeProgress(data, day, challengeFor(data, key)).done) return base * 2;
-  return base;
+// Combo: aynı gün hem spor hem okuma görevi → +0,5× (bu tarihten itibaren; geçmiş XP değişmesin diye).
+export const COMBO_SINCE = '2026-12-13';
+export const COMBO_BONUS = 0.5;
+export function comboActive(data, day, key) {
+  return !!(key && key >= COMBO_SINCE && day && (day.sport || []).length && readDone(data, day));
+}
+// Günün çarpanı: meydan okuma +1×, combo +0,5× (toplanır: ikisi birden = 2,5×).
+export function dayMultiplier(data, day, key) {
+  if (!day || !key) return 1;
+  let m = 1;
+  if (challengeProgress(data, day, challengeFor(data, key)).done) m += 1;
+  if (comboActive(data, day, key)) m += COMBO_BONUS;
+  return m;
 }
 
-function dayBaseXp(data, day) {
+export function dayXp(data, day, key = null) {
+  if (!day) return 0;
+  const p = dayParts(data, day);
+  const base = p.str + p.int + p.misc;
+  if (!base) return 0;
+  return Math.round(base * dayMultiplier(data, day, key));
+}
+
+// XP'nin kaynaklara bölünmüşü: STR = spor, INT = okuma, misc = günlük görevler.
+function dayParts(data, day) {
   const s = data.settings;
-  let xp = (day.sport || []).length * s.sportXp;
+  const str = (day.sport || []).length * s.sportXp;
+  let int = 0;
   const p = day.pages || 0, k = day.readPct || 0;
   if (readDone(data, day)) {
-    xp += 20;
-    if (p > s.readMinPages) xp += Math.floor((p - s.readMinPages) / 10) * 2;
-    if (k > s.readMinPercent) xp += Math.floor(k - s.readMinPercent) * 2;
+    int += 20;
+    if (p > s.readMinPages) int += Math.floor((p - s.readMinPages) / 10) * 2;
+    if (k > s.readMinPercent) int += Math.floor(k - s.readMinPercent) * 2;
   }
-  for (const id of day.quests || []) xp += Number(data.quests.find((q) => q.id === id)?.xp) || 0;
-  return xp;
+  let misc = 0;
+  for (const id of day.quests || []) misc += Number(data.quests.find((q) => q.id === id)?.xp) || 0;
+  return { str, int, misc };
+}
+
+// Karakter statları: STR (spor), INT (okuma + biten kitap), WIS (tutturulan yatırım planı). Tarih aralığı dahil.
+export function statXp(data, from, to) {
+  const s = data.settings;
+  const out = { STR: 0, INT: 0, WIS: 0 };
+  for (const [k, day] of Object.entries(data.days)) {
+    if (k < from || k > to) continue;
+    const p = dayParts(data, day);
+    const m = p.str + p.int + p.misc ? dayMultiplier(data, day, k) : 1;
+    out.STR += p.str * m;
+    out.INT += p.int * m;
+  }
+  out.INT += data.books.filter((b) => b.status === 'done' && (b.finished || '') >= from && (b.finished || '').slice(0, 10) <= to).length * s.bookXp;
+  const fm = from.slice(0, 7), tm = to.slice(0, 7);
+  for (const g of data.goals) for (const [mk, v] of Object.entries(g.entries || {})) if (mk >= fm && mk <= tm && g.plan && v >= g.plan) out.WIS += s.planXp;
+  for (const key of Object.keys(out)) out[key] = Math.round(out[key]);
+  return out;
 }
 
 // Sayaçlı görevde o günkü sayı (eski kayıtlarda yalnız "yapıldı" bilgisi varsa hedef kabul edilir).

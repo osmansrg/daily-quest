@@ -1,10 +1,11 @@
 import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare
-} from './logic.js?v=2026121314';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121314';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121314';
+  rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
+  comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS
+} from './logic.js?v=2026121315';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121315';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121315';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -12,7 +13,8 @@ const S = {
   viewDay: null, quickCat: null, quickAmt: null,
   sportSel: null, sportPeriod: 'month',
   goalSel: null, lastEntry: null,
-  monthSel: null, pairSvg: ''
+  monthSel: null, pairSvg: '',
+  pop: null, whatIf: {}
 };
 const app = document.getElementById('app');
 let pairTimer = null;
@@ -91,11 +93,38 @@ function chip(notes, dur = 0.09) {
     });
   } catch { /* ses yok */ }
 }
+function fanfare() {
+  if (!soundOn()) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + 0.03;
+    // [frekans, başlangıç (vuruş), süre (vuruş)] — 1 vuruş = 0,11 sn
+    const lead = [[392, 0, 1], [523, 1, 1], [659, 2, 1], [784, 3, 2], [659, 5, 1], [784, 6, 5], [1047, 11, 7]];
+    const bass = [[131, 0, 3], [196, 3, 3], [262, 6, 5], [131, 11, 7]];
+    const play = (notes, type, vol) => notes.forEach(([f, st, d]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      const a = t0 + st * 0.11, b = a + d * 0.11;
+      o.type = type;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, a);
+      g.gain.exponentialRampToValueAtTime(vol, a + 0.012);
+      g.gain.setValueAtTime(vol, b - 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, b);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(a);
+      o.stop(b + 0.02);
+    });
+    play(lead, 'square', 0.08);
+    play(bass, 'triangle', 0.14);
+  } catch { /* ses yok */ }
+}
 const SFX = {
   win: () => { if (soundOn()) { try { winSound.currentTime = 0; winSound.play().catch(() => {}); } catch { /* yok */ } } },
   record: () => chip([988, 1319, 1976], 0.08),
   challenge: () => chip([523, 659, 784, 1047], 0.08),
-  levelup: () => chip([523, 659, 784, 1047, 784, 1047, 1319, 1568], 0.1)
+  levelup: fanfare,
+  combo: () => chip([659, 880, 1175], 0.07),
+  pip: () => chip([1568], 0.04)
 };
 
 // Sağdan gelen bildirimler — sırayla gösterilir.
@@ -134,7 +163,7 @@ function celebrate(withSound = true) {
   const st = computeStats(S.data, today());
   toast({ kind: 'win', art: trophySvg(72), title: 'GÜNLÜK GÖREV<br>TAMAM!', sub: `Seri <strong>${st.streak} gün</strong> · bugün +${dayXp(S.data, S.data.days[today()], today())} XP`, sound: withSound ? SFX.win : null, ms: 5500 });
 }
-function levelUp(lv) {
+function levelUp(lv, from = lv - 1) {
   SFX.levelup();
   const rw = S.data.rewards.filter((r) => !r.claimed && r.cond === 'level' && Number(r.target) <= lv);
   const el = document.createElement('div');
@@ -144,7 +173,7 @@ function levelUp(lv) {
   el.innerHTML = `<div class="lvup-box">
     <span class="pix lvup-t">LEVEL UP!</span>
     <div class="lvup-art">${trophySvg(120)}<span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span></div>
-    <span class="pix lvup-n">LV ${lv}</span>
+    <span class="pix lvup-n"><span class="muted">LV ${from}</span> <span class="lvup-arrow">▶</span> LV ${lv}</span>
     <span class="muted">${rw.length ? `Kilidi açılan ödül: <strong class="gold">${esc(rw[0].title)}</strong>` : `Sıradaki level için ${lv * S.data.settings.levelStep} XP topla.`}</span>
     <button class="btn accent-bg" type="button">Devam</button></div>`;
   document.body.appendChild(el);
@@ -162,12 +191,69 @@ function checkRecord(catId, key, added) {
 }
 function snapshot() {
   const st = computeStats(S.data, today());
-  return { complete: todayComplete(), level: st.level, chDone: challengeProgress(S.data, S.data.days[today()], challengeFor(S.data, today())).done };
+  const d = S.data.days[today()];
+  return { complete: todayComplete(), level: st.level, xp: st.xp, pct: st.need ? (st.into / st.need) * 100 : 0, chDone: challengeProgress(S.data, d, challengeFor(S.data, today())).done, combo: comboActive(S.data, d, today()) };
 }
-function afterChange(b) {
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+// Tıklanan yerden yukarı süzülen "+25 XP" ve küçük piksel parçacıkları.
+function floatXp(n, o) {
+  if (!n || !o) return;
+  const el = document.createElement('span');
+  el.className = `float-xp pix ${n < 0 ? 'neg' : ''}`;
+  el.textContent = `${n > 0 ? '+' : '−'}${Math.abs(n)} XP`;
+  el.style.left = `${o.x}px`;
+  el.style.top = `${o.y}px`;
+  el.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1300);
+  if (n < 0 || reduceMotion()) return;
+  const colors = ['var(--accent)', 'var(--gold)', 'var(--blue)'];
+  for (let i = 0; i < 8; i++) {
+    const px = document.createElement('span');
+    px.className = 'float-px';
+    px.style.left = `${o.x}px`;
+    px.style.top = `${o.y}px`;
+    px.style.background = colors[i % 3];
+    px.style.setProperty('--dx', `${Math.round(Math.cos((i / 8) * 6.28) * (24 + Math.random() * 22))}px`);
+    px.style.setProperty('--dy', `${Math.round(Math.sin((i / 8) * 6.28) * (18 + Math.random() * 16) - 26)}px`);
+    px.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(px);
+    setTimeout(() => px.remove(), 800);
+  }
+}
+// Üst bardaki XP çubuğu: eski yerden yeni yere kayar ve parlar; level atlanırsa önce %100'e dolar.
+function animateXpBar(b, a) {
+  const bar = document.querySelector('.topbar .xp .bar');
+  const fill = bar?.firstElementChild;
+  if (!fill) return;
+  const target = a.level > b.level ? 100 : a.pct;
+  if (!reduceMotion()) {
+    fill.style.transition = 'none';
+    fill.style.width = `${b.pct}%`;
+    void fill.offsetWidth;
+    fill.style.transition = 'width .7s cubic-bezier(.2,.8,.2,1)';
+    fill.style.width = `${target}%`;
+  }
+  if (a.xp > b.xp) {
+    bar.classList.remove('glow');
+    void bar.offsetWidth;
+    bar.classList.add('glow');
+    document.querySelector('.topbar .lv')?.classList.add('bump');
+  }
+  if (target === 100 && a.level > b.level) setTimeout(() => { fill.style.transition = 'none'; fill.style.width = `${a.pct}%`; }, 900);
+}
+function originOf(e, el) {
+  if (e && (e.clientX || e.clientY)) return { x: e.clientX, y: e.clientY };
+  const r = el?.getBoundingClientRect?.();
+  return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+}
+function afterChange(b, origin = null) {
   const a = snapshot();
+  S.pop = null;
+  if (a.xp !== b.xp) { floatXp(a.xp - b.xp, origin); animateXpBar(b, a); }
   const lv = a.level > b.level;
-  if (lv) levelUp(a.level);
+  if (lv) setTimeout(() => levelUp(a.level, b.level), reduceMotion() ? 0 : 650);
+  if (!b.combo && a.combo) toast({ kind: 'combo', art: starSvg(64), title: `COMBO<br>${nf(1 + COMBO_BONUS)}×!`, sub: 'Aynı gün spor + okuma: bugünün XP\'si <strong>1,5 katı</strong>', sound: lv ? null : SFX.combo });
   if (!b.chDone && a.chDone) toast({ kind: 'challenge', art: starSvg(64, 'blue'), title: 'MEYDAN OKUMA<br>TAMAM!', sub: 'Bugünün XP\'si <strong>2 katına</strong> çıktı', sound: lv ? null : SFX.challenge });
   if (!b.complete && a.complete) celebrate(!lv && !(a.chDone && !b.chDone));
 }
@@ -258,6 +344,70 @@ function coverBox(b, cls) {
 }
 
 // ---------- Bugün ----------
+// ---------- combo, geri sayım, heatmap ipucu ----------
+function comboBadge(day, key) {
+  if (key < '2026-12-13') return '';
+  const on = comboActive(S.data, day, key);
+  const m = dayMultiplier(S.data, day, key);
+  return `<span class="combo pix ${on ? 'on' : ''}" title="${on ? `Combo aktif · bugünün çarpanı ${nf(m)}×` : 'Aynı gün spor + okuma görevi = 1,5× XP'}">${nf(1 + COMBO_BONUS)}× COMBO</span>`;
+}
+function dayDeadline() {
+  const end = parseKey(addDays(today(), 1));
+  end.setHours(S.data.settings.dayEndHour, 0, 0, 0);
+  return end.getTime();
+}
+function leftText(ms) {
+  const m = Math.max(0, Math.floor(ms / 60000));
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}s ${String(m % 60).padStart(2, '0')}dk`;
+}
+function countdown() {
+  const left = dayDeadline() - Date.now();
+  return `<span class="ch-left xs ${left < 3 * 3600e3 ? 'urgent' : ''}" data-deadline="${dayDeadline()}">Kalan süre: <strong>${leftText(left)}</strong></span>`;
+}
+function tickCountdowns() {
+  for (const el of document.querySelectorAll('.ch-left[data-deadline]')) {
+    const left = Number(el.dataset.deadline) - Date.now();
+    el.querySelector('strong').textContent = leftText(left);
+    el.classList.toggle('urgent', left < 3 * 3600e3);
+  }
+}
+let tipEl = null;
+function hideTip() { if (tipEl) tipEl.hidden = true; }
+function showTip(cell) {
+  const key = cell.dataset.key;
+  const day = S.data.days[key];
+  const xp = dayXp(S.data, day, key);
+  const lines = [];
+  const sp = {};
+  for (const e of day?.sport || []) sp[e.cat] = (sp[e.cat] || 0) + (Number(e.amount) || 0);
+  const spTxt = Object.entries(sp).map(([id, v]) => `${esc(cat(id).label)} ${nf(v)} ${esc(cat(id).unit)}`).join(', ');
+  if (spTxt) lines.push(`<span class="orange">Spor</span> ${spTxt}`);
+  const rd = [day?.pages ? `${day.pages} sayfa` : '', day?.readPct ? `Kindle %${nf(day.readPct)}` : ''].filter(Boolean).join(' · ');
+  if (rd) lines.push(`<span class="blue">Okuma</span> ${rd}${readDone(S.data, day) ? ' ✓' : ''}`);
+  const qs = (day?.quests || []).map((id) => S.data.quests.find((q) => q.id === id)?.title).filter(Boolean);
+  if (qs.length) lines.push(`<span class="pinkt">Görev</span> ${qs.map(esc).join(', ')}`);
+  const tags = [];
+  if (day && challengeProgress(S.data, day, challengeFor(S.data, key)).done) tags.push('<span class="htag blue">2× MEYDAN</span>');
+  if (comboActive(S.data, day, key)) tags.push('<span class="htag accent">1,5× COMBO</span>');
+  if (!tipEl) {
+    tipEl = document.createElement('div');
+    tipEl.className = 'heat-tip';
+    tipEl.setAttribute('role', 'tooltip');
+    document.body.appendChild(tipEl);
+  }
+  tipEl.innerHTML = `<div class="row between gap12 center"><strong>${esc(fmtDay(key, { weekday: 'short', day: 'numeric', month: 'long' }))}</strong><span class="pix xs2 ${xp ? 'accent' : 'muted'}">+${xp} XP</span></div>
+    ${lines.length ? `<div class="col gap4">${lines.map((l) => `<span class="small">${l}</span>`).join('')}</div>` : '<span class="muted small">Kayıt yok</span>'}
+    ${tags.length ? `<div class="row gap6 wrap">${tags.join('')}</div>` : ''}
+    <span class="muted xs">Tıkla: o güne git</span>`;
+  tipEl.hidden = false;
+  const r = cell.getBoundingClientRect();
+  const w = tipEl.offsetWidth, h = tipEl.offsetHeight;
+  const x = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+  const y = r.top - h - 10 < 8 ? r.bottom + 10 : r.top - h - 10;
+  tipEl.style.left = `${x}px`;
+  tipEl.style.top = `${y}px`;
+}
+
 function pageToday(st) {
   const s = S.data.settings;
   const key = curDay();
@@ -289,6 +439,7 @@ function pageToday(st) {
         <div class="row gap8 center">
           <button class="icon-btn" data-action="day" data-delta="-1" aria-label="Önceki gün">‹</button>
           <span class="muted small">${esc(fmtDay(key))} · <strong class="txt">+${dayXp(S.data, day, key)} XP</strong></span>
+          ${comboBadge(day, key)}
           <button class="icon-btn" data-action="day" data-delta="1" aria-label="Sonraki gün" ${isToday ? 'disabled' : ''}>›</button>
         </div>
       </div>`,
@@ -296,7 +447,7 @@ function pageToday(st) {
         <span class="ch-ic">${starSvg(40, chp.done ? 'blue' : 'gold')}</span>
         <div class="col gap6 grow"><span class="pix xs2 ${chp.done ? 'blue' : 'gold'}">GÜNÜN MEYDAN OKUMASI · 2× XP</span><strong>${esc(ch.text)}</strong>
           <div class="bar ${chp.done ? 'blue' : 'gold'} thin"><div style="width:${Math.min(100, Math.round((chp.cur / chp.target) * 100))}%"></div></div></div>
-        <span class="ch-val ${chp.done ? 'blue' : ''}">${chp.done ? 'TAMAM' : `${nf(Math.min(chp.cur, chp.target))} / ${nf(chp.target)}`}</span>
+        <div class="col end gap4"><span class="ch-val ${chp.done ? 'blue' : ''}">${chp.done ? 'TAMAM' : `${nf(Math.min(chp.cur, chp.target))} / ${nf(chp.target)}`}</span>${isToday && !chp.done ? countdown() : ''}</div>
       </div>` : ''}`,
     spor: `
         <div class="row between center"><h2 class="h3 orange">Spor</h2><span class="muted small">${doneCats.size ? `Bugün ${doneCats.size} kategori` : 'Kategori seç, miktarı gir'}</span></div>
@@ -337,7 +488,7 @@ function pageToday(st) {
               <span class="q-ic">${icon(q.icon, 18)}</span>
               <div class="col gap6 grow">
                 <div class="row between center gap8"><span class="q-title">${esc(q.title)}</span><span class="pix q-xp">+${Number(q.xp) || 0}</span></div>
-                <div class="pips" aria-hidden="true">${Array.from({ length: tgt }, (_, i) => `<span class="${i < n ? 'on' : ''}"></span>`).join('')}</div>
+                <div class="pips" role="group" aria-label="${esc(q.title)}">${Array.from({ length: tgt }, (_, i) => `<button type="button" class="pip ${i < n ? 'on' : ''} ${S.pop?.id === q.id && i < S.pop.to && i >= S.pop.from ? 'pop' : ''}" style="--d:${S.pop?.id === q.id ? Math.max(0, i - S.pop.from) * 45 : 0}ms" data-action="qset" data-id="${esc(q.id)}" data-n="${i + 1}" aria-label="${i + 1} ${esc(q.unit || '')}" aria-pressed="${i < n}"></button>`).join('')}</div>
                 <span class="muted xs" aria-live="polite">${n} / ${tgt} ${esc(q.unit || '')}${on ? ' · tamam' : ''}</span>
               </div>
               <div class="row gap6"><button class="cnt-btn" data-action="qcount" data-id="${esc(q.id)}" data-delta="-1" aria-label="${esc(q.title)} azalt" ${n ? '' : 'disabled'}>−</button><button class="cnt-btn plus" data-action="qcount" data-id="${esc(q.id)}" data-delta="1" aria-label="${esc(q.title)} artır">+</button></div>
@@ -365,7 +516,7 @@ function pageToday(st) {
     heat: `
       <div class="card col gap12">
         <span class="label">Son 12 hafta</span>
-        <div class="heat">${heat.map((col) => `<div class="heat-col">${col.map((d) => `<button class="cell ${d.today ? 'today' : ''}" style="background:${d.future ? 'transparent' : HEAT[d.level]}" data-action="goto" data-key="${d.key}" ${d.future ? 'disabled' : ''} aria-label="${esc(d.key)}: ${d.level} işlem" title="${esc(fmtDay(d.key, { day: 'numeric', month: 'short' }))}"></button>`).join('')}</div>`).join('')}</div>
+        <div class="heat">${heat.map((col) => `<div class="heat-col">${col.map((d) => `<button class="cell ${d.today ? 'today' : ''}" style="background:${d.future ? 'transparent' : HEAT[d.level]}" data-action="goto" data-key="${d.key}" ${d.future ? 'disabled' : ''} aria-label="${esc(fmtDay(d.key, { day: 'numeric', month: 'long' }))}: ${d.level} işlem, ${dayXp(S.data, S.data.days[d.key], d.key)} XP"></button>`).join('')}</div>`).join('')}</div>
       </div>`
   };
   const bottom = `
@@ -594,15 +745,54 @@ function pageReading(st) {
 }
 
 // ---------- Yatırım ----------
-function goalChart(g) {
+// What-if kaydırıcısının aralığı: plan × 0,25 … plan × 3, yuvarlak adımlarla.
+function niceStep(v) {
+  const p = 10 ** Math.floor(Math.log10(Math.max(1, v)));
+  const m = v / p;
+  return (m < 1.5 ? 1 : m < 3.5 ? 2.5 : m < 7.5 ? 5 : 10) * p;
+}
+function whatIfRange(g) {
+  const step = niceStep(g.plan / 20);
+  return { step, min: Math.max(step, Math.round((g.plan * 0.25) / step) * step), max: Math.ceil((g.plan * 3) / step) * step };
+}
+function chartGeom(g) {
   const mk = monthKey(today());
   const ser = goalSeries(g, mk, 12);
   const lastCum = ser[11].cum;
   const proj = [lastCum];
   for (let i = 1; i <= 12; i++) proj.push(Math.min(g.target, lastCum + (g.plan || 0) * i));
-  const ymax = Math.max(proj[12], lastCum, 1) * 1.15;
+  const wiTop = g.plan ? Math.min(g.target, lastCum + whatIfRange(g).max * 12) : 0;
+  const ymax = Math.max(proj[12], lastCum, wiTop, 1) * 1.15;
   const X = (i) => 48 + (i / 23) * 582;
   const Y = (v) => 210 - (v / ymax) * 190;
+  return { mk, ser, lastCum, proj, ymax, X, Y };
+}
+function projPts(G, g, plan) {
+  const out = [];
+  for (let i = 0; i <= 12; i++) out.push(`${G.X(11 + i).toFixed(1)},${G.Y(Math.min(g.target, G.lastCum + plan * i)).toFixed(1)}`);
+  return out.join(' ');
+}
+function whatIfText(g, v) {
+  const left = g.target - goalSaved(g);
+  const mk = monthKey(today());
+  const a = Math.ceil(left / g.plan), b = Math.ceil(left / v), d = a - b;
+  return `Aylık <strong>${money(g.currency, v)}</strong> ile hedefe <strong>${b} ay</strong> sonra ulaşırsın (${monLabel(addMonths(mk, b), true)}). ${d > 0 ? `Plana göre <strong class="accent">${d} ay önce</strong>.` : d < 0 ? `Plana göre <strong class="red">${-d} ay geç</strong>.` : 'Plandakiyle aynı süre.'}`;
+}
+function whatIfBox(g) {
+  if (!g.plan || g.target - goalSaved(g) <= 0) return '';
+  const r = whatIfRange(g);
+  const v = S.whatIf[g.id] ?? g.plan;
+  return `<div class="whatif col gap10">
+    <div class="row between center wrap gap8"><h3 class="h4">Ya aylık farklı yatırırsam?</h3><button type="button" class="btn link sm" data-action="wireset" data-id="${esc(g.id)}">Plana dön</button></div>
+    <input type="range" class="wi-range" data-whatif="${esc(g.id)}" min="${r.min}" max="${r.max}" step="${r.step}" value="${v}" aria-label="Aylık senaryo tutarı">
+    <div class="row between xs muted"><span>${money(g.currency, r.min)}</span><span>${money(g.currency, r.max)}</span></div>
+    <p class="wi-out small" aria-live="polite">${whatIfText(g, v)}</p>
+  </div>`;
+}
+function goalChart(g) {
+  const G = chartGeom(g);
+  const { mk, ser, lastCum, proj, ymax, X, Y } = G;
+  const wi = S.whatIf[g.id] ?? g.plan;
   const pts = (arr, off) => arr.map((v, i) => `${X(off + i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
   const color = g.color || '#B8FF3C';
   const short = (v) => (v >= 1e6 ? nf(v / 1e6, 1) + ' mn' : v >= 1e3 ? nf(v / 1e3, 0) + ' bin' : nf(v, 0));
@@ -610,6 +800,7 @@ function goalChart(g) {
     <line x1="48" y1="20" x2="48" y2="210" style="stroke:var(--line)"/><line x1="48" y1="210" x2="630" y2="210" style="stroke:var(--line)"/>
     ${g.target <= ymax ? `<line x1="48" y1="${Y(g.target).toFixed(1)}" x2="630" y2="${Y(g.target).toFixed(1)}" style="stroke:var(--gold)" stroke-width="1.5" stroke-dasharray="2 4"/>` : ''}
     <polyline points="${pts(proj, 11)}" fill="none" style="stroke:var(--muted)" stroke-width="2" stroke-dasharray="6 6"/>
+    ${g.plan ? `<polyline class="wi-line" points="${projPts(G, g, wi)}" fill="none" style="stroke:var(--accent);opacity:${wi === g.plan ? 0 : 1}" stroke-width="2.5" stroke-dasharray="3 5" stroke-linecap="round"/>` : ''}
     <polyline points="${pts(ser.map((x) => x.cum), 0)}" fill="none" stroke="${color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${X(11).toFixed(1)}" cy="${Y(lastCum).toFixed(1)}" r="5" fill="${color}"/>
     <text x="44" y="24" style="fill:var(--muted)" font-size="11" text-anchor="end">${SYM[g.currency]}${short(ymax)}</text>
@@ -642,9 +833,10 @@ function pageInvest() {
     ${g ? `<section class="card grow2 col gap14">
       <div class="row between baseline wrap gap8">
         <h2 class="h2">${esc(g.name)} · birikim</h2>
-        <div class="row gap14 xs muted center"><span class="row gap6 center"><span class="lg-line" style="background:${g.color}"></span>Gerçekleşen</span><span class="row gap6 center"><span class="lg-dash"></span>Plan devam ederse</span><span class="row gap6 center"><span class="lg-dot"></span>Hedef</span></div>
+        <div class="row gap14 xs muted center"><span class="row gap6 center"><span class="lg-line" style="background:${g.color}"></span>Gerçekleşen</span><span class="row gap6 center"><span class="lg-dash"></span>Plan devam ederse</span><span class="row gap6 center"><span class="lg-dash wi"></span>Senaryo</span><span class="row gap6 center"><span class="lg-dot"></span>Hedef</span></div>
       </div>
       ${goalChart(g)}
+      ${whatIfBox(g)}
       <h3 class="h4">Aylık yatırılan</h3>
       <div class="bars sm">${ser.map((x, i) => `<div class="bar-col"><span class="muted xs">${x.value ? nf(x.value >= 1000 ? x.value / 1000 : x.value, 1) + (x.value >= 1000 ? 'b' : '') : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((x.value / mmax) * 100))}px;background:${i === 11 ? g.color : x.value >= g.plan ? 'var(--bar-hit)' : 'var(--bar-miss)'}"></div><span class="xs ${i === 11 ? 'txt' : 'muted'}">${MON[Number(x.month.slice(5)) - 1]}</span></div>`).join('')}</div>
     </section>` : ''}
@@ -705,6 +897,61 @@ function pageRewards(st) {
 }
 
 // ---------- Aylık özet ----------
+// Üç eksenli radar: STR / INT / WIS. Dolu alan bu ay, kesikli çizgi geçen ay.
+const STATS = [['STR', 'Güç', 'Spor', 'var(--orange)'], ['INT', 'Zeka', 'Okuma', 'var(--blue)'], ['WIS', 'Bilgelik', 'Yatırım', 'var(--gold)']];
+function radarSvg(cur, prev) {
+  const max = Math.max(1, ...STATS.map(([k]) => Math.max(cur[k], prev?.[k] || 0)));
+  const cx = 160, cy = 150, R = 104;
+  const pt = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3; return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; };
+  const poly = (vals) => vals.map((v, i) => pt(i, v).map((n) => n.toFixed(1)).join(',')).join(' ');
+  const norm = (o) => STATS.map(([k]) => Math.max(0.04, (o?.[k] || 0) / max));
+  const rings = [0.25, 0.5, 0.75, 1].map((r) => `<polygon points="${poly([r, r, r])}" fill="none" style="stroke:var(--line)" stroke-width="1"/>`).join('');
+  const axes = STATS.map((_, i) => { const [x, y] = pt(i, 1); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" style="stroke:var(--line)"/>`; }).join('');
+  const labels = STATS.map(([k, name], i) => {
+    const [x, y] = pt(i, 1.2);
+    return `<text x="${x.toFixed(1)}" y="${(y + (i ? 10 : -2)).toFixed(1)}" text-anchor="middle" class="pix" font-size="10" style="fill:${STATS[i][3]}">${k}</text>
+      <text x="${x.toFixed(1)}" y="${(y + (i ? 26 : 14)).toFixed(1)}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${name} · ${nf(cur[k], 0)}</text>`;
+  }).join('');
+  const dots = norm(cur).map((v, i) => { const [x, y] = pt(i, v); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" style="fill:${STATS[i][3]}"/>`; }).join('');
+  return `<svg viewBox="0 0 320 300" class="radar" role="img" aria-label="Stat dağılımı: ${STATS.map(([k]) => `${k} ${cur[k]}`).join(', ')}">
+    ${rings}${axes}
+    ${prev ? `<polygon points="${poly(norm(prev))}" fill="none" style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
+    <polygon class="radar-area" points="${poly(norm(cur))}" style="fill:color-mix(in srgb, var(--accent) 22%, transparent);stroke:var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${dots}${labels}
+  </svg>`;
+}
+function statSection(mk) {
+  const cur = monthKey(today());
+  const end = mk === cur ? today() : `${mk}-${String(daysInMonth(mk)).padStart(2, '0')}`;
+  const pm = addMonths(mk, -1);
+  const m = statXp(S.data, `${mk}-01`, end);
+  const p = statXp(S.data, `${pm}-01`, `${pm}-${String(daysInMonth(pm)).padStart(2, '0')}`);
+  const all = statXp(S.data, '0000-00-00', today());
+  const step = Math.round(S.data.settings.levelStep / 2);
+  const hasPrev = p.STR + p.INT + p.WIS > 0;
+  return `<section class="card col gap16">
+    <div class="row between baseline wrap gap8"><h2 class="h2">Karakter statları</h2><span class="row gap14 xs muted center"><span class="row gap6 center"><span class="lg-line" style="background:var(--accent)"></span>${monLabel(mk, true)}</span>${hasPrev ? '<span class="row gap6 center"><span class="lg-dash"></span>Geçen ay</span>' : ''}</span></div>
+    <div class="row wrap gap20 center">
+      <div class="radar-wrap">${radarSvg(m, hasPrev ? p : null)}</div>
+      <div class="grow1 col gap12 stat-list">
+        ${STATS.map(([k, name, src, c]) => {
+          const lv = levelFromXp(all[k], step);
+          const d = m[k] - p[k];
+          return `<div class="stat-row" style="--c:${c}">
+            <span class="pix stat-k">${k}</span>
+            <div class="col gap6 grow">
+              <div class="row between small"><span>${name} <span class="muted">· ${src}</span></span><span><strong>+${nf(m[k], 0)}</strong> <span class="muted">bu ay</span>${hasPrev ? ` <span class="xs ${d >= 0 ? 'accent' : 'red'}">${d >= 0 ? '▲' : '▼'} ${nf(Math.abs(d), 0)}</span>` : ''}</span></div>
+              <div class="bar thin"><div style="width:${Math.round((lv.into / lv.need) * 100)}%;background:${c}"></div></div>
+              <span class="muted xs">Lv ${lv.level} · toplam ${nf(all[k], 0)} XP</span>
+            </div>
+          </div>`;
+        }).join('')}
+        <span class="muted xs">Günlük görev XP'si genel levele sayılır, statlara sayılmaz.</span>
+      </div>
+    </div>
+  </section>`;
+}
+
 function pageSummary() {
   const cur = monthKey(today());
   const mk = S.monthSel || cur;
@@ -765,7 +1012,8 @@ function pageSummary() {
         ${hl.map((t, i) => `<div class="hl"><span class="${colors[i % 3]}">${icon('star', 16)}</span><span>${esc(t)}</span></div>`).join('') || '<span class="muted small">Bu ay henüz kayıt yok.</span>'}
       </div>
     </div>
-  </section>`;
+  </section>
+  ${statSection(mk)}`;
 }
 
 // ---------- Yönetim ----------
@@ -842,8 +1090,23 @@ function render() {
   app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}<div id="danger-slot">${danger}</div>${pages[r](st)}</div>`;
 }
 
+function setQuestCount(q, value) {
+  const key = curDay();
+  const d = dayObj(key);
+  const prev = questCount(q, d);
+  const n = Math.max(0, Math.min(q.target * 2, value));
+  if (n > prev) { S.pop = { id: q.id, from: prev, to: n }; SFX.pip(); }
+  d.counts = { ...(d.counts || {}), [q.id]: n };
+  const done = n >= q.target;
+  d.quests = d.quests.filter((x) => x !== q.id);
+  if (done) d.quests.push(q.id);
+  if (!n) { delete d.counts[q.id]; if (!Object.keys(d.counts).length) delete d.counts; }
+  cleanupDay(key);
+  commit(`${q.title} ${key}: ${n}/${q.target}`, 800);
+}
+
 // ---------- olaylar ----------
-const READ_ONLY_OK = new Set(['theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
+const READ_ONLY_OK = new Set(['wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
 
 const actions = {
   day(el) { const n = addDays(curDay(), Number(el.dataset.delta)); S.viewDay = n >= today() ? null : n; render(); },
@@ -894,18 +1157,17 @@ const actions = {
   qcount(el) {
     const q = S.data.quests.find((x) => x.id === el.dataset.id);
     if (!q) return;
-    const key = curDay();
-    const d = dayObj(key);
-    const n = Math.max(0, Math.min(q.target * 2, questCount(q, d) + Number(el.dataset.delta)));
-    d.counts = { ...(d.counts || {}), [q.id]: n };
-    const done = n >= q.target;
-    d.quests = d.quests.filter((x) => x !== q.id);
-    if (done) d.quests.push(q.id);
-    if (!n) { delete d.counts[q.id]; if (!Object.keys(d.counts).length) delete d.counts; }
-    cleanupDay(key);
-    commit(`${q.title} ${key}: ${n}/${q.target}`, 800);
+    setQuestCount(q, questCount(q, S.data.days[curDay()]) + Number(el.dataset.delta));
+  },
+  qset(el) {
+    const q = S.data.quests.find((x) => x.id === el.dataset.id);
+    if (!q) return;
+    const cur = questCount(q, S.data.days[curDay()]);
+    const n = Number(el.dataset.n);
+    setQuestCount(q, cur === n ? n - 1 : n);
   },
   sportsel(el) { S.sportSel = el.dataset.id; render(); },
+  wireset(el) { delete S.whatIf[el.dataset.id]; render(); },
   sportperiod(el) { S.sportPeriod = el.dataset.id; render(); },
   delcat(el) {
     const c = cat(el.dataset.id);
@@ -1169,16 +1431,19 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   if (!editable() && !READ_ONLY_OK.has(name)) { blocked(); return; }
   const before = snapshot();
+  const origin = originOf(e, el);
+  hideTip();
   const res = actions[name](el);
-  if (name !== 'celebrate' && !(res instanceof Promise)) afterChange(before);
+  if (name !== 'celebrate' && !(res instanceof Promise)) afterChange(before, origin);
 });
 document.addEventListener('change', (e) => {
   const el = e.target.closest('[data-change]');
   if (!el || !changes[el.dataset.change]) return;
   if (!editable()) { blocked(); return; }
   const before = snapshot();
+  const origin = originOf(null, el);
   changes[el.dataset.change](el);
-  afterChange(before);
+  afterChange(before, origin);
 });
 document.addEventListener('submit', (e) => {
   const form = e.target.closest('form[data-form]');
@@ -1186,9 +1451,29 @@ document.addEventListener('submit', (e) => {
   e.preventDefault();
   if (form.dataset.form !== 'config' && !editable()) { blocked(); return; }
   const before = snapshot();
+  const origin = originOf(null, e.submitter || form);
   forms[form.dataset.form](form);
-  afterChange(before);
+  afterChange(before, origin);
 });
+
+document.addEventListener('input', (e) => {
+  const el = e.target.closest('[data-whatif]');
+  if (!el) return;
+  const g = S.data.goals.find((x) => x.id === el.dataset.whatif);
+  if (!g) return;
+  const v = Number(el.value);
+  S.whatIf[g.id] = v;
+  const line = document.querySelector('.wi-line');
+  if (line) { line.setAttribute('points', projPts(chartGeom(g), g, v)); line.style.opacity = v === g.plan ? 0 : 1; }
+  el.closest('.whatif').querySelector('.wi-out').innerHTML = whatIfText(g, v);
+});
+document.addEventListener('mouseover', (e) => {
+  const c = e.target.closest?.('.heat .cell[data-key]');
+  if (c && !c.disabled) showTip(c); else hideTip();
+});
+document.addEventListener('focusin', (e) => { const c = e.target.closest?.('.heat .cell[data-key]'); if (c) showTip(c); else hideTip(); });
+addEventListener('scroll', hideTip, { passive: true });
+setInterval(tickCountdowns, 30000);
 
 // #/pair/<kod>: bağlantıyı kaydet, kodu adresten ve geçmişten sil.
 function consumePairLink() {
