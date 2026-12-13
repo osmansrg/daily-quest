@@ -256,8 +256,8 @@ html { transition: background .2s; }
 .sport-tile { transition: border-color .15s, background .15s, transform .15s, box-shadow .15s; }
 .sport-tile.sel { border: 1.5px solid #FF9F1C; padding: 12.5px 8.5px; transform: translateY(-2px); box-shadow: 0 8px 18px -10px color-mix(in srgb, #FF9F1C 70%, transparent), 0 0 0 3px color-mix(in srgb, #FF9F1C 14%, transparent); }
 .sport-tile.sel .st-ic { color: var(--orange); }
-.sport-tile.done { box-shadow: inset 0 -3px 0 var(--accent); }
-.sport-tile.done.sel { box-shadow: inset 0 -3px 0 var(--accent), 0 8px 18px -10px color-mix(in srgb, #FF9F1C 70%, transparent), 0 0 0 3px color-mix(in srgb, #FF9F1C 14%, transparent); }
+/* tamamlandı: sadece sağ üst tik */
+.sport-tile.done.sel { box-shadow: 0 8px 18px -10px color-mix(in srgb, #FF9F1C 70%, transparent), 0 0 0 3px color-mix(in srgb, #FF9F1C 14%, transparent); }
 .sport-tile .st-sub { color: var(--muted); opacity: .7; }
 .sport-tile.done .st-sub { color: var(--accent); font-weight: 600; opacity: 1; }
 
