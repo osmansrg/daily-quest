@@ -2,9 +2,9 @@ import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare
-} from './logic.js?v=2026121312';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121312';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121312';
+} from './logic.js?v=2026121313';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121313';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121313';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -371,7 +371,7 @@ function pageToday(st) {
   const bottom = `
     ${weekRow()}
 
-  <div class="row wrap gap20 stretch">
+  <div class="row wrap gap20 stretch dash">
     <a class="card grow2 col gap14 link-card" href="#/ozet">
       <div class="row between baseline"><h2 class="h2">${MONTH_FULL[Number(today().slice(5, 7)) - 1]} özeti</h2><span class="muted small">Rapor kartı ›</span></div>
       <div class="grid4">
@@ -399,7 +399,7 @@ function pageToday(st) {
   }
   return `
   ${readonlyBanner()}
-  <div class="row wrap gap20 stretch">
+  <div class="row wrap gap20 stretch dash">
     <section class="card grow2 col gap18">
       ${P.head}
       ${P.challenge}

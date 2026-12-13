@@ -215,6 +215,12 @@ form:has(input[value="kindle"]:checked) .paper-only { visibility: hidden; }
 .cnt-btn { width: 40px; height: 40px; border-radius: 10px; border: 2px solid var(--line); background: var(--card); font-size: 20px; font-weight: 700; color: var(--text); }
 .cnt-btn.plus { border-color: var(--c); color: var(--c); }
 
+/* Bugün panosu: tüm satırlar aynı ızgarada (sol alan + 340 px sağ sütun), aralık 20 px */
+@media (min-width: 761px) {
+  .dash { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: stretch; }
+  .week-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) 340px; gap: 20px; }
+}
+
 /* haftalık karşılaştırma */
 .week-card { padding: 16px; }
 .trend { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 6px; white-space: nowrap; }
