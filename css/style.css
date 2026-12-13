@@ -727,3 +727,9 @@ button.habit.habit-main { border: 1px solid transparent; }
 
 .read-line .rd-prog { width: 100%; }
 .read-line .rl-edit { margin: 0; }
+
+/* Bugün kitap satırı: Okuma kartıyla aynı bulanık kapak yansıması (kartın kenarında kırpılır) */
+.card.clip { position: relative; overflow: hidden; isolation: isolate; }
+.read-line.read-neon { isolation: auto; }
+.read-line.read-neon::before { inset: auto; left: -60px; top: -70px; width: 260px; height: 260px; border-radius: 50%; background: var(--glow, var(--blue)); filter: blur(40px); opacity: .12; -webkit-mask-image: none; mask-image: none; z-index: -1; }
+:root[data-theme="light"] .read-line.read-neon::before { background: var(--glow, var(--blue)); opacity: .18; }

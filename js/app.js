@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121343';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121343';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121343';
+} from './logic.js?v=2026121344';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121344';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121344';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -527,7 +527,7 @@ function pageToday(st) {
     ${P.seri}
     ${P.challenge}
     <section class="card col gap14">${P.head}${P.quests}</section>
-    <section class="card col gap12">${P.okuma}</section>
+    <section class="card col gap12 clip">${P.okuma}</section>
     <section class="card col gap12">${P.spor}</section>
     ${P.reward}
     ${P.heat}
@@ -537,7 +537,7 @@ function pageToday(st) {
   return `
   ${readonlyBanner()}
   <div class="row wrap gap20 stretch dash">
-    <section class="card grow2 col gap18">
+    <section class="card grow2 col gap18 clip">
       ${P.head}
       ${P.quests}
       <div class="t-sec col gap12">${P.okuma}

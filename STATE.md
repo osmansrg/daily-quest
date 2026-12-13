@@ -64,8 +64,10 @@
 
 - Özet > Karakter statları: stat çubuğu = bu ayki kazanç / ayın en yüksek statı (eskiden level içi ilerlemeydi, level atlayınca boş görünüyordu); altta "Lv N+1 için X XP".
 
+- Bugün kitap satırı yansıması: Okuma kartıyla aynı bulanık daire (`.read-line.read-neon::before`), kırpma kapsayıcı kartta (`.card.clip`).
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121343).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121344).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
