@@ -266,7 +266,8 @@ export function statXp(data, from, to) {
   out.INT += data.books.filter((b) => b.status === 'done' && (b.finished || '') >= from && (b.finished || '').slice(0, 10) <= to).length * s.bookXp;
   out.INT += milestoneCount(data, from, to) * milestoneXp(s);
   const fm = from.slice(0, 7), tm = to.slice(0, 7);
-  for (const g of data.goals) for (const [mk, v] of Object.entries(g.entries || {})) if (mk >= fm && mk <= tm && g.plan && v >= g.plan) out.WIS += s.planXp;
+  // WIS: aylık katkı, plana oranla (plan tutunca tam planXp). Ay bitmeden yatırılan kısım da görünür.
+  for (const g of data.goals) for (const [mk, v] of Object.entries(g.entries || {})) if (mk >= fm && mk <= tm && g.plan && v > 0) out.WIS += s.planXp * Math.min(1, v / g.plan);
   for (const key of Object.keys(out)) out[key] = Math.round(out[key]);
   return out;
 }
