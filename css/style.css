@@ -683,3 +683,16 @@ button.habit.habit-main { border: 1px solid transparent; }
   .read-line { gap: 10px; }
   .habits { flex-wrap: wrap; overflow: visible; }
 }
+
+/* Okuma sayfası: Bugün'deki kitap satırının aynısı + elle yüzde, Bitirdim, sil */
+.rl-edit { flex: none; display: inline-flex; align-items: center; gap: 1px; min-width: 0; font-size: 12px; color: var(--muted); flex-direction: row; }
+.rl-edit input:not([type="range"]) { width: 44px; height: 28px; padding: 0 4px; border: 1px solid var(--sep); border-radius: 8px; background: var(--raise); text-align: center; font-size: 12px; font-weight: 700; color: var(--text); -moz-appearance: textfield; }
+.rl-edit input::-webkit-outer-spin-button, .rl-edit input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.rl-edit input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+.rl-btns .icon-btn { width: 40px; height: 40px; background: transparent; border-color: var(--sep); }
+.rl-finish.ready { background: var(--accent); color: var(--card); border-color: var(--accent); }
+@media (max-width: 760px) {
+  .read-list > .read-line { flex-wrap: wrap; }
+  .read-list > .read-line .rl-btns { width: 100%; justify-content: flex-end; }
+  .read-list > .read-line .rl-btns .btn { flex: 1; }
+}
