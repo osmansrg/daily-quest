@@ -35,6 +35,58 @@ export const COND_LABEL = {
   weeklyDone: 'haftalık görev'
 };
 
+export const TROPHY = [
+  '..KKKKKKKKKKKK..', 'KKKLLGGGGGGGDKKK', 'KGKLGGGGGGGGDKGK', 'KGKLGGGLGGGGDKGK',
+  'KGKLGGLLLGGGDKGK', '.KKLGGGLGGGGDKK.', '..KLGGGGGGGGDK..', '..KKLGGGGGGDKK..',
+  '...KKLGGGGDKK...', '....KKGGGDKK....', '......KGDK......', '......KGDK......',
+  '.....KKGDKK.....', '....KBBBBBBK....', '...KBbbbbbbBK...', '...KKKKKKKKKK...'
+];
+export const TROPHY_COLORS = { K: '#2B1E06', G: '#FFD43B', L: '#FFF3A8', D: '#C98B1E', B: '#7A4A1F', b: '#A86B2C' };
+
+// Günün meydan okuması: tarihten türetilir (her cihazda aynı), tamamlanırsa günün XP'si 2 katına çıkar.
+export const CHALLENGES = [
+  { id: 'squat50', kind: 'sport', cat: 'squat', min: 50, text: '50 squat yap' },
+  { id: 'plank120', kind: 'sport', cat: 'plank', min: 120, text: 'Toplam 2 dakika plank' },
+  { id: 'walk5', kind: 'sport', cat: 'walk', min: 5, text: '5 km yürü' },
+  { id: 'db4', kind: 'sport', cat: 'dumbbell', min: 4, text: '4 set dumbbell' },
+  { id: 'push30', kind: 'sport', cat: 'pushup', min: 30, text: '30 şınav çek' },
+  { id: 'run3', kind: 'sport', cat: 'run', min: 3, text: '3 km koş' },
+  { id: 'kindle5', kind: 'kindle', min: 5, text: "Kindle'da %5 ilerle" },
+  { id: 'pages40', kind: 'pages', min: 40, text: '40 sayfa oku' },
+  { id: 'combo', kind: 'combo', min: 2, text: 'Aynı gün hem spor hem okuma' },
+  { id: 'cats2', kind: 'cats', min: 2, text: '2 farklı spor kategorisi' },
+  { id: 'quests', kind: 'quests', min: 1, text: 'Tüm günlük görevleri işaretle' }
+];
+function hashStr(str) {
+  let h = 2166136261;
+  for (const ch of str) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+export function challengeFor(data, key) {
+  const has = (fmt) => data.books.some((b) => b.format === fmt);
+  const pool = CHALLENGES.filter((c) =>
+    (c.kind !== 'sport' || data.sportCats.some((x) => x.id === c.cat)) &&
+    (c.kind !== 'kindle' || has('kindle')) && (c.kind !== 'pages' || has('paper')) &&
+    (c.kind !== 'quests' || data.quests.some((q) => q.active !== false)));
+  return pool.length ? pool[hashStr(key) % pool.length] : null;
+}
+export function challengeProgress(data, day, ch) {
+  if (!ch) return { cur: 0, target: 1, done: false };
+  const d = day || {};
+  let cur = 0, target = ch.min;
+  if (ch.kind === 'sport') cur = (d.sport || []).filter((e) => e.cat === ch.cat).reduce((a, e) => a + (Number(e.amount) || 0), 0);
+  else if (ch.kind === 'kindle') cur = d.readPct || 0;
+  else if (ch.kind === 'pages') cur = d.pages || 0;
+  else if (ch.kind === 'cats') cur = new Set((d.sport || []).map((e) => e.cat)).size;
+  else if (ch.kind === 'combo') cur = ((d.sport || []).length ? 1 : 0) + (readDone(data, d) ? 1 : 0);
+  else if (ch.kind === 'quests') {
+    const act = data.quests.filter((q) => q.active !== false).map((q) => q.id);
+    target = act.length || 1;
+    cur = act.filter((id) => (d.quests || []).includes(id)).length;
+  }
+  return { cur, target, done: cur >= target };
+}
+
 export const DEFAULT_DATA = () => ({
   version: 2,
   settings: {
@@ -145,8 +197,14 @@ export function dayActions(data, day) {
   return ((day.sport || []).length ? 1 : 0) + (readDone(data, day) ? 1 : 0) + (day.quests || []).length;
 }
 
-export function dayXp(data, day) {
+export function dayXp(data, day, key = null) {
   if (!day) return 0;
+  const base = dayBaseXp(data, day);
+  if (key && base > 0 && challengeProgress(data, day, challengeFor(data, key)).done) return base * 2;
+  return base;
+}
+
+function dayBaseXp(data, day) {
   const s = data.settings;
   let xp = (day.sport || []).length * s.sportXp;
   const p = day.pages || 0, k = day.readPct || 0;
@@ -214,7 +272,7 @@ export function computeStats(data, today) {
   const weeks = new Set();
   for (let k = first; k <= today; k = addDays(k, 1)) {
     const day = data.days[k];
-    xp += dayXp(data, day);
+    xp += dayXp(data, day, k);
     if (dayActions(data, day) >= s.minActionsForDay) {
       streak += 1;
       if (streak % s.freezeEvery === 0) freezes = Math.min(s.freezeMax, freezes + 1);
@@ -246,17 +304,19 @@ export function computeStats(data, today) {
 export function monthStats(data, mk, today) {
   const s = data.settings;
   const last = mk === monthKey(today) ? Number(today.slice(8, 10)) : daysInMonth(mk);
+  let challenges = 0;
   let active = 0, xp = 0, sportDays = 0, pages = 0, readPct = 0, readDays = 0, best = 0, run = 0;
   const sport = {};
   for (let i = 1; i <= last; i++) {
     const key = `${mk}-${String(i).padStart(2, '0')}`;
     const day = data.days[key];
-    xp += dayXp(data, day);
+    xp += dayXp(data, day, key);
     if (dayActions(data, day) >= s.minActionsForDay) { active += 1; run += 1; best = Math.max(best, run); } else run = 0;
     if (day && (day.sport || []).length) {
       sportDays += 1;
       for (const e of day.sport) sport[e.cat] = (sport[e.cat] || 0) + (Number(e.amount) || 0);
     }
+    if (day && challengeProgress(data, day, challengeFor(data, key)).done) challenges += 1;
     pages += day?.pages || 0;
     readPct += day?.readPct || 0;
     if (readDone(data, day)) readDays += 1;
@@ -271,7 +331,7 @@ export function monthStats(data, mk, today) {
     if (g.plan && v >= g.plan) planHit += 1;
   }
   const rewards = data.rewards.filter((r) => (r.claimed || '').startsWith(mk)).length;
-  return { mk, days: last, fullDays: daysInMonth(mk), active, xp, sportDays, pages, readPct, readDays, books, sport, invest, planHit, goals: data.goals.length, best, rewards };
+  return { mk, days: last, fullDays: daysInMonth(mk), active, xp, sportDays, pages, readPct, readDays, challenges, books, sport, invest, planHit, goals: data.goals.length, best, rewards };
 }
 
 export function rewardProgress(data, r, stats, today) {
@@ -324,9 +384,10 @@ export function sportTotals(data, catId, fromKey, toKey) {
   return { total, sessions, best };
 }
 
-export function sportPR(data, catId) {
+export function sportPR(data, catId, exceptKey = null) {
   let best = 0, when = null;
   for (const [k, day] of Object.entries(data.days)) {
+    if (k === exceptKey) continue;
     let sum = 0;
     for (const e of day.sport || []) if (e.cat === catId) sum += Number(e.amount) || 0;
     if (sum > best) { best = sum; when = k; }

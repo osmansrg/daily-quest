@@ -1,9 +1,10 @@
 import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  rewardProgress, weekStart, daysInMonth, dayActions, readDone
-} from './logic.js?v=2026121305';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121305';
+  rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress
+} from './logic.js?v=2026121306';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121306';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121306';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -40,13 +41,6 @@ const tintOf = (id) => TINTS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0
 const cat = (id) => S.data.sportCats.find((c) => c.id === id) || { id, label: id, unit: '', step: 1, icon: 'gym' };
 
 // ---------- piksel kupa + kutlama ----------
-const TROPHY = [
-  '..KKKKKKKKKKKK..', 'KKKLLGGGGGGGDKKK', 'KGKLGGGGGGGGDKGK', 'KGKLGGGLGGGGDKGK',
-  'KGKLGGLLLGGGDKGK', '.KKLGGGLGGGGDKK.', '..KLGGGGGGGGDK..', '..KKLGGGGGGDKK..',
-  '...KKLGGGGDKK...', '....KKGGGDKK....', '......KGDK......', '......KGDK......',
-  '.....KKGDKK.....', '....KBBBBBBK....', '...KBbbbbbbBK...', '...KKKKKKKKKK...'
-];
-const TROPHY_COLORS = { K: '#2B1E06', G: '#FFD43B', L: '#FFF3A8', D: '#C98B1E', B: '#7A4A1F', b: '#A86B2C' };
 function trophySvg(size = 64, dim = false) {
   let rects = '';
   TROPHY.forEach((row, y) => [...row].forEach((ch, x) => {
@@ -60,28 +54,121 @@ const winSound = new Audio('assets/gorev-tamam.mp3');
 winSound.preload = 'auto';
 winSound.volume = 0.8;
 const todayComplete = () => S.data && dayActions(S.data, S.data.days[today()]) >= S.data.settings.minActionsForDay;
-let toastTimer = null;
-function celebrate() {
-  if (soundOn()) { try { winSound.currentTime = 0; winSound.play().catch(() => {}); } catch { /* ses yok */ } }
-  const st = computeStats(S.data, today());
+const STAR = ['....K....', '...KGK...', 'KKKKGKKKK', 'KGGGLGGGK', '.KGGLGGK.', '..KGGGK..', '.KGGKGGK.', 'KGGK.KGGK', 'KKK...KKK'];
+function pixelSvg(grid, colors, size) {
+  const w = grid[0].length, h = grid.length;
+  let rects = '';
+  grid.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${colors[ch]}"/>`; }));
+  return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+}
+const starSvg = (size, tone = 'gold') => pixelSvg(STAR, tone === 'blue' ? { K: '#0D2233', G: '#7FD7FF', L: '#E3F6FF' } : { K: '#2B1E06', G: '#FFD43B', L: '#FFF3A8' }, size);
+
+// 8-bit ses efektleri (Web Audio, dosya gerekmez)
+let audioCtx = null;
+function chip(notes, dur = 0.09) {
+  if (!soundOn()) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + 0.02;
+    notes.forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'square';
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + i * dur);
+      g.gain.exponentialRampToValueAtTime(0.09, t0 + i * dur + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (i + 1) * dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t0 + i * dur);
+      o.stop(t0 + (i + 1) * dur + 0.02);
+    });
+  } catch { /* ses yok */ }
+}
+const SFX = {
+  win: () => { if (soundOn()) { try { winSound.currentTime = 0; winSound.play().catch(() => {}); } catch { /* yok */ } } },
+  record: () => chip([988, 1319, 1976], 0.08),
+  challenge: () => chip([523, 659, 784, 1047], 0.08),
+  levelup: () => chip([523, 659, 784, 1047, 784, 1047, 1319, 1568], 0.1)
+};
+
+// Sağdan gelen bildirimler — sırayla gösterilir.
+const toastQ = [];
+let toastBusy = false, toastTimer = null;
+function toast(t) { toastQ.push(t); if (!toastBusy) nextToast(); }
+function nextToast() {
+  const t = toastQ.shift();
+  if (!t) { toastBusy = false; return; }
+  toastBusy = true;
   let el = document.getElementById('win-toast');
   if (!el) {
     el = document.createElement('div');
     el.id = 'win-toast';
-    el.className = 'win-toast';
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
     document.body.appendChild(el);
-    el.addEventListener('click', () => el.classList.remove('show'));
+    el.addEventListener('click', hideToast);
   }
-  el.innerHTML = `<div class="win-trophy">${trophySvg(72)}<span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span></div>
-    <div class="col gap6"><span class="pix win-title">GÜNLÜK GÖREV<br>TAMAM!</span>
-    <span class="win-sub">Seri <strong>${st.streak} gün</strong> · bugün +${dayXp(S.data, S.data.days[today()])} XP</span></div>`;
-  el.classList.remove('show');
+  el.className = `win-toast ${t.kind || ''}`;
+  el.innerHTML = `<div class="win-trophy">${t.art}<span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span></div>
+    <div class="col gap6"><span class="pix win-title">${t.title}</span><span class="win-sub">${t.sub}</span></div>`;
   void el.offsetWidth;
   el.classList.add('show');
+  if (t.sound) t.sound();
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 5500);
+  toastTimer = setTimeout(hideToast, t.ms || 5000);
+}
+function hideToast() {
+  clearTimeout(toastTimer);
+  const el = document.getElementById('win-toast');
+  if (el) el.classList.remove('show');
+  setTimeout(nextToast, 500);
+}
+function celebrate(withSound = true) {
+  const st = computeStats(S.data, today());
+  toast({ kind: 'win', art: trophySvg(72), title: 'GÜNLÜK GÖREV<br>TAMAM!', sub: `Seri <strong>${st.streak} gün</strong> · bugün +${dayXp(S.data, S.data.days[today()], today())} XP`, sound: withSound ? SFX.win : null, ms: 5500 });
+}
+function levelUp(lv) {
+  SFX.levelup();
+  const rw = S.data.rewards.filter((r) => !r.claimed && r.cond === 'level' && Number(r.target) <= lv);
+  const el = document.createElement('div');
+  el.className = 'lvup';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', `Level ${lv}`);
+  el.innerHTML = `<div class="lvup-box">
+    <span class="pix lvup-t">LEVEL UP!</span>
+    <div class="lvup-art">${trophySvg(120)}<span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span></div>
+    <span class="pix lvup-n">LV ${lv}</span>
+    <span class="muted">${rw.length ? `Kilidi açılan ödül: <strong class="gold">${esc(rw[0].title)}</strong>` : `Sıradaki level için ${lv * S.data.settings.levelStep} XP topla.`}</span>
+    <button class="btn accent-bg" type="button">Devam</button></div>`;
+  document.body.appendChild(el);
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  el.addEventListener('click', close);
+  setTimeout(close, 7000);
+}
+function recordToast(c, total) {
+  toast({ kind: 'record', art: starSvg(64), title: 'YENİ REKOR!', sub: `${esc(c.label)}: <strong>${nf(total)} ${esc(c.unit)}</strong> · en iyi günün`, sound: SFX.record });
+}
+function checkRecord(catId, key, added) {
+  const prev = sportPR(S.data, catId, key).best;
+  const total = (S.data.days[key]?.sport || []).filter((e) => e.cat === catId).reduce((a, e) => a + (Number(e.amount) || 0), 0);
+  if (prev > 0 && total > prev && total - added <= prev) recordToast(cat(catId), total);
+}
+function snapshot() {
+  const st = computeStats(S.data, today());
+  return { complete: todayComplete(), level: st.level, chDone: challengeProgress(S.data, S.data.days[today()], challengeFor(S.data, today())).done };
+}
+function afterChange(b) {
+  const a = snapshot();
+  const lv = a.level > b.level;
+  if (lv) levelUp(a.level);
+  if (!b.chDone && a.chDone) toast({ kind: 'challenge', art: starSvg(64, 'blue'), title: 'MEYDAN OKUMA<br>TAMAM!', sub: 'Bugünün XP\'si <strong>2 katına</strong> çıktı', sound: lv ? null : SFX.challenge });
+  if (!b.complete && a.complete) celebrate(!lv && !(a.chDone && !b.chDone));
+}
+function dangerBanner(st) {
+  if (!S.data || !editable()) return '';
+  const h = new Date().getHours(), end = S.data.settings.dayEndHour;
+  if (!(h >= 21 || h < end) || todayComplete() || st.streak <= 0) return '';
+  const left = Math.max(1, S.data.settings.minActionsForDay - dayActions(S.data, S.data.days[today()]));
+  return `<div class="danger" role="alert"><span class="pix danger-t">SERİN TEHLİKEDE!</span><span class="grow">${st.streak} günlük serin için ${left} işlem daha gerekiyor. Gün saat ${String(end).padStart(2, '0')}:00'da bitiyor${st.freezes ? ` — yapmazsan 1 freeze hakkın harcanır` : ' — yapmazsan seri sıfırlanır'}.</span><a class="btn orange-bg sm" href="#/bugun">Hemen yap</a></div>`;
 }
 
 function dayObj(key) {
@@ -177,6 +264,9 @@ function pageToday(st) {
   for (const e of day.sport || []) sportDone[e.cat] = (sportDone[e.cat] || 0) + (Number(e.amount) || 0);
   const doneCats = new Set(Object.keys(sportDone));
   const lastIdx = (day.sport || []).map((e) => e.cat).lastIndexOf(S.quickCat);
+  const ch = challengeFor(S.data, key);
+  const chp = challengeProgress(S.data, day, ch);
+  const isPR = (cid) => { const prev = sportPR(S.data, cid, key).best; return prev > 0 && (sportDone[cid] || 0) > prev; };
   const quests = S.data.quests.filter((q) => q.active !== false);
   const ms = monthStats(S.data, monthKey(today()), today());
   const next = S.data.rewards.filter((r) => !r.claimed).map((r) => ({ r, p: rewardProgress(S.data, r, st, today()) })).sort((a, b) => b.p.pct - a.p.pct)[0];
@@ -189,16 +279,24 @@ function pageToday(st) {
         <h1 class="h1">${isToday ? 'Bugün' : 'Geçmiş gün'}</h1>
         <div class="row gap8 center">
           <button class="icon-btn" data-action="day" data-delta="-1" aria-label="Önceki gün">‹</button>
-          <span class="muted small">${esc(fmtDay(key))} · <strong class="txt">+${dayXp(S.data, day)} XP</strong></span>
+          <span class="muted small">${esc(fmtDay(key))} · <strong class="txt">+${dayXp(S.data, day, key)} XP</strong></span>
           <button class="icon-btn" data-action="day" data-delta="1" aria-label="Sonraki gün" ${isToday ? 'disabled' : ''}>›</button>
         </div>
       </div>
+
+      ${ch ? `<div class="challenge ${chp.done ? 'done' : ''}">
+        <span class="ch-ic">${starSvg(40, chp.done ? 'blue' : 'gold')}</span>
+        <div class="col gap6 grow"><span class="pix xs2 ${chp.done ? 'blue' : 'gold'}">GÜNÜN MEYDAN OKUMASI · 2× XP</span><strong>${esc(ch.text)}</strong>
+          <div class="bar ${chp.done ? 'blue' : 'gold'} thin"><div style="width:${Math.min(100, Math.round((chp.cur / chp.target) * 100))}%"></div></div></div>
+        <span class="ch-val ${chp.done ? 'blue' : ''}">${chp.done ? 'TAMAM' : `${nf(Math.min(chp.cur, chp.target))} / ${nf(chp.target)}`}</span>
+      </div>` : ''}
 
       <div class="box col gap14">
         <div class="row between center"><h2 class="h3 orange">Spor</h2><span class="muted small">${doneCats.size ? `Bugün ${doneCats.size} kategori` : 'Kategori seç, miktarı gir'}</span></div>
         <div class="sport-grid">
           ${cats.map((c) => { const t = sportDone[c.id]; const sel = c.id === S.quickCat; return `<button class="sport-tile ${sel ? 'sel' : ''} ${t ? 'done' : ''}" data-action="quickcat" data-id="${esc(c.id)}" aria-pressed="${sel}" aria-label="${esc(c.label)}${t ? `, bugün ${nf(t)} ${esc(c.unit)} yapıldı` : ''}">
             ${t ? `<span class="tile-badge" aria-hidden="true">${icon('check', 15, 'stroke-width="3.5"')}</span>` : ''}
+            ${t && isPR(c.id) ? '<span class="tile-pr pix">REKOR</span>' : ''}
             <span class="st-ic">${icon(c.icon, 22)}</span>
             <span class="st-label">${esc(c.label)}</span>
             <span class="st-sub">${t ? `${nf(t)} ${esc(c.unit)}` : '&nbsp;'}</span>
@@ -557,6 +655,7 @@ function pageSummary() {
   if (m.books) hl.push(`${m.books} kitap bitti`);
   if (top) hl.push(`En çok: ${top.c.label} · ${nf(top.v)} ${top.c.unit}`);
   if (m.goals) hl.push(`Yatırım planı ${m.planHit} / ${m.goals} hedefte tuttu`);
+  if (m.challenges) hl.push(`${m.challenges} meydan okuma tamamlandı (2× XP)`);
   if (m.rewards) hl.push(`${m.rewards} ödül alındı`);
   const colors = ['orange', 'blue', 'accent'];
   return `
@@ -566,6 +665,7 @@ function pageSummary() {
       <button class="icon-btn lg" data-action="month" data-delta="-1" aria-label="Önceki ay">‹</button>
       <span class="month-name">${monLabel(mk, true)}</span>
       <button class="icon-btn lg" data-action="month" data-delta="1" aria-label="Sonraki ay" ${mk >= cur ? 'disabled' : ''}>›</button>
+      <button class="btn accent-bg" data-action="story">Instagram kartı</button>
     </div>
   </div>
   <section class="card report col gap24">
@@ -663,11 +763,13 @@ function render() {
   const st = computeStats(S.data, today());
   const r = route();
   const pages = { bugun: pageToday, spor: pageSport, okuma: pageReading, yatirim: pageInvest, oduller: pageRewards, ozet: pageSummary, yonetim: pageAdmin };
-  app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}${pages[r](st)}</div>`;
+  const danger = dangerBanner(st);
+  document.title = danger ? '⚠ Seri tehlikede · Daily Quest' : 'Daily Quest';
+  app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}<div id="danger-slot">${danger}</div>${pages[r](st)}</div>`;
 }
 
 // ---------- olaylar ----------
-const READ_ONLY_OK = new Set(['soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
+const READ_ONLY_OK = new Set(['story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
 
 const actions = {
   day(el) { const n = addDays(curDay(), Number(el.dataset.delta)); S.viewDay = n >= today() ? null : n; render(); },
@@ -677,6 +779,7 @@ const actions = {
   addsport() {
     const key = curDay();
     dayObj(key).sport.push({ cat: S.quickCat, amount: S.quickAmt });
+    checkRecord(S.quickCat, key, S.quickAmt);
     commit(`spor ${key}: ${cat(S.quickCat).label} ${S.quickAmt}`, 600);
   },
   delsport(el) {
@@ -781,6 +884,46 @@ const actions = {
   reload() { load(); },
   soundtoggle() { try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch { /* yok */ } render(); },
   celebrate() { celebrate(); },
+  async story() {
+    const mk = S.monthSel || monthKey(today());
+    setStatus('Kart hazırlanıyor…', '');
+    await loadFonts();
+    const canvas = drawStory(document.createElement('canvas'), S.data, mk, today());
+    S.story = { blob: await storyBlob(canvas), mk };
+    setStatus('', '');
+    document.getElementById('story-modal')?.remove();
+    const el = document.createElement('div');
+    el.id = 'story-modal';
+    el.className = 'modal';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Instagram rapor kartı');
+    const url = URL.createObjectURL(S.story.blob);
+    const canShare = !!(navigator.canShare && navigator.canShare({ files: [new File([S.story.blob], 'x.png', { type: 'image/png' })] }));
+    el.innerHTML = `<div class="modal-box col gap14 center">
+      <img class="story-img" src="${url}" alt="${esc(monLabel(mk, true))} rapor kartı">
+      <div class="row wrap gap10 center">
+        ${canShare ? '<button class="btn accent-bg" data-action="storyshare">Paylaş (Instagram)</button>' : ''}
+        <button class="btn ${canShare ? 'ghost' : 'accent-bg'}" data-action="storydl">PNG indir</button>
+        <button class="btn ghost" data-action="storyclose">Kapat</button>
+      </div>
+      <span class="muted xs">1080×1920 · Instagram hikâyesine uygun</span></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', (e) => { if (e.target === el) actions.storyclose(); });
+  },
+  async storyshare() {
+    if (!S.story) return;
+    const file = new File([S.story.blob], `daily-quest-${S.story.mk}.png`, { type: 'image/png' });
+    try { await navigator.share({ files: [file], title: 'Daily Quest' }); } catch { /* iptal */ }
+  },
+  storydl() {
+    if (!S.story) return;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(S.story.blob);
+    a.download = `daily-quest-${S.story.mk}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  },
+  storyclose() { document.getElementById('story-modal')?.remove(); },
   pair() {
     if (typeof window.qrcode !== 'function') { setStatus('QR kütüphanesi yüklenemedi', 'err'); return; }
     const qr = window.qrcode(0, 'M');
@@ -850,6 +993,7 @@ const forms = {
     if (!(amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(key) || key > today()) { setStatus('Miktar ve tarihi kontrol et', 'warn'); return; }
     const note = String(f.get('note') || '').trim();
     dayObj(key).sport.push({ cat: String(f.get('cat')), amount, ...(note ? { note } : {}) });
+    checkRecord(String(f.get('cat')), key, amount);
     commit(`spor ${key}`);
   },
   addcat(form) {
@@ -921,26 +1065,26 @@ document.addEventListener('click', (e) => {
   if (!actions[name]) return;
   e.preventDefault();
   if (!editable() && !READ_ONLY_OK.has(name)) { blocked(); return; }
-  const before = todayComplete();
-  actions[name](el);
-  if (name !== 'celebrate' && !before && todayComplete()) celebrate();
+  const before = snapshot();
+  const res = actions[name](el);
+  if (name !== 'celebrate' && !(res instanceof Promise)) afterChange(before);
 });
 document.addEventListener('change', (e) => {
   const el = e.target.closest('[data-change]');
   if (!el || !changes[el.dataset.change]) return;
   if (!editable()) { blocked(); return; }
-  const before = todayComplete();
+  const before = snapshot();
   changes[el.dataset.change](el);
-  if (!before && todayComplete()) celebrate();
+  afterChange(before);
 });
 document.addEventListener('submit', (e) => {
   const form = e.target.closest('form[data-form]');
   if (!form || !forms[form.dataset.form]) return;
   e.preventDefault();
   if (form.dataset.form !== 'config' && !editable()) { blocked(); return; }
-  const before = todayComplete();
+  const before = snapshot();
   forms[form.dataset.form](form);
-  if (!before && todayComplete()) celebrate();
+  afterChange(before);
 });
 
 // #/pair/<kod>: bağlantıyı kaydet, kodu adresten ve geçmişten sil.
@@ -974,6 +1118,14 @@ async function load() {
   }
   render();
 }
+
+setInterval(() => {
+  if (!S.data) return;
+  const slot = document.getElementById('danger-slot');
+  const html = dangerBanner(computeStats(S.data, today()));
+  if (slot && slot.innerHTML !== html) slot.innerHTML = html;
+  document.title = html ? '⚠ Seri tehlikede · Daily Quest' : 'Daily Quest';
+}, 60000);
 
 consumePairLink();
 load();
