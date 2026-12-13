@@ -2,9 +2,9 @@ import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare
-} from './logic.js?v=2026121311';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121311';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121311';
+} from './logic.js?v=2026121312';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121312';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121312';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -405,9 +405,9 @@ function pageToday(st) {
       ${P.challenge}
       <div class="box col gap14">${P.okuma}
       </div>
+      ${P.quests}
       <div class="box col gap14">${P.spor}
       </div>
-      ${P.quests}
     </section>
     <aside class="grow1 col gap20">
       ${P.seri}
