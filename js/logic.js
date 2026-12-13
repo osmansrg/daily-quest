@@ -52,7 +52,7 @@ export const DEFAULT_DATA = () => ({
   ],
   quests: [
     { id: 'game', title: 'Oyun oynadım', xp: 5, icon: 'pad', color: '#B79CFF', active: true },
-    { id: 'water', title: '2 lt su içtim', xp: 10, icon: 'drop', color: '#FF6FB5', active: true }
+    { id: 'water', title: '1.8 lt su içtim', xp: 10, icon: 'drop', color: '#FF6FB5', active: true }
   ],
   days: {},
   books: [],
