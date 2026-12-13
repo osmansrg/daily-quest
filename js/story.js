@@ -1,5 +1,5 @@
 // Aylık rapor kartı — Instagram hikâyesi için 1080×1920 PNG (Canvas 2D ile çizilir).
-import { TROPHY, TROPHY_COLORS, monthStats, dayActions, daysInMonth, monthKey, computeStats } from './logic.js?v=2026121341';
+import { TROPHY, TROPHY_COLORS, monthStats, dayActions, daysInMonth, monthKey, computeStats } from './logic.js?v=2026121342';
 
 const W = 1080, H = 1920;
 const C = {

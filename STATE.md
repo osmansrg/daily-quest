@@ -63,7 +63,7 @@
 - Okuma sayfası "Okunuyor": eski `readingCard` tasarımı korunur (grid2); kart çerçevesi yok; kontrol = elle %/sayfa kutusu + Bitirdim (`.rd-ctrl`), ±% butonları kaldırıldı. Kapak `img` padding 0, köşe 10px (Bugün küçük kapak 6px). `bookRow` yalnız Bugün sayfasında.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121341).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121342).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
