@@ -29,7 +29,7 @@
 - Combo: aynı gün spor + okuma görevi = +0,5× (`COMBO_SINCE = 2026-12-13`, geçmiş XP değişmez). Meydan okuma +1×; ikisi toplanır (2,5×). Bugün başlığında `1.5× COMBO` rozeti, aktifleşince bildirim.
 - Meydan okuma kartında geri sayım (gün sonu `dayEndHour`; son 3 saat kırmızı, 30 sn'de bir güncellenir).
 - Heatmap: özel ipucu (tarih, XP, spor/okuma/görev özeti, 2×/combo etiketi); tıklama o güne gider.
-- Özet: "Karakter statları" radar (STR spor, INT okuma + kitap + kilometre taşı, WIS yatırım: aylık katkı / plan oranında, plan tutunca tam planXp; `statXp`). Bu ay dolu, geçen ay kesikli; stat leveli `levelStep / 2`. Günlük görev XP'si statlara sayılmaz.
+- Özet: "Karakter statları" radar (STR spor, INT okuma + kitap + kilometre taşı, WIS yatırım: aylık katkı / plan oranında (en fazla 2× planXp); `statXp`). Bu ay dolu, geçen ay kesikli; stat leveli `levelStep / 2`. Günlük görev XP'si statlara sayılmaz.
 - Yatırım: what-if kaydırıcısı (plan ×0,25–×3), grafikte yeşil kesikli senaryo çizgisi + "N ay önce/geç" metni. Veri yazmaz.
 - Okunuyor kartı: kapak rengi yansıması (CORS izin verirse kapaktan, yoksa kitap tonu), 3D kapak, hover'da sağ üstte ×, "Bugün +%x / +N sf" ya da okuma serisi rozeti, 10 px çubuk (gradient + parlayan uç), birleşik kontrol `[−] [değer] [+] [++]`, Bitirdim %100'e kadar sönük, %100'de yeşil + pulse.
 - Kilometre taşları: %25/%50/%75 geçilince +15 XP (`settings.milestoneXp`, varsayılan 15). `book.ms = { "25": "YYYY-MM-DD" }` olarak saklanır; sadece o güncellemede geçilen taş sayılır (geriye dönük yok).
@@ -52,7 +52,7 @@
 - `sn` birimli kategoride (Plank) bugün için kronometre: "▶ 60 sn Başlat"; bitince otomatik kayıt; "Bitir ve kaydet" geçen süreyi yazar (5 sn altı kaydetmez), × iptal. Durum `S.timer` (sayfa yenilenince sıfırlanır).
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121327).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121328).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
