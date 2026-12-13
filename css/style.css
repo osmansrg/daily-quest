@@ -733,3 +733,10 @@ button.habit.habit-main { border: 1px solid transparent; }
 .read-line.read-neon { isolation: auto; }
 .read-line.read-neon::before { inset: auto; left: -60px; top: -70px; width: 260px; height: 260px; border-radius: 50%; background: var(--glow, var(--blue)); filter: blur(40px); opacity: .12; -webkit-mask-image: none; mask-image: none; z-index: -1; }
 :root[data-theme="light"] .read-line.read-neon::before { background: var(--glow, var(--blue)); opacity: .18; }
+
+/* Tamamlanan meydan okuma: sönük yeşil çerçeve, geri çekilmiş görünüm */
+.challenge.done { border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line)); background: color-mix(in srgb, var(--accent) 4%, var(--card)); }
+.challenge.done .pix.blue { color: color-mix(in srgb, var(--accent) 70%, var(--muted)); }
+.challenge.done .bar.blue > div { background: color-mix(in srgb, var(--accent) 38%, var(--card)); }
+.challenge.done .ch-ic { opacity: .75; }
+.challenge.done .ch-check { background: var(--accent); box-shadow: none; }
