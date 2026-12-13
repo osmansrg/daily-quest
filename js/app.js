@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121331';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121331';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121331';
+} from './logic.js?v=2026121332';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121332';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121332';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -23,6 +23,8 @@ let pairTimer = null;
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icon = (name, size = 20, extra = '') =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}><path d="${ICONS[name] || ICONS.star}"></path></svg>`;
+// Sonsuz animasyonlar her render'da baştan başlamasın: ortak saate göre negatif gecikme.
+const animPhase = (ms) => `-${Date.now() % ms}ms`;
 const safeUrl = (u) => (/^https:\/\//i.test(u || '') ? u : '');
 const uid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const today = () => todayKey(S.data.settings);
@@ -466,7 +468,7 @@ function pageToday(st) {
         ${sportDock(qc, key, isToday, sportDone, lastIdx >= 0 ? day.sport[lastIdx] : null, lastIdx)}`,
     okuma: `
         <div class="row between center gap8 wrap"><h2 class="h3 blue">Okuma</h2><span class="muted small">Bugün ${[pages ? `<strong class="txt">${pages} sayfa</strong>` : '', readPct ? `<strong class="txt">%${nf(readPct)}</strong> Kindle` : ''].filter(Boolean).join(' · ') || '0'}</span></div>
-        <div class="bar blue read-goal ${readToday ? 'done' : ''}" role="progressbar" aria-valuenow="${readGoalPct}" aria-valuemin="0" aria-valuemax="100" aria-label="Günlük okuma görevi${readToday ? ' tamamlandı' : ''}" title="Görev: ${s.readMinPages} sayfa ya da %${s.readMinPercent}"><div style="width:${readGoalPct}%"></div></div>
+        <div class="bar blue read-goal ${readToday ? 'done' : ''}" style="--ad:${animPhase(2400)}" role="progressbar" aria-valuenow="${readGoalPct}" aria-valuemin="0" aria-valuemax="100" aria-label="Günlük okuma görevi${readToday ? ' tamamlandı' : ''}" title="Görev: ${s.readMinPages} sayfa ya da %${s.readMinPercent}"><div style="width:${readGoalPct}%"></div></div>
         ${readingBooks.map((b) => `<div class="row wrap gap12 center read-row read-neon" style="--glow:${S.coverGlow[safeUrl(b.cover)] || tintOf(b.id)}">
           <div class="book3d">${coverBox(b, 'cover xs')}</div>
           <div class="col gap6 grow min0"><span class="row gap8 center wrap"><strong class="small2">${esc(b.title)}</strong><span class="tag-inline">${fmtTag(b)}</span></span>${b.author ? `<span class="muted xs">${esc(b.author)}</span>` : ''}<span class="tag-below">${fmtTag(b)}</span>${neonLine(b)}</div>
@@ -497,7 +499,7 @@ function pageToday(st) {
         <span class="label">Seri</span>
         <div class="row between center gap12">
           <div class="row gap10 baseline"><span class="display orange">${st.streak}</span><span class="muted">gün · rekor ${st.longest}</span></div>
-          <div class="col center gap4 day-trophy ${todayComplete() ? 'done' : ''}" title="${todayComplete() ? 'Bugünün görevi tamam' : 'Bugün henüz tamamlanmadı'}">${trophySvg(48, !todayComplete())}<span class="pix xs2">${todayComplete() ? 'TAMAM' : `${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay}`}</span></div>
+          <div class="col center gap4 day-trophy ${todayComplete() ? 'done' : ''}" style="--ad:${animPhase(1600)}" title="${todayComplete() ? 'Bugünün görevi tamam' : 'Bugün henüz tamamlanmadı'}">${trophySvg(48, !todayComplete())}${todayComplete() ? '' : `<span class="pix xs2">${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay}</span>`}</div>
         </div>
         <div class="row gap8 center blue small">${Array.from({ length: s.freezeMax }, (_, i) => `<svg width="22" height="22" viewBox="0 0 24 24" style="fill:${i < st.freezes ? 'color-mix(in srgb, var(--blue) 22%, transparent)' : 'none'};stroke:${i < st.freezes ? 'var(--blue)' : 'var(--dim)'}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS.shield}"></path></svg>`).join('')}<span>${st.freezes} freeze hakkı</span></div>
       </div>`,

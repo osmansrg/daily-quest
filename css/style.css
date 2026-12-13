@@ -263,7 +263,7 @@ html { transition: background .2s; }
 
 .sport-tile.add { border-style: dashed; color: var(--muted); background: transparent; }
 .tile-badge { position: absolute; top: 7px; right: 7px; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); color: var(--card);
-  display: flex; align-items: center; justify-content: center; animation: badge-pop .3s steps(3); }
+  display: flex; align-items: center; justify-content: center; }
 @keyframes badge-pop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .tile-badge { animation: none; } }
 
@@ -307,7 +307,7 @@ html { transition: background .2s; }
 .trophy { display: block; image-rendering: pixelated; }
 .day-trophy { flex: none; color: var(--muted); }
 .day-trophy.done { color: var(--gold); }
-.day-trophy.done .trophy { animation: trophy-bob 1.6s steps(2) infinite; }
+.day-trophy.done .trophy { animation: trophy-bob 1.6s steps(2) infinite; animation-delay: var(--ad, 0ms); }
 .xs2 { font-size: 8px; }
 .win-toast { position: fixed; top: 20px; right: 20px; z-index: 50; display: flex; align-items: center; gap: 16px; padding: 16px 22px 16px 16px; max-width: calc(100vw - 40px);
   background: var(--card); border: 3px solid var(--gold); border-radius: 4px; box-shadow: 6px 6px 0 #2B1E06, 0 0 0 1px #000;
@@ -577,7 +577,7 @@ html { transition: background .2s; }
 .timer-btn { display: inline-flex; align-items: center; justify-content: center; height: 48px; }
 .sport-dock.running .timer-btn { justify-content: space-between; }
 .timer-left { font: 700 18px 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
-.pr-mini { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(11, 12, 22, .18); font-size: 12px; animation: badge-pop .3s steps(3); }
+.pr-mini { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(11, 12, 22, .18); font-size: 12px; }
 @media (max-width: 760px) {
   .sport-dock { padding: 12px; }
   .sport-dock .stepper { flex: 1 1 100%; }
@@ -592,10 +592,10 @@ html { transition: background .2s; }
 
 /* Bugün · Okuma: görev tamamlanınca neon yeşil çubuk */
 .read-goal > div { transition: width .5s, background .3s, box-shadow .3s; }
-.read-goal.done > div { border-radius: 6px; background: var(--accent); box-shadow: 0 0 6px var(--accent), 0 0 16px color-mix(in srgb, var(--accent) 60%, transparent); animation: goal-glow 2.4s ease-in-out infinite; }
+.read-goal.done > div { border-radius: 6px; background: var(--accent); box-shadow: 0 0 6px var(--accent), 0 0 16px color-mix(in srgb, var(--accent) 60%, transparent); animation: goal-glow 2.4s ease-in-out infinite; animation-delay: var(--ad, 0ms); }
 .read-goal.done { overflow: visible; }
 @keyframes goal-glow { 0%, 100% { box-shadow: 0 0 5px var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 45%, transparent); } 50% { box-shadow: 0 0 8px var(--accent), 0 0 22px color-mix(in srgb, var(--accent) 75%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .read-goal.done > div { animation: none; } }
 
 /* Meydan okuma: sağ sütunda seri kartının altında; tamamlanınca check */
-.ch-check { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--blue); color: var(--card); box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 55%, transparent); animation: badge-pop .3s steps(3); }
+.ch-check { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--blue); color: var(--card); box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 55%, transparent); }

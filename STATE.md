@@ -52,7 +52,7 @@
 - `sn` birimli kategoride (Plank) bugün için kronometre: "▶ 60 sn Başlat"; bitince otomatik kayıt; "Bitir ve kaydet" geçen süreyi yazar (5 sn altı kaydetmez), × iptal. Durum `S.timer` (sayfa yenilenince sıfırlanır).
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121331).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121332).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
