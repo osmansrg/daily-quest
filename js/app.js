@@ -2,8 +2,8 @@ import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions
-} from './logic.js?v=2026121303';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121303';
+} from './logic.js?v=2026121304';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121304';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -171,6 +171,10 @@ function pageToday(st) {
   if (S.quickAmt == null) S.quickAmt = qc.step * (qc.unit === 'km' ? 6 : qc.unit === 'set' ? 3 : 4);
   const book = S.data.books.find((b) => b.status === 'reading');
   const pages = day.pages || 0;
+  const sportDone = {};
+  for (const e of day.sport || []) sportDone[e.cat] = (sportDone[e.cat] || 0) + (Number(e.amount) || 0);
+  const doneCats = new Set(Object.keys(sportDone));
+  const lastIdx = (day.sport || []).map((e) => e.cat).lastIndexOf(S.quickCat);
   const quests = S.data.quests.filter((q) => q.active !== false);
   const ms = monthStats(S.data, monthKey(today()), today());
   const next = S.data.rewards.filter((r) => !r.claimed).map((r) => ({ r, p: rewardProgress(S.data, r, st, today()) })).sort((a, b) => b.p.pct - a.p.pct)[0];
@@ -189,9 +193,15 @@ function pageToday(st) {
       </div>
 
       <div class="box col gap14">
-        <div class="row between center"><h2 class="h3 orange">Spor kaydı</h2><a href="#/spor" class="small muted">Kategoriler ›</a></div>
-        <div class="row wrap gap8">
-          ${cats.map((c) => `<button class="chip ${c.id === S.quickCat ? 'on' : ''}" data-action="quickcat" data-id="${esc(c.id)}" aria-pressed="${c.id === S.quickCat}">${icon(c.icon, 18)}${esc(c.label)}</button>`).join('')}
+        <div class="row between center"><h2 class="h3 orange">Spor</h2><span class="muted small">${doneCats.size ? `Bugün ${doneCats.size} kategori` : 'Kategori seç, miktarı gir'}</span></div>
+        <div class="sport-grid">
+          ${cats.map((c) => { const t = sportDone[c.id]; const sel = c.id === S.quickCat; return `<button class="sport-tile ${sel ? 'sel' : ''} ${t ? 'done' : ''}" data-action="quickcat" data-id="${esc(c.id)}" aria-pressed="${sel}" aria-label="${esc(c.label)}${t ? `, bugün ${nf(t)} ${esc(c.unit)} yapıldı` : ''}">
+            ${t ? `<span class="tile-badge" aria-hidden="true">${icon('check', 15, 'stroke-width="3.5"')}</span>` : ''}
+            <span class="st-ic">${icon(c.icon, 22)}</span>
+            <span class="st-label">${esc(c.label)}</span>
+            <span class="st-sub">${t ? `${nf(t)} ${esc(c.unit)}` : '&nbsp;'}</span>
+          </button>`; }).join('')}
+          <a class="sport-tile add" href="#/spor" aria-label="Kategori ekle">${icon('plus', 22)}<span class="st-label">Kategori</span><span class="st-sub">&nbsp;</span></a>
         </div>
         <div class="row wrap gap12 center">
           <div class="stepper">
@@ -199,9 +209,9 @@ function pageToday(st) {
             <span>${nf(S.quickAmt)} ${esc(qc.unit)}</span>
             <button data-action="quickamt" data-delta="1" aria-label="Artır">+</button>
           </div>
-          <button class="btn orange-bg" data-action="addsport">Kaydet · +${s.sportXp} XP</button>
+          <button class="btn orange-bg" data-action="addsport">${esc(qc.label)} kaydet · +${s.sportXp} XP</button>
+          ${lastIdx >= 0 ? `<button class="btn link" data-action="delsport" data-day="${key}" data-i="${lastIdx}">Son ${esc(qc.label.toLowerCase())} kaydını geri al</button>` : ''}
         </div>
-        ${(day.sport || []).length ? `<div class="row wrap gap8">${day.sport.map((e, i) => `<span class="pill">${icon('check', 14)}${esc(cat(e.cat).label)} · ${nf(e.amount)} ${esc(cat(e.cat).unit)}<button class="x" data-action="delsport" data-day="${key}" data-i="${i}" aria-label="Kaydı sil">×</button></span>`).join('')}</div>` : ''}
       </div>
 
       <div class="box row wrap gap16 center">
