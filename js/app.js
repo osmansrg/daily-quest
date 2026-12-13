@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121346';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121346';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121346';
+} from './logic.js?v=2026121347';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121347';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121347';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -484,15 +484,26 @@ function pageToday(st) {
             <span class="h-ic">${icon(q.icon, 16)}</span><span class="h-t">${esc(q.title)}</span>${on ? chk : `<span class="h-xp">+${Number(q.xp) || 0}</span>`}</button>`;
         }).join('')}
       </div>` : '',
-    seri: `
-      <div class="card col gap10">
-        <span class="label">Seri</span>
+    seri: (() => {
+      const done = todayComplete();
+      const fzMax = st.freezes >= s.freezeMax;
+      const into = st.streak % s.freezeEvery;
+      const left = s.freezeEvery - into;
+      const isRec = st.streak > 0 && st.streak >= st.longest;
+      const shield = (i) => {
+        const has = i < st.freezes, next = !fzMax && i === st.freezes, f = next ? into / s.freezeEvery : 0;
+        return `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" class="fz ${has ? 'on' : next ? 'next' : ''}">${next ? `<defs><linearGradient id="fzg" x1="0" y1="1" x2="0" y2="0"><stop offset="${f}" stop-color="var(--blue)" stop-opacity=".45"/><stop offset="${f}" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs>` : ''}<path d="${ICONS.shield}" stroke-width="2" stroke-linejoin="round" style="${next ? 'fill:url(#fzg)' : ''}"></path></svg>`;
+      };
+      return `
+      <div class="card col gap10 seri-card">
+        <div class="row between center"><span class="label">Seri</span><span class="xs muted">Min. ${s.minActionsForDay} işlem/gün</span></div>
         <div class="row between center gap12">
-          <div class="row gap10 baseline"><span class="display orange">${st.streak}</span><span class="muted">gün · rekor ${st.longest}</span></div>
-          <div class="col center gap4 day-trophy ${todayComplete() ? 'done' : ''}" style="--ad:${animPhase(1600)}" title="${todayComplete() ? 'Bugünün görevi tamam' : 'Bugün henüz tamamlanmadı'}">${trophySvg(48, !todayComplete())}${todayComplete() ? '' : `<span class="pix xs2">${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay}</span>`}</div>
+          <div class="row gap10 baseline"><span class="display orange">${st.streak}</span><span class="muted">gün · ${isRec ? `<span class="rec-tag">${icon('cup', 14)}Rekor</span>` : `rekor ${st.longest}`}</span></div>
+          <div class="col center gap6 day-trophy ${done ? 'done' : ''}" style="--ad:${animPhase(1600)}" title="${done ? 'Bugünün görevi tamam' : `Bugün ${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay} işlem`}">${trophySvg(48, !done)}${done ? `<span class="day-ok">${icon('check', 10, 'stroke-width="4"')}Bugün tamam</span>` : `<span class="pix xs2">${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay}</span>`}</div>
         </div>
-        <div class="row gap8 center blue small">${Array.from({ length: s.freezeMax }, (_, i) => `<svg width="22" height="22" viewBox="0 0 24 24" style="fill:${i < st.freezes ? 'color-mix(in srgb, var(--blue) 22%, transparent)' : 'none'};stroke:${i < st.freezes ? 'var(--blue)' : 'var(--dim)'}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS.shield}"></path></svg>`).join('')}<span>${st.freezes} freeze hakkı</span></div>
-      </div>`,
+        <div class="row gap8 center small fz-row" title="Her ${s.freezeEvery} günlük seride 1 freeze; en fazla ${s.freezeMax}">${Array.from({ length: s.freezeMax }, (_, i) => shield(i)).join('')}<span class="muted">${st.freezes} / ${s.freezeMax} freeze · ${fzMax ? 'dolu' : `${left} gün sonra +1`}</span></div>
+      </div>`;
+    })(),
     reward: `${next ? `<a class="card col gap12 link-card" href="#/oduller">
         <span class="label">Sıradaki ödül</span>
         <div class="row gap12 center"><span class="reward-ic ${next.p.reached ? 'ready' : ''}">${icon(next.r.icon || 'gift', 22)}</span><div class="col gap2"><strong>${esc(next.r.title)}</strong><span class="muted small">${esc(condText(next.r))}</span></div></div>

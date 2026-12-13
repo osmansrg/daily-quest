@@ -68,8 +68,10 @@
 
 - Bugün > Yatırım hedefleri kartı: her hedefin altında `monthHint` ("Aralık planına ₺X kaldı · cur / plan" ya da yeşil check "planı tamam").
 
+- Seri kartı (`.seri-card`): sağ üst "Min. N işlem/gün"; rekora eşitse altın "Rekor"; kupa arkasında altın radyal ışıltı; tamamsa yeşil "✓ Bugün tamam" rozeti; sıradaki freeze kalkanı seri % freezeEvery oranında buz mavisi dolu; metin "x / max freeze · N gün sonra +1" (muted).
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121346).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121347).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

@@ -742,3 +742,14 @@ button.habit.habit-main { border: 1px solid transparent; }
 .challenge.done .ch-check { background: var(--accent); box-shadow: none; }
 .month-ok { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .month-ok svg { width: 16px; height: 16px; padding: 2px; border-radius: 50%; background: var(--accent); color: var(--card); box-sizing: border-box; }
+
+/* Seri kartı: kupa ışıltısı, bugün rozeti, freeze ilerlemesi, rekor vurgusu */
+.seri-card .day-trophy { position: relative; isolation: isolate; }
+.seri-card .day-trophy::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 24px; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: radial-gradient(circle, rgba(250, 204, 21, .15) 0%, transparent 70%); pointer-events: none; }
+.seri-card .day-trophy.done::before { background: radial-gradient(circle, rgba(250, 204, 21, .22) 0%, transparent 70%); }
+.day-ok { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px 0 4px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); white-space: nowrap; }
+.day-ok svg { width: 14px; height: 14px; padding: 2px; border-radius: 50%; background: var(--accent); color: var(--card); box-sizing: border-box; }
+.fz path { fill: none; stroke: var(--dim); }
+.fz.on path { fill: color-mix(in srgb, var(--blue) 22%, transparent); stroke: var(--blue); }
+.fz.next path { stroke: color-mix(in srgb, var(--blue) 55%, transparent); }
+.rec-tag { display: inline-flex; align-items: center; gap: 4px; color: var(--gold); font-weight: 700; }
