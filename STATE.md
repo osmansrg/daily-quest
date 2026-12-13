@@ -13,6 +13,7 @@
 - Ödüller: koşul (seri, level, kitap, aylık spor günü, yatırım %, haftalık görev) → Ödülü al.
 - Aylık özet: rapor kartı, A–D not, geçen aya göre fark.
 - QR ile telefon eşleme.
+- Günlük görev tamamlanınca: sağdan piksel kupa bildirimi + ses (assets/gorev-tamam.mp3, kullanıcının "One More Life Remaining" dosyasının 51,35–55,3 sn final kısmı). Yönetim > Kutlama: ses aç/kapat, dene.
 
 ## Kararlar
 - Android TV iptal (kod eski repoda kaldı, yeni repoya taşınmadı).

@@ -177,6 +177,28 @@ input[type="date"], input[type="month"] { color-scheme: dark; }
 .qr-box { width: 240px; height: 240px; padding: 8px; background: #fff; border-radius: 12px; flex: none; }
 .qr-box svg { width: 100%; height: 100%; display: block; }
 
+/* kupa + kutlama */
+.trophy { display: block; image-rendering: pixelated; }
+.day-trophy { flex: none; color: var(--muted); }
+.day-trophy.done { color: var(--gold); }
+.day-trophy.done .trophy { animation: trophy-bob 1.6s steps(2) infinite; }
+.xs2 { font-size: 8px; }
+.win-toast { position: fixed; top: 20px; right: 20px; z-index: 50; display: flex; align-items: center; gap: 16px; padding: 16px 22px 16px 16px; max-width: calc(100vw - 40px);
+  background: #151829; border: 3px solid var(--gold); border-radius: 4px; box-shadow: 6px 6px 0 #2B1E06, 0 0 0 1px #000;
+  transform: translateX(calc(100% + 40px)); transition: transform .45s steps(6); cursor: pointer; }
+.win-toast.show { transform: translateX(0); }
+.win-trophy { position: relative; flex: none; animation: trophy-bob .5s steps(2) 6; }
+.win-title { font-size: 12px; line-height: 1.6; color: var(--gold); }
+.win-sub { font-size: 13px; color: var(--muted); }
+.win-sub strong { color: var(--orange); }
+.spark { position: absolute; width: 6px; height: 6px; background: var(--accent); opacity: 0; animation: spark 1.2s steps(3) 3; }
+.spark.s1 { top: -4px; left: 4px; } .spark.s2 { top: 8px; right: -6px; background: var(--blue); animation-delay: .3s; } .spark.s3 { bottom: 10px; left: -8px; background: var(--gold); animation-delay: .6s; }
+@keyframes trophy-bob { 50% { transform: translateY(-4px); } }
+@keyframes spark { 0% { opacity: 0; transform: scale(.5); } 50% { opacity: 1; transform: scale(1.3); } 100% { opacity: 0; transform: scale(.5); } }
+@media (prefers-reduced-motion: reduce) {
+  .win-toast { transition: none; } .win-trophy, .day-trophy.done .trophy, .spark { animation: none; }
+}
+
 @media (max-width: 1100px) {
   .grid6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .grid5 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -200,5 +222,6 @@ input[type="date"], input[type="month"] { color-scheme: dark; }
   .stepper span { min-width: 84px; }
   .bars { gap: 6px; min-height: 190px; }
   .w120 { width: 80px; }
+  .win-toast { top: 12px; right: 12px; left: 12px; max-width: none; }
   .grade { width: 72px; height: 72px; font-size: 28px; }
 }

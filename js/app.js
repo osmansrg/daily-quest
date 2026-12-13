@@ -1,7 +1,7 @@
 import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  rewardProgress, weekStart, daysInMonth
+  rewardProgress, weekStart, daysInMonth, dayActions
 } from './logic.js';
 import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js';
 
@@ -38,6 +38,51 @@ const GOAL_COLORS = ['#B8FF3C', '#7FD7FF', '#FFD43B', '#FF9F43', '#B79CFF', '#FF
 const TINTS = ['#7FD7FF', '#B79CFF', '#FFD43B', '#FF9F43', '#8BD12E', '#FF6FB5'];
 const tintOf = (id) => TINTS[[...String(id)].reduce((a, c) => a + c.charCodeAt(0), 0) % TINTS.length];
 const cat = (id) => S.data.sportCats.find((c) => c.id === id) || { id, label: id, unit: '', step: 1, icon: 'gym' };
+
+// ---------- piksel kupa + kutlama ----------
+const TROPHY = [
+  '..KKKKKKKKKKKK..', 'KKKLLGGGGGGGDKKK', 'KGKLGGGGGGGGDKGK', 'KGKLGGGLGGGGDKGK',
+  'KGKLGGLLLGGGDKGK', '.KKLGGGLGGGGDKK.', '..KLGGGGGGGGDK..', '..KKLGGGGGGDKK..',
+  '...KKLGGGGDKK...', '....KKGGGDKK....', '......KGDK......', '......KGDK......',
+  '.....KKGDKK.....', '....KBBBBBBK....', '...KBbbbbbbBK...', '...KKKKKKKKKK...'
+];
+const TROPHY_COLORS = { K: '#2B1E06', G: '#FFD43B', L: '#FFF3A8', D: '#C98B1E', B: '#7A4A1F', b: '#A86B2C' };
+function trophySvg(size = 64, dim = false) {
+  let rects = '';
+  TROPHY.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch !== '.') rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${dim && ch !== 'K' ? '#3A4062' : TROPHY_COLORS[ch]}"/>`;
+  }));
+  return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+}
+const SOUND_KEY = 'dq2.sound';
+const soundOn = () => { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch { return true; } };
+const winSound = new Audio('assets/gorev-tamam.mp3');
+winSound.preload = 'auto';
+winSound.volume = 0.8;
+const todayComplete = () => S.data && dayActions(S.data, S.data.days[today()]) >= S.data.settings.minActionsForDay;
+let toastTimer = null;
+function celebrate() {
+  if (soundOn()) { try { winSound.currentTime = 0; winSound.play().catch(() => {}); } catch { /* ses yok */ } }
+  const st = computeStats(S.data, today());
+  let el = document.getElementById('win-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'win-toast';
+    el.className = 'win-toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
+    el.addEventListener('click', () => el.classList.remove('show'));
+  }
+  el.innerHTML = `<div class="win-trophy">${trophySvg(72)}<span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span></div>
+    <div class="col gap6"><span class="pix win-title">GÜNLÜK GÖREV<br>TAMAM!</span>
+    <span class="win-sub">Seri <strong>${st.streak} gün</strong> · bugün +${dayXp(S.data, S.data.days[today()])} XP</span></div>`;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 5500);
+}
 
 function dayObj(key) {
   const d = (S.data.days[key] ||= {});
@@ -183,7 +228,10 @@ function pageToday(st) {
     <aside class="grow1 col gap20">
       <div class="card col gap10">
         <span class="label">Seri</span>
-        <div class="row gap10 baseline"><span class="display orange">${st.streak}</span><span class="muted">gün · rekor ${st.longest}</span></div>
+        <div class="row between center gap12">
+          <div class="row gap10 baseline"><span class="display orange">${st.streak}</span><span class="muted">gün · rekor ${st.longest}</span></div>
+          <div class="col center gap4 day-trophy ${todayComplete() ? 'done' : ''}" title="${todayComplete() ? 'Bugünün görevi tamam' : 'Bugün henüz tamamlanmadı'}">${trophySvg(48, !todayComplete())}<span class="pix xs2">${todayComplete() ? 'TAMAM' : `${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay}`}</span></div>
+        </div>
         <div class="row gap8 center blue small">${Array.from({ length: s.freezeMax }, (_, i) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="${i < st.freezes ? 'rgba(127,215,255,.2)' : 'none'}" stroke="${i < st.freezes ? '#7FD7FF' : '#3A4062'}" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS.shield}"></path></svg>`).join('')}<span>${st.freezes} freeze hakkı</span></div>
       </div>
       ${next ? `<a class="card col gap12 link-card" href="#/oduller">
@@ -572,6 +620,9 @@ function pageAdmin() {
         <label class="w120">İkon<select name="icon">${['star', 'drop', 'pad', 'cup', 'book', 'yoga'].map((i) => `<option>${i}</option>`).join('')}</select></label>
         <button class="btn ghost" type="submit">+ Ekle</button>
       </form>
+      <h2 class="h3 pt12">Kutlama</h2>
+      <span class="muted small">Günün görevi tamamlanınca sağdan kupa bildirimi gelir ve kısa bir ses çalar.</span>
+      <div class="row wrap gap10 center"><button class="btn ghost" data-action="soundtoggle" aria-pressed="${soundOn()}">Ses: ${soundOn() ? 'Açık' : 'Kapalı'}</button><button class="btn ghost" data-action="celebrate">Kutlamayı dene</button></div>
       <h2 class="h3 pt12">Veri</h2>
       <span class="muted small">${Object.keys(S.data.days).length} gün kayıt · ${esc(c.repo)}</span>
       <div class="row wrap gap10"><button class="btn ghost" data-action="download">JSON indir</button><button class="btn ghost" data-action="reload">Yeniden yükle</button></div>
@@ -589,7 +640,7 @@ function render() {
 }
 
 // ---------- olaylar ----------
-const READ_ONLY_OK = new Set(['day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
+const READ_ONLY_OK = new Set(['soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide']);
 
 const actions = {
   day(el) { const n = addDays(curDay(), Number(el.dataset.delta)); S.viewDay = n >= today() ? null : n; render(); },
@@ -705,6 +756,8 @@ const actions = {
     URL.revokeObjectURL(a.href);
   },
   reload() { load(); },
+  soundtoggle() { try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch { /* yok */ } render(); },
+  celebrate() { celebrate(); },
   pair() {
     if (typeof window.qrcode !== 'function') { setStatus('QR kütüphanesi yüklenemedi', 'err'); return; }
     const qr = window.qrcode(0, 'M');
@@ -830,7 +883,9 @@ document.addEventListener('click', (e) => {
   if (!actions[name]) return;
   e.preventDefault();
   if (!editable() && !READ_ONLY_OK.has(name)) { blocked(); return; }
+  const before = todayComplete();
   actions[name](el);
+  if (name !== 'celebrate' && !before && todayComplete()) celebrate();
 });
 document.addEventListener('change', (e) => {
   const el = e.target.closest('[data-change]');
@@ -843,7 +898,9 @@ document.addEventListener('submit', (e) => {
   if (!form || !forms[form.dataset.form]) return;
   e.preventDefault();
   if (form.dataset.form !== 'config' && !editable()) { blocked(); return; }
+  const before = todayComplete();
   forms[form.dataset.form](form);
+  if (!before && todayComplete()) celebrate();
 });
 
 // #/pair/<kod>: bağlantıyı kaydet, kodu adresten ve geçmişten sil.
