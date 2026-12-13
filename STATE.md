@@ -37,7 +37,7 @@
 
 ## 13 Ara akşam: Yatırım sayfası v3
 - Başlangıç bakiyesi: `goal.initial` (birikime/grafiğe dahil; aylık çubuk ve plan XP'sine dahil değil). Ayarlar modalında "… girişini başlangıç bakiyesine taşı" (ilk ay > plan × 3 ise görünür). Taşıyınca o ayın plan XP'si düşer.
-- Katkı geçmişi: `goal.log = [{ id, date, month, amount }]`; `entries` aylık toplam olarak kalır (XP hesapları buna bakar). Log'u olmayan eski aylar "aylık toplam" satırı (`m:YYYY-MM`). Düzenle / Sil (iki aşamalı) `entries`'i de günceller.
+- Katkı geçmişi: `goal.log = [{ id, date, month, amount }]`; `entries` aylık toplam olarak kalır (XP hesapları buna bakar). Log'u olmayan eski aylar "aylık toplam" satırı (`m:YYYY-MM`). Satır: tarih rozeti (tekil "13 Ara", eski toplam "Ara 26" gri) + tutar + kalem / çöp ikon butonları; silme iki aşamalı. `entries`'i de günceller.
 - Grafik: Y ızgarası (niceStep), sağ uçta "Hedef: ₺3,6 mn" etiketi, hover ipucu (ay, birikim, plana / senaryoya fark; gelecek = TAHMİN). Legend'dan Hedef kaldırıldı.
 - Yeni hedef formu `+ Yeni hedef` kesikli kartla modal'a taşındı; hedef ayarları (ad, tutar, plan, başlangıç) "Ayarlar" modalında; silme orada, iki aşamalı onay.
 - Başlık sağı: tek özet şeridi (ay · TL · USD · plan x/y).
@@ -46,7 +46,7 @@
 - "Son girişi geri al" kaldırıldı (geçmişten düzenlenir).
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121317).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121318).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

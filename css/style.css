@@ -492,10 +492,19 @@ html { transition: background .2s; }
 .btn.link.red { color: var(--red); }
 .btn.danger { background: var(--red); color: #fff; }
 .btn.accent-line { background: transparent; border-color: var(--accent); color: var(--accent); }
-.hist-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); min-height: 44px; }
+.hist-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); min-height: 48px; font-size: 15px; }
+.hist-row .grow { min-width: 0; }
+.h-badge { flex: none; min-width: 56px; text-align: center; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--text); }
+.h-badge.month { background: var(--deep); border: 1px solid var(--line); color: var(--muted); }
+.h-count { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--deep); border: 1px solid var(--line); color: var(--muted); }
+.icon-btn { flex: none; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid var(--line); background: var(--deep); color: var(--muted); }
+.icon-btn:hover, .icon-btn:focus-visible { color: var(--text); border-color: var(--line2); }
+.icon-btn.ok { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.icon-btn.del:hover, .icon-btn.del:focus-visible { color: var(--red); border-color: var(--red); }
+.hist-row.warn .icon-btn.del { color: #fff; background: var(--red); border-color: var(--red); }
 .hist-row:last-child { border-bottom: 0; }
 .hist-row.warn { color: var(--red); }
-.hist-in { width: 110px; min-height: 36px; }
+.hist-in { width: 100%; min-height: 36px; }
 .grid-l { stroke: var(--line); stroke-dasharray: 2 4; }
 .chart-guide { stroke: var(--line2); stroke-width: 1; }
 .chart-hit { cursor: crosshair; touch-action: pan-y; }

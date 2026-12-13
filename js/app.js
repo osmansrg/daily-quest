@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121317';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121317';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121317';
+} from './logic.js?v=2026121318';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121318';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121318';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -954,17 +954,21 @@ function goalHistory(g) {
 function historyCard(g) {
   const rows = goalHistory(g);
   const shown = S.logAll ? rows : rows.slice(0, 8);
-  const label = (e) => (e.legacy ? `${monLabel(e.month, true)} · aylık toplam` : e.date.slice(0, 7) === e.month ? fmtDay(e.date, { day: 'numeric', month: 'short', year: 'numeric' }) : `${monLabel(e.month, true)} · ${fmtDay(e.date, { day: 'numeric', month: 'short' })} girildi`);
+  // Rozet: tekil giriş "13 Ara", eski aylık toplam "Ara 26".
+  const badge = (e) => e.legacy
+    ? `<span class="h-badge month" title="${esc(monLabel(e.month, true))} · aylık toplam">${monLabel(e.month)}</span>`
+    : `<span class="h-badge" title="${esc(fmtDay(e.date, { day: 'numeric', month: 'long', year: 'numeric' }))}${e.date.slice(0, 7) !== e.month ? ` → ${esc(monLabel(e.month, true))}` : ''}">${fmtDay(e.date, { day: 'numeric', month: 'short' })}</span>`;
+  const ib = (action, id, name, label, cls = '') => `<button type="button" class="icon-btn ${cls}" data-action="${action}"${id ? ` data-id="${id}"` : ''} aria-label="${label}" title="${label}">${icon(name, 16)}</button>`;
   const row = (e) => {
     const id = esc(e.id);
-    if (S.logEdit === e.id) return `<div class="hist-row edit"><span class="small grow">${label(e)}</span><input class="hist-in" inputmode="decimal" value="${e.amount}" aria-label="Yeni tutar" data-login="${id}"><button type="button" class="btn accent-bg sm" data-action="logsave" data-id="${id}">Kaydet</button><button type="button" class="btn link" data-action="logcancel">İptal</button></div>`;
-    if (S.logDel === e.id) return `<div class="hist-row warn"><span class="small grow">${money(g.currency, e.amount)} silinsin mi?</span><button type="button" class="btn danger sm" data-action="logdel" data-id="${id}">Evet, sil</button><button type="button" class="btn link" data-action="logcancel">Vazgeç</button></div>`;
-    return `<div class="hist-row"><span class="small grow">${label(e)}</span><strong class="small">+${money(g.currency, e.amount)}</strong><button type="button" class="btn link" data-action="logedit" data-id="${id}">Düzenle</button><button type="button" class="btn link" data-action="logdelask" data-id="${id}">Sil</button></div>`;
+    if (S.logEdit === e.id) return `<div class="hist-row">${badge(e)}<input class="hist-in grow" inputmode="decimal" value="${e.amount}" aria-label="Yeni tutar">${ib('logsave', id, 'check', 'Kaydet', 'ok')}${ib('logcancel', '', 'x', 'İptal')}</div>`;
+    if (S.logDel === e.id) return `<div class="hist-row warn">${badge(e)}<span class="small grow">Silinsin mi?</span>${ib('logdel', id, 'check', 'Evet, sil', 'del')}${ib('logcancel', '', 'x', 'Vazgeç')}</div>`;
+    return `<div class="hist-row">${badge(e)}<strong class="grow">+${money(g.currency, e.amount)}</strong>${ib('logedit', id, 'pencil', 'Düzenle')}${ib('logdelask', id, 'trash', 'Sil', 'del')}</div>`;
   };
   return `<section class="card col gap10">
-    <div class="row between baseline"><h2 class="h3">Katkı geçmişi</h2><span class="muted xs">${esc(g.name)}</span></div>
+    <div class="row between center"><h2 class="h3">Katkı geçmişi</h2>${rows.length ? `<span class="h-count">${rows.length}</span>` : ''}</div>
     ${rows.length ? `<div class="col">${shown.map(row).join('')}</div>` : '<span class="muted small">Henüz katkı yok.</span>'}
-    ${rows.length > 8 ? `<button type="button" class="btn link" data-action="logall">${S.logAll ? 'Daha az göster' : `Tümünü göster (${rows.length})`}</button>` : ''}
+    ${rows.length > 8 ? `<button type="button" class="btn link" data-action="logall">${S.logAll ? 'Daha az' : 'Tümü'}</button>` : ''}
   </section>`;
 }
 // Başlangıç bakiyesine taşınabilecek ilk ay: plan × 3'ten büyük, tek seferlik giriş.
