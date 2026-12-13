@@ -720,10 +720,10 @@ button.habit.habit-main { border: 1px solid transparent; }
   .read-line .book3d { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
   .read-line .rl-title { grid-column: 2; grid-row: 1; align-self: end; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 15px; line-height: 1.3; }
   .read-line .rl-meta { grid-column: 2; grid-row: 2; align-self: start; }
-  .read-line .rl-prog { grid-column: 1 / -1; grid-row: 3; gap: 12px; }
-  .read-line .rd-bar.thin { height: 10px; }
-  .read-line .rd-bar.thin .rd-fill::after { width: 16px; height: 16px; margin-top: -8px; right: -6px; }
-  .read-line .rd-bar.thin .rd-ms { top: -3px; height: 16px; width: 3px; }
+  .read-line .rl-prog { grid-column: 1 / -1; grid-row: 3; }
   .read-line .rl-edit input:not([type="range"]) { width: 56px; height: 36px; font-size: 14px; }
   .read-line .rl-edit { font-size: 14px; }
 }
+
+.read-line .rd-prog { width: 100%; }
+.read-line .rl-edit { margin: 0; }

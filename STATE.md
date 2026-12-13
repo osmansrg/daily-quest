@@ -56,14 +56,14 @@
 ## 13 Ara gece: Bugün v4 (kompakt)
 - Sıra: başlık > Hızlı alışkanlıklar şeridi (`.habits`; sayaçlı görevde gövde +1, sağda −) > Okuma > Spor. Masaüstünde bölümler iç kutu yerine `.t-sec` (1px `--sep` ayırıcı); mobilde ayrı kartlar.
 - Tek "tamam" rengi: `--accent` check rozeti (görev, okuma rozeti, spor kartı). Seçim/odak: nötr açık halka `--focus`. Yüzey tonu `--raise`.
-- Okuma: tam genişlik hedef çubuğu kaldırıldı; sağ üstte "Bugün 50 sayfa · %9 Kindle" rozeti (tamamsa yeşil check). Kitap tek satır: 96×144 kapak (`cover md`, mobilde 72×108; mobilde ilerleme alt satırda tam genişlik, kalın çubuk), başlık, yazar · format, ince neon çubuk + %, +%1/+%5.
+- Okuma: tam genişlik hedef çubuğu kaldırıldı; sağ üstte "Bugün 50 sayfa · %9 Kindle" rozeti (tamamsa yeşil check). Kitap tek satır: 96×144 kapak (`cover md`, mobilde 72×108; mobilde ilerleme alt satırda tam genişlik). İlerleme bloğu Okuma kartıyla aynı: büyük %42 + "~N günde biter" + elle % kutusu, tam boy `rd-bar`), başlık, yazar · format, ince neon çubuk + %, +%1/+%5.
 - Spor: yatay kompakt kategori kartları; çekmece çerçevesiz tek satır (preset | stepper | Kaydet · +XP | ↺), kategori başlığı kaldırıldı. Mobilde: stepper + ↺ / preset / Kaydet.
 
 - Bugün okuma satırında +%1/+%5 yok; yalnızca elle yüzde/sayfa kutusu.
 - Okuma sayfası "Okunuyor": eski `readingCard` tasarımı korunur (grid2); kart çerçevesi yok; kontrol = elle %/sayfa kutusu + Bitirdim (`.rd-ctrl`), ±% butonları kaldırıldı. Kapak `img` padding 0, köşe 10px (Bugün küçük kapak 6px). `bookRow` yalnız Bugün sayfasında.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121340).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121341).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

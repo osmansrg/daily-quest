@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121340';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121340';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121340';
+} from './logic.js?v=2026121341';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121341';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121341';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -750,7 +750,7 @@ function bookRow(b, full = false) {
   const mxp = milestoneXp(s);
   const left = kindle ? 100 - p : b.total - (b.page || 0);
   const rate = kindle ? Math.max(1, s.readMinPercent) : 26;
-  const meta = [b.author ? esc(b.author) : '', kindle ? 'Kindle' : `${b.page || 0}/${b.total} s.`, full ? (left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!') : ''].filter(Boolean).join(' · ');
+  const meta = [b.author ? esc(b.author) : '', kindle ? 'Kindle' : `${b.page || 0}/${b.total} s.`].filter(Boolean).join(' · ');
   // Yüzde/sayfa her iki yerde de elle girilir.
   const pct = true
     ? `<label class="rl-pct rl-edit" title="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}">${kindle ? '%' : ''}<input type="number" min="0" max="${kindle ? 100 : b.total}" value="${kindle ? p : b.page || 0}" data-change="setprogress" data-id="${esc(b.id)}" aria-label="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}">${kindle ? '' : '<span>sf</span>'}</label>`
@@ -760,7 +760,10 @@ function bookRow(b, full = false) {
     <div class="col gap4 grow min0 rl-body">
       <strong class="rl-title" title="${esc(b.title)}">${esc(b.title)}</strong>
       <span class="muted xs rl-meta">${meta}</span>
-      <div class="row gap8 center rl-prog"><div class="rd-bar thin grow" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme"><div class="rd-fill" style="width:${p}%"></div>${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''} ${pop === m ? 'pop' : ''}" style="left:${m}%" title="%${m} · +${mxp} XP${b.ms?.[m] ? ' alındı' : ''}"></span>`).join('')}</div>${pct}</div>
+      <div class="col gap6 rd-prog rl-prog">
+        <div class="row between center gap8"><span class="rd-pct">%${p}${!kindle ? `<span class="muted small"> · sayfa ${b.page || 0}</span>` : ''}</span><span class="row gap10 center"><span class="muted xs">${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!'}</span>${pct}</span></div>
+        <div class="rd-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme"><div class="rd-fill" style="width:${p}%"></div>${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''} ${pop === m ? 'pop' : ''}" style="left:${m}%" title="%${m} · +${mxp} XP${b.ms?.[m] ? ' alındı' : ''}"></span>`).join('')}</div>
+      </div>
     </div>
     ${full ? `<div class="row gap6 rl-btns">${readButtons(b)}` : ''}${full ? `<button type="button" class="icon-btn rl-finish ${ready ? 'ready' : ''}" data-action="finishbook" data-id="${esc(b.id)}" aria-label="Bitirdim · +${s.bookXp} XP" title="Bitirdim · +${s.bookXp} XP">${icon('check', 16, 'stroke-width="3"')}</button><button type="button" class="icon-btn del" data-action="delbook" data-id="${esc(b.id)}" aria-label="${esc(b.title)} kitabını sil" title="Sil">${icon('trash', 16)}</button></div>` : ''}
   </div>`;
