@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121348';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121348';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121348';
+} from './logic.js?v=2026121349';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121349';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121349';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -602,7 +602,7 @@ function weekRow() {
       <strong class="tile-v ${c}">${v}</strong><span class="muted xs">${sub}</span></div>`).join('')}</div>
   </section>`;
 }
-const tile = (label, value, color, sub = '') => `<div class="tile"><span class="muted xs">${label}</span><strong class="tile-v ${color}">${value}</strong>${sub}</div>`;
+const tile = (label, value, color, sub = '') => `<div class="tile ${sub ? '' : 'nosub'}"><span class="muted xs">${label}</span><strong class="tile-v ${color}">${value}</strong>${sub}</div>`;
 function bookPct(b) {
   if (b.format !== 'kindle' && b.total) return Math.min(100, Math.round(((b.page || 0) / b.total) * 100));
   return Math.round(b.progress || 0);
@@ -1218,7 +1218,7 @@ function pageRewards(st) {
 // ---------- Aylık özet ----------
 // Üç eksenli radar: STR / INT / WIS. Dolu alan bu ay, kesikli çizgi geçen ay.
 const STATS = [['STR', 'Güç', 'Spor', 'var(--orange)'], ['INT', 'Zeka', 'Okuma', 'var(--blue)'], ['WIS', 'Bilgelik', 'Yatırım', 'var(--gold)']];
-function radarSvg(cur, prev) {
+function radarSvg(cur, prev, all = null, step = 100) {
   const max = Math.max(1, ...STATS.map(([k]) => Math.max(cur[k], prev?.[k] || 0)));
   const cx = 160, cy = 150, R = 104;
   const pt = (i, v) => { const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3; return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v]; };
@@ -1231,13 +1231,29 @@ function radarSvg(cur, prev) {
     return `<text x="${x.toFixed(1)}" y="${(y + (i ? 10 : -2)).toFixed(1)}" text-anchor="middle" class="pix" font-size="10" style="fill:${STATS[i][3]}">${k}</text>
       <text x="${x.toFixed(1)}" y="${(y + (i ? 26 : 14)).toFixed(1)}" text-anchor="middle" font-size="11" style="fill:var(--muted)">${name} · ${nf(cur[k], 0)}</text>`;
   }).join('');
-  const dots = norm(cur).map((v, i) => { const [x, y] = pt(i, v); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" style="fill:${STATS[i][3]}"/>`; }).join('');
+  const dots = norm(cur).map((v, i) => {
+    const [x, y] = pt(i, v);
+    const [k, name] = STATS[i];
+    const lv = all ? levelFromXp(all[k], step) : null;
+    const tip = lv ? `${name} (${k}) · bu ay +${nf(cur[k], 0)}|Toplam ${nf(all[k], 0)} XP · Lv ${lv.level}|Lv ${lv.level + 1} için ${nf(lv.need - lv.into, 0)} XP` : '';
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" style="fill:${STATS[i][3]}"/>${tip ? `<circle class="radar-hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16" fill="transparent" tabindex="0" role="img" aria-label="${esc(tip.replaceAll('|', ', '))}" data-rtip="${esc(tip)}"/>` : ''}`;
+  }).join('');
   return `<svg viewBox="0 0 320 300" class="radar" role="img" aria-label="Stat dağılımı: ${STATS.map(([k]) => `${k} ${cur[k]}`).join(', ')}">
     ${rings}${axes}
     ${prev ? `<polygon points="${poly(norm(prev))}" fill="none" style="stroke:var(--muted)" stroke-width="1.5" stroke-dasharray="4 4"/>` : ''}
     <polygon class="radar-area" points="${poly(norm(cur))}" style="fill:color-mix(in srgb, var(--accent) 22%, transparent);stroke:var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
     ${dots}${labels}
   </svg>`;
+}
+// Baskın stata göre RPG sınıfı (bu ay).
+function charClass(m) {
+  const tot = m.STR + m.INT + m.WIS;
+  if (!tot) return { name: 'Çırak', icon: 'star', c: 'var(--muted)', why: 'Bu ay henüz stat puanı yok' };
+  const sorted = STATS.map(([k]) => [k, m[k] / tot]).sort((a, b) => b[1] - a[1]);
+  if (sorted[0][1] < 0.45 && sorted[2][1] >= 0.2) return { name: 'All-Rounder / Paladin', icon: 'shield', c: 'var(--accent)', why: 'Üç stat dengeli' };
+  const [k, share] = sorted[0];
+  const why = `${k} payı %${Math.round(share * 100)}`;
+  return { STR: { name: 'Vanguard / Atlet', icon: 'gym', c: 'var(--orange)', why }, INT: { name: 'Scholar / Bilgin', icon: 'book', c: 'var(--blue)', why }, WIS: { name: 'Sage / Stratejist', icon: 'trend', c: 'var(--gold)', why } }[k];
 }
 function statSection(mk) {
   const cur = monthKey(today());
@@ -1248,10 +1264,15 @@ function statSection(mk) {
   const all = statXp(S.data, '0000-00-00', today());
   const step = Math.round(S.data.settings.levelStep / 2);
   const hasPrev = p.STR + p.INT + p.WIS > 0;
+  // Geçen ay yoksa: tüm zamanların aylık ortalaması (birden fazla ay varsa).
+  const months = new Set(Object.keys(S.data.days).map((k) => k.slice(0, 7))).size;
+  const avg = !hasPrev && months > 1 ? Object.fromEntries(STATS.map(([k]) => [k, all[k] / months])) : null;
+  const cmp = hasPrev ? p : avg;
+  const cls = charClass(m);
   return `<section class="card col gap16">
-    <div class="row between baseline wrap gap8"><h2 class="h2">Karakter statları</h2><span class="row gap14 xs muted center"><span class="row gap6 center"><span class="lg-line" style="background:var(--accent)"></span>${monLabel(mk, true)}</span>${hasPrev ? '<span class="row gap6 center"><span class="lg-dash"></span>Geçen ay</span>' : ''}</span></div>
+    <div class="row between baseline wrap gap8"><h2 class="h2">Karakter statları</h2><span class="row gap14 xs muted center"><span class="row gap6 center"><span class="lg-line" style="background:var(--accent)"></span>${monLabel(mk, true)}</span>${cmp ? `<span class="row gap6 center"><span class="lg-dash"></span>${hasPrev ? 'Geçen ay' : 'Aylık ortalama'}</span>` : ''}</span></div>
     <div class="row wrap gap20 center">
-      <div class="radar-wrap">${radarSvg(m, hasPrev ? p : null)}</div>
+      <div class="col center gap8 radar-wrap">${radarSvg(m, cmp, all, step)}<span class="class-badge" style="--c:${cls.c}" title="${esc(cls.why)}">${icon(cls.icon, 14)}Sınıf: <strong>${cls.name}</strong></span></div>
       <div class="grow1 col gap12 stat-list">
         ${STATS.map(([k, name, src, c]) => {
           const lv = levelFromXp(all[k], step);
@@ -1282,18 +1303,29 @@ function pageSummary() {
   const ratio = Math.round((m.active / Math.max(1, m.days)) * 100);
   const grade = ratio >= 90 ? 'A' : ratio >= 75 ? 'B' : ratio >= 60 ? 'C' : 'D';
   const gc = { A: 'accent', B: 'blue', C: 'orange', D: 'red' }[grade];
+  // Bir üst nota kaç ardışık aktif gün gerekir: (active + x) / (days + x) >= eşik.
+  let gradeHint = '';
+  if (mk === cur && grade !== 'A') {
+    const nextG = { B: ['A', 0.9], C: ['B', 0.75], D: ['C', 0.6] }[grade];
+    const x = Math.max(1, Math.ceil((nextG[1] * m.days - m.active) / (1 - nextG[1])));
+    const remain = daysInMonth(mk) - m.days;
+    gradeHint = x <= remain ? `${nextG[0]} notu için +${x} aktif gün` : `Ay sonuna ${remain} gün kaldı`;
+  }
   const delta = (a, b, unit = '') => {
-    if (!hasPrev) return '<span class="muted xs">—</span>';
+    if (!hasPrev) return '';
     const x = a - b;
     return `<span class="xs ${x >= 0 ? 'accent' : 'red'}">${x >= 0 ? '▲' : '▼'} ${nf(Math.abs(x))}${unit} geçen aya göre</span>`;
   };
-  const sportRows = S.data.sportCats.filter((c) => m.sport[c.id]).map((c) => ({ c, v: m.sport[c.id] }));
-  const smax = Math.max(1, ...sportRows.map((x) => x.v));
-  const top = sportRows.slice().sort((a, b) => b.v / smax - a.v / smax)[0];
+  // Spor dağılımı: farklı birimler (km/set/tekrar) kıyaslanmaz; çubuk = seans sayısı (her seans aynı XP).
+  const sess = {};
+  for (const [k, d] of Object.entries(S.data.days)) if (k.startsWith(mk)) for (const e of d.sport || []) sess[e.cat] = (sess[e.cat] || 0) + 1;
+  const sportRows = S.data.sportCats.filter((c) => m.sport[c.id]).map((c) => ({ c, v: m.sport[c.id], n: sess[c.id] || 0 })).sort((a, b) => b.n - a.n);
+  const smax = Math.max(1, ...sportRows.map((x) => x.n));
+  const top = sportRows[0];
   const hl = [];
   if (m.best) hl.push(`Ayın en uzun serisi: ${m.best} gün`);
   if (m.books) hl.push(`${m.books} kitap bitti`);
-  if (top) hl.push(`En çok: ${top.c.label} · ${nf(top.v)} ${top.c.unit}`);
+  if (top) hl.push(`En çok: ${top.c.label} · ${top.n} seans`);
   if (m.goals) hl.push(`Yatırım planı ${m.planHit} / ${m.goals} hedefte tuttu`);
   if (m.challenges) hl.push(`${m.challenges} meydan okuma tamamlandı (2× XP)`);
   if (m.rewards) hl.push(`${m.rewards} ödül alındı`);
@@ -1311,7 +1343,7 @@ function pageSummary() {
   <section class="card report col gap24">
     <div class="row between wrap gap20 start">
       <div class="col gap8"><span class="pix muted xs">RAPOR KARTI</span><h2 class="display">${monLabel(mk, true)}</h2><span class="muted">${mk === cur ? `Ay devam ediyor · ${m.days} gün` : 'Ay tamamlandı'}</span></div>
-      <div class="row gap16 center"><div class="col end gap4"><span class="muted small">Ay notu</span><span class="muted small">Aktif gün oranı %${ratio}</span></div><span class="grade ${gc}">${grade}</span></div>
+      <div class="row gap16 center"><div class="col end gap4"><span class="muted small">Ay notu</span><span class="muted small">Aktif gün oranı %${ratio}</span>${gradeHint ? `<span class="grade-hint xs">${gradeHint}</span>` : ''}</div><span class="grade ${gc}">${grade}</span></div>
     </div>
     <div class="grid4">
       ${tile('Aktif gün', `${m.active} / ${m.days}`, '', delta(m.active, p.active))}
@@ -1325,8 +1357,8 @@ function pageSummary() {
     </div>
     <div class="row wrap gap20">
       <div class="grow2 col gap10">
-        <h3 class="h4">Spor dağılımı</h3>
-        ${sportRows.map(({ c, v }) => `<div class="row gap12 center small"><span class="w90 muted">${esc(c.label)}</span><div class="bar grow"><div style="width:${Math.round((v / smax) * 100)}%;background:#FF9F43"></div></div><span class="w90 right">${nf(v)} ${esc(c.unit)}</span></div>`).join('') || '<span class="muted small">Bu ay spor kaydı yok.</span>'}
+        <div class="row between baseline"><h3 class="h4">Spor dağılımı</h3><span class="muted xs">seans sayısına göre</span></div>
+        ${sportRows.map(({ c, v, n }) => `<div class="row gap12 center small"><span class="w90 muted">${esc(c.label)}</span><div class="bar grow" title="${n} seans · +${n * S.data.settings.sportXp} XP"><div style="width:${Math.round((n / smax) * 100)}%;background:#FF9F43"></div></div><span class="sp-val right"><strong>${n} seans</strong> <span class="muted">· ${nf(v)} ${esc(c.unit)}</span></span></div>`).join('') || '<span class="muted small">Bu ay spor kaydı yok.</span>'}
       </div>
       <div class="grow1 col gap10">
         <h3 class="h4">Öne çıkanlar</h3>
@@ -1868,9 +1900,23 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('pointermove', (e) => {
   const hit = e.target.closest?.('.chart-hit');
-  if (hit) showChartTip(hit, e.clientX, e.clientY); else if (chartTipEl && !chartTipEl.hidden) hideChartTip();
+  if (hit) showChartTip(hit, e.clientX, e.clientY); else if (chartTipEl && !chartTipEl.hidden && !e.target.closest?.('.radar-hit')) hideChartTip();
 });
 document.addEventListener('pointerleave', hideChartTip);
+// Radar köşe ipucu (hover / odak / dokunma)
+function showRadarTip(el) {
+  if (!chartTipEl) { chartTipEl = document.createElement('div'); chartTipEl.className = 'heat-tip'; chartTipEl.setAttribute('role', 'tooltip'); document.body.appendChild(chartTipEl); }
+  const [h, ...rest] = el.dataset.rtip.split('|');
+  chartTipEl.innerHTML = `<strong>${esc(h)}</strong><div class="col gap4">${rest.map((l) => `<span class="small">${esc(l)}</span>`).join('')}</div>`;
+  chartTipEl.hidden = false;
+  const r = el.getBoundingClientRect(), w = chartTipEl.offsetWidth, hh = chartTipEl.offsetHeight;
+  chartTipEl.style.left = `${Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2))}px`;
+  chartTipEl.style.top = `${r.top - hh - 8 < 8 ? r.bottom + 8 : r.top - hh - 8}px`;
+}
+document.addEventListener('pointerover', (e) => { const el = e.target.closest?.('.radar-hit'); if (el) showRadarTip(el); });
+document.addEventListener('pointerout', (e) => { if (e.target.closest?.('.radar-hit')) hideChartTip(); });
+document.addEventListener('focusin', (e) => { const el = e.target.closest?.('.radar-hit'); if (el) showRadarTip(el); });
+document.addEventListener('focusout', (e) => { if (e.target.closest?.('.radar-hit')) hideChartTip(); });
 addEventListener('scroll', hideChartTip, { passive: true });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && S.modal) actions.modalclose();

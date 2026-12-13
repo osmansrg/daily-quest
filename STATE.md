@@ -72,8 +72,15 @@
 
 - Üst bar: Yönetim sekmesi navdan çıktı, sağda dişli ikonu (aktifken yeşil). Logo = Bugün kısayolu, hover neon parlama. XP "into / need · %N" + title "Sonraki seviyeye X XP"; %85+ nabız. Seri rozeti `streakPill`: gün bitimine kalan süre (tamamsa gizli), son 3 saatte yanıp söner; 30 sn tick. Masaüstünde sticky + blur cam (mobilde değil: alt nav header içinde fixed).
 
+## 13 Ara gece: Özet v2
+- Spor dağılımı: çubuk = seans sayısı (birimler kıyaslanmaz), etiket "N seans · toplam birim"; "En çok" öne çıkanı da seansa göre.
+- Ay notu ipucu (yalnız içinde bulunulan ay): bir üst nota ardışık kaç aktif gün gerektiği ((a+x)/(d+x) ≥ eşik); sığmazsa "Ay sonuna N gün kaldı".
+- KPI kutuları: geçen ay verisi yoksa tire yok, kutu dikeyde ortalı (`.tile.nosub`).
+- Karakter statları: radar altında sınıf rozeti (`charClass`: STR Vanguard/Atlet, INT Scholar/Bilgin, WIS Sage/Stratejist, dengeli All-Rounder/Paladin, boş Çırak). Köşelerde hover/odak ipucu (bu ay, toplam XP, Lv, sonraki levele kalan). Kesikli karşılaştırma: geçen ay, yoksa tüm zamanların aylık ortalaması.
+- Not: `node --check` ES modülünü yakalamıyor; `node --experimental-default-type=module --check js/app.js` kullan.
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121348).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121349).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
