@@ -2,9 +2,9 @@ import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare
-} from './logic.js?v=2026121310';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121310';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121310';
+} from './logic.js?v=2026121311';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121311';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121311';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -227,20 +227,22 @@ function header(st, cur) {
   const pct = Math.min(100, Math.round((st.into / st.need) * 100));
   return `
   <header class="topbar card">
-    <div class="row gap24 wrap center">
+    <div class="tb-left row gap24 wrap center">
       <a class="logo" href="#/bugun">DAILY QUEST</a>
       <nav class="nav" aria-label="Sayfalar">
         ${ROUTES.map(([id, label, ic, mob]) => `<a href="#/${id}" class="${id === cur ? 'on' : ''}" data-m="${mob}" ${id === cur ? 'aria-current="page"' : ''}>${icon(ic, 20, 'class="nav-ic"')}<span>${label}</span></a>`).join('')}
       </nav>
     </div>
-    <div class="row gap12 wrap center">
+    <div class="tb-right row gap12 wrap center">
       <span id="status" class="status" data-kind="${S.statusKind}" role="status">${esc(S.status)}</span>
       <span class="lv pix">LV ${st.level}</span>
       <div class="xp"><div class="xp-top"><span>XP</span><span>${st.into} / ${st.need}</span></div><div class="bar"><div style="width:${pct}%"></div></div></div>
-      <span class="streak-pill">${icon('fire', 16)}<span>${st.streak}</span></span>
-      <button class="theme-btn" data-action="theme" aria-label="${isLight() ? 'Koyu temaya geç' : 'Açık temaya geç'}" title="${isLight() ? 'Koyu tema' : 'Açık tema'}">${icon(isLight() ? 'moon' : 'sun', 18)}</button>
-      <a class="icon-link mob-only" href="#/oduller" aria-label="Ödüller">${icon('gift', 20)}</a>
-      <a class="icon-link mob-only" href="#/yonetim" aria-label="Yönetim">${icon('gear', 20)}</a>
+      <span class="streak-pill" title="Seri">${icon('fire', 16)}<span>${st.streak}</span></span>
+      <span class="tb-icons row gap8">
+        <button class="theme-btn" data-action="theme" aria-label="${isLight() ? 'Koyu temaya geç' : 'Açık temaya geç'}" title="${isLight() ? 'Koyu tema' : 'Açık tema'}">${icon(isLight() ? 'moon' : 'sun', 18)}</button>
+        <a class="icon-link mob-only" href="#/oduller" aria-label="Ödüller">${icon('gift', 20)}</a>
+        <a class="icon-link mob-only" href="#/yonetim" aria-label="Yönetim">${icon('gear', 20)}</a>
+      </span>
     </div>
   </header>`;
 }

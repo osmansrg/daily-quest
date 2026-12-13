@@ -79,6 +79,7 @@ button:disabled { cursor: default; opacity: .4; }
 .mob-only { display: none; }
 .icon-link { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .icon-link.mob-only { display: none; }
+#danger-slot:empty { display: none; }
 .box > .grow { flex: 1 1 200px; }
 .status { font-size: 12px; color: var(--muted); max-width: 240px; }
 .status[data-kind="ok"] { color: var(--accent); } .status[data-kind="warn"] { color: var(--orange); } .status[data-kind="err"] { color: var(--red); }
@@ -321,8 +322,17 @@ html { transition: background .2s; }
   .grid4, .grid5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   form .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .topbar { padding: 10px 12px; gap: 10px; }
-  .xp { width: 110px; } .status { order: 10; width: 100%; max-width: none; }
+  .wrap-max.gap20 { gap: 16px; }
+  .topbar { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "logo logo status icons" "lv xp xp streak"; align-items: center; column-gap: 12px; row-gap: 14px; padding: 14px 16px; }
+  .tb-left, .tb-right { display: contents; }
+  .logo { grid-area: logo; font-size: 12px; }
+  .status { grid-area: status; font-size: 11px; max-width: none; justify-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .tb-icons { grid-area: icons; gap: 6px; }
+  .tb-icons .theme-btn, .tb-icons .icon-link { width: 36px; height: 36px; border-radius: 10px; }
+  .lv { grid-area: lv; justify-self: start; }
+  .xp { grid-area: xp; width: auto; min-width: 0; }
+  .streak-pill { grid-area: streak; justify-self: end; padding: 5px 10px; }
+  .xp-top { white-space: nowrap; gap: 8px; }
   .mob-only, .icon-link.mob-only { display: flex; }
   .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; justify-content: space-around; gap: 0; padding: 6px 4px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); font-size: 11px; }
   .nav a { flex-direction: column; gap: 3px; padding: 6px 4px; min-width: 58px; background: none !important; }
