@@ -31,3 +31,7 @@ Bağlı cihazda Yönetim → **Telefonu eşle** → QR oluştur. Telefonun kamer
 ```bash
 python3 -m http.server 8000
 ```
+
+## Güncelleme yayınlarken
+
+Tarayıcı eski dosyaları önbellekten okumasın diye `index.html` ve `js/app.js` içindeki `?v=...` değerini her yayında artır (hepsi aynı değer).
