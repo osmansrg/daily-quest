@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121342';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121342';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121342';
+} from './logic.js?v=2026121343';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121343';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121343';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1219,13 +1219,15 @@ function statSection(mk) {
       <div class="grow1 col gap12 stat-list">
         ${STATS.map(([k, name, src, c]) => {
           const lv = levelFromXp(all[k], step);
+          // Çubuk: bu ayki kazanç, ayın en yüksek statına göre (başlıktaki "+N bu ay" ile aynı veri).
+          const mMax = Math.max(1, m.STR, m.INT, m.WIS);
           const d = m[k] - p[k];
           return `<div class="stat-row" style="--c:${c}">
             <span class="pix stat-k">${k}</span>
             <div class="col gap6 grow">
               <div class="row between small"><span>${name} <span class="muted">· ${src}</span></span><span><strong>+${nf(m[k], 0)}</strong> <span class="muted">bu ay</span>${hasPrev ? ` <span class="xs ${d >= 0 ? 'accent' : 'red'}">${d >= 0 ? '▲' : '▼'} ${nf(Math.abs(d), 0)}</span>` : ''}</span></div>
-              <div class="bar thin"><div style="width:${Math.round((lv.into / lv.need) * 100)}%;background:${c}"></div></div>
-              <span class="muted xs">Lv ${lv.level} · toplam ${nf(all[k], 0)} XP</span>
+              <div class="bar thin" title="Bu ay +${nf(m[k], 0)} XP"><div style="width:${Math.round((m[k] / mMax) * 100)}%;background:${c}"></div></div>
+              <span class="muted xs">Lv ${lv.level} · toplam ${nf(all[k], 0)} XP · Lv ${lv.level + 1} için ${nf(lv.need - lv.into, 0)} XP</span>
             </div>
           </div>`;
         }).join('')}

@@ -62,8 +62,10 @@
 - Bugün okuma satırında +%1/+%5 yok; yalnızca elle yüzde/sayfa kutusu.
 - Okuma sayfası "Okunuyor": eski `readingCard` tasarımı korunur (grid2); kart çerçevesi yok; kontrol = elle %/sayfa kutusu + Bitirdim (`.rd-ctrl`), ±% butonları kaldırıldı. Kapak `img` padding 0, köşe 10px (Bugün küçük kapak 6px). `bookRow` yalnız Bugün sayfasında.
 
+- Özet > Karakter statları: stat çubuğu = bu ayki kazanç / ayın en yüksek statı (eskiden level içi ilerlemeydi, level atlayınca boş görünüyordu); altta "Lv N+1 için X XP".
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121342).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121343).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
