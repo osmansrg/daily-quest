@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121339';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121339';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121339';
+} from './logic.js?v=2026121340';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121340';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121340';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -757,10 +757,10 @@ function bookRow(b, full = false) {
     : `<span class="xs muted rl-pct">%${p}</span>`;
   return `<div class="read-line read-neon" style="--glow:${S.coverGlow[safeUrl(b.cover)] || tintOf(b.id)}">
     <div class="book3d">${coverBox(b, 'cover md')}</div>
-    <div class="col gap4 grow min0">
+    <div class="col gap4 grow min0 rl-body">
       <strong class="rl-title" title="${esc(b.title)}">${esc(b.title)}</strong>
       <span class="muted xs rl-meta">${meta}</span>
-      <div class="row gap8 center"><div class="rd-bar thin grow" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme"><div class="rd-fill" style="width:${p}%"></div>${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''} ${pop === m ? 'pop' : ''}" style="left:${m}%" title="%${m} · +${mxp} XP${b.ms?.[m] ? ' alındı' : ''}"></span>`).join('')}</div>${pct}</div>
+      <div class="row gap8 center rl-prog"><div class="rd-bar thin grow" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme"><div class="rd-fill" style="width:${p}%"></div>${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''} ${pop === m ? 'pop' : ''}" style="left:${m}%" title="%${m} · +${mxp} XP${b.ms?.[m] ? ' alındı' : ''}"></span>`).join('')}</div>${pct}</div>
     </div>
     ${full ? `<div class="row gap6 rl-btns">${readButtons(b)}` : ''}${full ? `<button type="button" class="icon-btn rl-finish ${ready ? 'ready' : ''}" data-action="finishbook" data-id="${esc(b.id)}" aria-label="Bitirdim · +${s.bookXp} XP" title="Bitirdim · +${s.bookXp} XP">${icon('check', 16, 'stroke-width="3"')}</button><button type="button" class="icon-btn del" data-action="delbook" data-id="${esc(b.id)}" aria-label="${esc(b.title)} kitabını sil" title="Sil">${icon('trash', 16)}</button></div>` : ''}
   </div>`;
