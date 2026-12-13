@@ -199,6 +199,15 @@ export function dayActions(data, day) {
   return ((day.sport || []).length ? 1 : 0) + (readDone(data, day) ? 1 : 0) + (day.quests || []).length;
 }
 
+// Kitap kilometre taşları: %25 / %50 / %75 geçilince bir kez XP (tarihiyle book.ms içinde saklanır).
+export const MILESTONES = [25, 50, 75];
+export const milestoneXp = (s) => Number(s?.milestoneXp ?? 15);
+export function milestoneCount(data, from = '', to = '9999') {
+  let n = 0;
+  for (const b of data.books) for (const d of Object.values(b.ms || {})) if (d >= from && d <= to) n += 1;
+  return n;
+}
+
 // Combo: aynı gün hem spor hem okuma görevi → +0,5× (bu tarihten itibaren; geçmiş XP değişmesin diye).
 export const COMBO_SINCE = '2026-12-13';
 export const COMBO_BONUS = 0.5;
@@ -250,6 +259,7 @@ export function statXp(data, from, to) {
     out.INT += p.int * m;
   }
   out.INT += data.books.filter((b) => b.status === 'done' && (b.finished || '') >= from && (b.finished || '').slice(0, 10) <= to).length * s.bookXp;
+  out.INT += milestoneCount(data, from, to) * milestoneXp(s);
   const fm = from.slice(0, 7), tm = to.slice(0, 7);
   for (const g of data.goals) for (const [mk, v] of Object.entries(g.entries || {})) if (mk >= fm && mk <= tm && g.plan && v >= g.plan) out.WIS += s.planXp;
   for (const key of Object.keys(out)) out[key] = Math.round(out[key]);
@@ -354,6 +364,7 @@ export function computeStats(data, today) {
   }
   const booksDone = data.books.filter((b) => b.status === 'done');
   xp += booksDone.length * s.bookXp;
+  xp += milestoneCount(data) * milestoneXp(s);
   let plansHit = 0;
   for (const g of data.goals) for (const v of Object.values(g.entries || {})) if (g.plan && v >= g.plan) plansHit += 1;
   xp += plansHit * s.planXp;
@@ -392,6 +403,7 @@ export function monthStats(data, mk, today) {
   }
   const books = data.books.filter((b) => b.status === 'done' && (b.finished || '').startsWith(mk)).length;
   xp += books * s.bookXp;
+  xp += milestoneCount(data, `${mk}-01`, `${mk}-31`) * milestoneXp(s);
   const invest = { TRY: 0, USD: 0 };
   let planHit = 0;
   for (const g of data.goals) {

@@ -2,10 +2,10 @@ import {
   ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
-  comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS
-} from './logic.js?v=2026121315';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121315';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121315';
+  comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
+} from './logic.js?v=2026121316';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121316';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121316';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -14,7 +14,7 @@ const S = {
   sportSel: null, sportPeriod: 'month',
   goalSel: null, lastEntry: null,
   monthSel: null, pairSvg: '',
-  pop: null, whatIf: {}
+  pop: null, whatIf: {}, coverGlow: {}
 };
 const app = document.getElementById('app');
 let pairTimer = null;
@@ -250,6 +250,8 @@ function originOf(e, el) {
 function afterChange(b, origin = null) {
   const a = snapshot();
   S.pop = null;
+  if (S.msPop) toast({ kind: 'milestone', art: starSvg(56, 'blue'), title: `KİLOMETRE TAŞI<br>%${S.msPop.m}`, sub: `Kitap ilerlemesi · <strong>+${milestoneXp(S.data.settings)} XP</strong>`, sound: SFX.record, ms: 3500 });
+  S.msPop = null;
   if (a.xp !== b.xp) { floatXp(a.xp - b.xp, origin); animateXpBar(b, a); }
   const lv = a.level > b.level;
   if (lv) setTimeout(() => levelUp(a.level, b.level), reduceMotion() ? 0 : 650);
@@ -676,6 +678,82 @@ function readStreak() {
   while (readDone(S.data, S.data.days[k])) { n += 1; k = addDays(k, -1); }
   return n;
 }
+// ---------- Okunuyor kartı ----------
+function readingCard(b, s) {
+  const p = bookPct(b);
+  const kindle = b.format === 'kindle';
+  const left = kindle ? 100 - p : b.total - (b.page || 0);
+  const rate = kindle ? Math.max(1, s.readMinPercent) : 26;
+  const day = S.data.days[today()];
+  const todayAmt = kindle ? day?.readPct || 0 : day?.pages || 0;
+  const rs = readStreak();
+  const badge = todayAmt > 0
+    ? `<span class="rd-badge on">${icon('fire', 14)}Bugün ${kindle ? `+%${nf(todayAmt)}` : `+${nf(todayAmt, 0)} sf`}</span>`
+    : rs ? `<span class="rd-badge">${icon('fire', 14)}${rs} gün seri</span>` : '';
+  const glow = S.coverGlow[safeUrl(b.cover)] || tintOf(b.id);
+  const ready = p >= 100;
+  const pop = S.msPop?.id === b.id ? S.msPop.m : null;
+  const step = kindle ? 1 : 10;
+  const mxp = milestoneXp(s);
+  return `
+      <div class="card read-card" style="--glow:${glow}">
+        <button class="x read-del" data-action="delbook" data-id="${esc(b.id)}" aria-label="${esc(b.title)} kitabını sil">×</button>
+        <div class="book3d">${coverBox(b, 'cover md')}</div>
+        <div class="col gap12 grow min0">
+          <div class="row between start gap10">
+            <div class="col gap4 min0"><span class="row gap8 center wrap"><strong class="big-t">${esc(b.title)}</strong>${fmtTag(b)}</span><span class="muted small">${esc(b.author || '')}${!kindle && b.total ? `${b.author ? ' · ' : ''}${b.total} sayfa` : ''}</span></div>
+            ${badge}
+          </div>
+          <div class="col gap6">
+            <div class="row between baseline gap8">
+              <span class="rd-pct">%${p}${!kindle ? `<span class="muted small"> · sayfa ${b.page || 0}</span>` : ''}</span>
+              <span class="muted xs">${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!'}</span>
+            </div>
+            <div class="rd-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme">
+              <div class="rd-fill" style="width:${p}%"></div>
+              ${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''} ${pop === m ? 'pop' : ''}" style="left:${m}%" title="%${m} · +${mxp} XP${b.ms?.[m] ? ' alındı' : ''}"></span>`).join('')}
+            </div>
+          </div>
+          <div class="rd-seg" role="group" aria-label="İlerleme">
+            <button type="button" data-action="readadd" data-id="${esc(b.id)}" data-delta="-${step}" aria-label="${kindle ? '%1 geri' : '10 sayfa geri'}" ${p <= 0 ? 'disabled' : ''}>−${kindle ? '%1' : '10'}</button>
+            <label class="rd-in"><input type="number" min="0" max="${kindle ? 100 : b.total}" value="${kindle ? p : b.page || 0}" data-change="setprogress" data-id="${esc(b.id)}" aria-label="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}"><span>${kindle ? '%' : 'sf'}</span></label>
+            <button type="button" class="plus" data-action="readadd" data-id="${esc(b.id)}" data-delta="${step}">+${kindle ? '%1' : '10'}</button>
+            <button type="button" class="plus" data-action="readadd" data-id="${esc(b.id)}" data-delta="${kindle ? 5 : 25}">+${kindle ? '%5' : '25'}</button>
+          </div>
+          <button class="btn sm finish-btn ${ready ? 'ready' : ''}" data-action="finishbook" data-id="${esc(b.id)}">${ready ? 'Ödülü topla · ' : 'Bitirdim · '}+${s.bookXp} XP</button>
+        </div>
+      </div>`;
+}
+// Kapak görselinin ortalama rengi (CORS izin verirse); yoksa kitabın kendi tonu kalır.
+function sampleCovers() {
+  for (const img of document.querySelectorAll('.read-card img.cover')) {
+    const url = img.getAttribute('src');
+    if (!url || url in S.coverGlow) continue;
+    S.coverGlow[url] = '';
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = c.height = 12;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(im, 0, 0, 12, 12);
+        const px = ctx.getImageData(0, 0, 12, 12).data;
+        let r = 0, g = 0, b = 0, w = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]);
+          const k = 1 + (mx - mn) / 32; // doygun pikseller daha ağır basar
+          r += px[i] * k; g += px[i + 1] * k; b += px[i + 2] * k; w += k;
+        }
+        const col = `rgb(${Math.round(r / w)}, ${Math.round(g / w)}, ${Math.round(b / w)})`;
+        S.coverGlow[url] = col;
+        for (const card of document.querySelectorAll('.read-card')) if (card.querySelector(`img.cover[src="${CSS.escape(url)}"]`)) card.style.setProperty('--glow', col);
+      } catch { /* CORS: kitap tonu kalır */ }
+    };
+    im.src = url;
+  }
+}
+
 function pageReading(st) {
   const s = S.data.settings;
   const reading = S.data.books.filter((b) => b.status === 'reading');
@@ -689,23 +767,7 @@ function pageReading(st) {
   <section class="col gap14">
     <h2 class="h2">Okunuyor</h2>
     <div class="grid2">
-      ${reading.map((b) => { const p = bookPct(b); const kindle = b.format === 'kindle'; const left = kindle ? 100 - p : b.total - (b.page || 0); const rate = kindle ? Math.max(1, S.data.settings.readMinPercent) : 26; return `
-      <div class="card row gap18">
-        ${coverBox(b, 'cover md')}
-        <div class="col gap10 grow">
-          <div class="col gap4"><span class="row gap8 center wrap"><strong class="big-t">${esc(b.title)}</strong>${fmtTag(b)}</span><span class="muted small">${esc(b.author || '')}${!kindle && b.total ? ` · ${b.total} sayfa` : ''}</span></div>
-          <div class="bar blue"><div style="width:${p}%"></div></div>
-          <div class="row between small muted"><span><strong class="txt">%${p}</strong>${!kindle ? ` · sayfa ${b.page || 0}` : ''}</span><span>${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!'}</span></div>
-          <div class="row wrap gap8 center">
-            ${readButtons(b)}
-            <label class="inline-in">${kindle ? 'Şu an %' : 'Şu an sayfa'}<input type="number" min="0" max="${kindle ? 100 : b.total}" value="${kindle ? p : b.page || 0}" data-change="setprogress" data-id="${esc(b.id)}" aria-label="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}"></label>
-          </div>
-          <div class="row wrap gap8 center">
-            <button class="btn accent-bg sm" data-action="finishbook" data-id="${esc(b.id)}">Bitirdim · +${s.bookXp} XP</button>
-            <button class="x" data-action="delbook" data-id="${esc(b.id)}" aria-label="Kitabı sil">×</button>
-          </div>
-        </div>
-      </div>`; }).join('') || '<div class="empty">Şu an okunan kitap yok. Aşağıdan ekle.</div>'}
+      ${reading.map((b) => readingCard(b, s)).join('') || '<div class="empty">Şu an okunan kitap yok. Aşağıdan ekle.</div>'}
     </div>
   </section>
   <div class="row wrap gap20 stretch">
@@ -1088,6 +1150,7 @@ function render() {
   const danger = dangerBanner(st);
   document.title = danger ? '⚠ Seri tehlikede · Daily Quest' : 'Daily Quest';
   app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}<div id="danger-slot">${danger}</div>${pages[r](st)}</div>`;
+  if (r === 'okuma') sampleCovers();
 }
 
 function setQuestCount(q, value) {
@@ -1297,6 +1360,7 @@ const actions = {
 function readProgress(book, delta, key, absolute = null) {
   if (!book) return;
   const d = dayObj(key);
+  const before = bookPct(book);
   if (book.format === 'kindle') {
     const old = Number(book.progress) || 0;
     const nv = Math.min(100, Math.max(0, absolute != null ? absolute : old + delta));
@@ -1309,6 +1373,13 @@ function readProgress(book, delta, key, absolute = null) {
     d.pages = Math.max(0, d.pages + (nv - old));
   }
   if (!book.started) book.started = key;
+  const pct = bookPct(book);
+  for (const m of MILESTONES) {
+    if (before < m && pct >= m && !book.ms?.[m]) {
+      book.ms = { ...(book.ms || {}), [m]: key };
+      S.msPop = { id: book.id, m };
+    }
+  }
   cleanupDay(key);
   commit(`okuma ${key}: ${book.title}`, 1200);
 }
