@@ -1,11 +1,11 @@
 import {
   ICONS, UNITS, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  badgeList, newBadges, BADGE_TIERS, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
+  badgeList, newBadges, BADGE_TIERS, insights, INSIGHT_MIN_DAYS, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121403';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121403';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121403';
+} from './logic.js?v=2026121404';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121404';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121404';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1392,7 +1392,31 @@ function pageSummary() {
       </div>
     </div>
   </section>
-  ${statSection(mk)}`;
+  ${statSection(mk)}
+  ${insightSection()}`;
+}
+
+// Kişisel desenler (son 90 gün, bugün hariç); seçili aydan bağımsız.
+function insightSection() {
+  const ins = insights(S.data, today(), 90);
+  const bold = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const head = `<div class="row between baseline wrap gap8"><h2 class="h3">İçgörüler</h2><span class="muted xs">Son ${ins.days} gün · bugün hariç</span></div>`;
+  if (ins.need) {
+    return `<section class="card col gap12">${head}<div class="empty">Desenleri çıkarmak için <strong>${ins.need} gün</strong> daha veri gerekiyor (en az ${INSIGHT_MIN_DAYS} gün).</div></section>`;
+  }
+  const max = Math.max(1, ...ins.week.map((w) => w.rate));
+  return `<section class="card col gap16">${head}
+    <div class="row wrap gap20 stretch">
+      <div class="grow2 col gap10">
+        ${ins.items.map((it) => `<div class="ins"><span class="ins-ic ${it.tone}">${icon(it.icon, 18)}</span><div class="col gap4"><span>${bold(it.text)}</span><span class="muted xs">${esc(it.sub)}</span></div></div>`).join('') || '<span class="muted small">Henüz belirgin bir desen yok. Veri biriktikçe burada çıkacak.</span>'}
+      </div>
+      <div class="grow1 col gap10 ins-week">
+        <div class="row between baseline"><h3 class="h4">Haftanın günleri</h3><span class="muted xs">aktif gün oranı</span></div>
+        <div class="bars sm">${ins.week.map((w) => `<div class="bar-col" title="${esc(`${w.name}: %${w.rate} aktif · ort. ${nf(w.avg)} işlem · ${w.n} gün`)}"><span class="xs ${w.best ? 'accent' : w.worst ? 'red' : 'muted'}">%${w.rate}</span><div class="bar-v" style="height:${Math.max(3, Math.round((w.rate / max) * 110))}px;background:${w.best ? 'var(--accent)' : w.worst ? 'var(--red)' : 'var(--line2)'}"></div></div>`).join('')}</div>
+        <div class="ins-days">${ins.week.map((w) => `<span class="xs ${w.best || w.worst ? '' : 'muted'}">${w.short}</span>`).join('')}</div>
+      </div>
+    </div>
+  </section>`;
 }
 
 // ---------- Yönetim ----------

@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-14 14:30)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-14 14:40)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -90,6 +90,11 @@
 - Bugün: "Sıradaki ödül" kartı yerine "Sıradaki rozet" (en yakın rozet + ilerleme + toplam x / y). Özet: "Kazanılan rozet" kutusu (`monthStats().badges`).
 - Salt okunur modda rozetler hesaplanıp gösterilir ama yazılmaz.
 
+## 14 Ara: Özet > İçgörüler
+- `logic.js` `insights(data, today, 90)`: son 90 gün, bugün hariç, ilk kayıttan itibaren. En az `INSIGHT_MIN_DAYS = 14` gün; azsa "N gün daha veri gerekiyor".
+- Desenler (eşiği geçen gösterilir, `score`a göre sıralı, en fazla 6): spor ↔ okuma korelasyonu (iki yönden güçlü olanı; oran ≥2 ise "N kat", değilse "%X daha yüksek/düşük", fark ≥10 puan, her grupta ≥5 gün); en verimli gün (ort. işlem) ve en çok aksatılan gün (aktif oranı, fark ≥10 puan); en çok spor yapılan gün; hafta sonu ve hafta içi spor (fark ≥15 puan); momentum (son 14 gün ve önceki 14 gün aktif oranı, fark ≥10 puan); aksatılan günün ertesinde geri dönüş oranı (≥4 örnek); kitap bitirme hızı (≥2 kitap, started/finished).
+- `app.js` `insightSection()`: Özet'in en altında, seçili aydan bağımsız. Solda içgörü satırları (`.ins`, metindeki `**x**` kalın), sağda "Haftanın günleri" aktif gün oranı çubukları (en iyi yeşil, en kötü kırmızı).
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -101,7 +106,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121403).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121404).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

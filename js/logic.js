@@ -542,3 +542,98 @@ export function sportPR(data, catId, exceptKey = null) {
   }
   return { best, when };
 }
+
+// ---------- içgörüler ----------
+// Son `span` günün (bugün hariç, ilk kayıttan itibaren) desenleri. Metinde **kalın** işaretleri app.js'te <strong> olur.
+export const WEEKDAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+const WD_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+export const INSIGHT_MIN_DAYS = 14;
+const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+export function insights(data, today, span = 90) {
+  const s = data.settings;
+  const keys = Object.keys(data.days).sort();
+  const end = addDays(today, -1);
+  const from = addDays(end, -(span - 1));
+  const start = keys.length && keys[0] > from ? keys[0] : from;
+  const rows = [];
+  if (keys.length && keys[0] <= end) {
+    for (let k = start; k <= end; k = addDays(k, 1)) {
+      const d = data.days[k];
+      const act = dayActions(data, d);
+      rows.push({ k, wd: (parseKey(k).getDay() + 6) % 7, act, active: act >= s.minActionsForDay, sport: !!(d?.sport || []).length, read: readDone(data, d) });
+    }
+  }
+  const n = rows.length;
+  if (n < INSIGHT_MIN_DAYS) return { days: n, need: INSIGHT_MIN_DAYS - n, items: [], week: [] };
+  const rate = (arr, f) => pctOf(arr.filter(f).length, arr.length);
+  const items = [];
+
+  // 1) Spor ↔ okuma: iki yönden güçlü olanı göster.
+  const pair = (a, b, who, what) => {
+    const A = rows.filter((r) => r[a]), B = rows.filter((r) => !r[a]);
+    if (A.length < 5 || B.length < 5) return null;
+    const ra = rate(A, (r) => r[b]), rb = rate(B, (r) => r[b]);
+    const diff = ra - rb;
+    if (Math.abs(diff) < 10) return null;
+    const text = rb === 0
+      ? `${who} günlerde **%${ra}** ${what}; diğer günlerde hiç yok`
+      : diff > 0 && ra / rb >= 2
+        ? `${who} günlerde ${what} **${(ra / rb).toLocaleString('tr-TR', { maximumFractionDigits: 1 })} kat daha yüksek**`
+        : `${who} günlerde ${what} **%${Math.round(Math.abs(diff) / rb * 100)} daha ${diff > 0 ? 'yüksek' : 'düşük'}**`;
+    return { id: `${a}-${b}`, icon: a === 'sport' ? 'gym' : 'book', tone: diff > 0 ? 'accent' : 'orange', text, sub: `%${ra} · diğer günlerde %${rb} (${A.length} / ${B.length} gün)`, score: Math.abs(diff) };
+  };
+  const pr = [pair('sport', 'read', 'Spor yaptığın', 'okuma oranın'), pair('read', 'sport', 'Okuduğun', 'spor yapma oranın')].filter(Boolean).sort((x, y) => y.score - x.score)[0];
+  if (pr) items.push(pr);
+
+  // 2) Haftanın günleri: en verimli (ort. işlem) ve en çok aksatılan (aktif oranı).
+  const week = WEEKDAYS.map((name, i) => {
+    const r = rows.filter((x) => x.wd === i);
+    return { name, short: WD_SHORT[i], n: r.length, rate: rate(r, (x) => x.active), avg: r.length ? r.reduce((a, x) => a + x.act, 0) / r.length : 0, sport: rate(r, (x) => x.sport) };
+  });
+  const wk = week.filter((w) => w.n >= 2);
+  if (wk.length === 7) {
+    const best = [...wk].sort((a, b) => b.avg - a.avg || b.rate - a.rate)[0];
+    const worst = [...wk].sort((a, b) => a.rate - b.rate || a.avg - b.avg)[0];
+    week.forEach((w) => { w.best = w === best; w.worst = w === worst && worst.rate < best.rate; });
+    if (best !== worst && best.rate - worst.rate >= 10) {
+      items.push({ id: 'weekday', icon: 'chart', tone: 'blue', text: `En verimli günün **${best.name}**, en çok aksattığın gün **${worst.name}**`, sub: `${best.name}: ort. ${best.avg.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} işlem · ${worst.name}: %${worst.rate} aktif`, score: best.rate - worst.rate + 5 });
+    }
+    // 3) Sporun en sık olduğu gün
+    const sp = [...wk].sort((a, b) => b.sport - a.sport)[0];
+    if (rows.filter((r) => r.sport).length >= 6 && sp.sport >= 30) {
+      items.push({ id: 'sportday', icon: 'run', tone: 'orange', text: `En çok **${sp.name}** günleri spor yapıyorsun`, sub: `${sp.name} günlerinde spor oranı %${sp.sport}`, score: sp.sport / 3 });
+    }
+  }
+
+  // 4) Hafta sonu / hafta içi spor
+  const we = rows.filter((r) => r.wd >= 5), wd = rows.filter((r) => r.wd < 5);
+  if (we.length >= 4 && wd.length >= 8) {
+    const a = rate(we, (r) => r.sport), b = rate(wd, (r) => r.sport);
+    if (Math.abs(a - b) >= 15) items.push({ id: 'weekend', icon: 'sun', tone: a > b ? 'accent' : 'orange', text: `Hafta sonu spor oranın **%${a}**, hafta içi **%${b}**`, sub: a > b ? 'Spor daha çok hafta sonuna kalıyor' : 'Hafta sonları spor düşüyor', score: Math.abs(a - b) });
+  }
+
+  // 5) Momentum: son 14 gün vs önceki 14 gün
+  if (n >= 28) {
+    const last = rows.slice(-14), prev = rows.slice(-28, -14);
+    const a = rate(last, (r) => r.active), b = rate(prev, (r) => r.active);
+    if (Math.abs(a - b) >= 10) items.push({ id: 'momentum', icon: 'trend', tone: a > b ? 'accent' : 'red', text: `Son 2 haftada aktif gün oranın **%${a}** — ${a > b ? 'yükselişte' : 'düşüşte'}`, sub: `Önceki 2 hafta %${b}`, score: Math.abs(a - b) + 3 });
+  }
+
+  // 6) Geri dönüş: aksatılan günün ertesinde aktif olma oranı
+  const after = [];
+  for (let i = 0; i < n - 1; i++) if (!rows[i].active) after.push(rows[i + 1]);
+  if (after.length >= 4) {
+    const r = rate(after, (x) => x.active);
+    items.push({ id: 'comeback', icon: 'undo', tone: r >= 60 ? 'accent' : 'orange', text: `Bir gün aksattıktan sonra ertesi gün **%${r}** oranla geri dönüyorsun`, sub: r >= 60 ? 'Aksatma seriye dönüşmüyor' : 'Aksatılan gün çoğu zaman ikinci güne uzuyor', score: Math.abs(r - 50) / 2 + 5 });
+  }
+
+  // 7) Okuma hızı
+  const spans = data.books.filter((b) => b.status === 'done' && b.started && b.finished).map((b) => (parseKey(b.finished) - parseKey(b.started)) / 864e5 + 1);
+  if (spans.length >= 2) {
+    const avg = Math.round(spans.reduce((a, b) => a + b, 0) / spans.length);
+    items.push({ id: 'pace', icon: 'book', tone: 'blue', text: `Bir kitabı ortalama **${avg} günde** bitiriyorsun`, sub: `${spans.length} kitaba göre`, score: 6 });
+  }
+
+  items.sort((a, b) => b.score - a.score);
+  return { days: n, need: 0, items: items.slice(0, 6), week };
+}

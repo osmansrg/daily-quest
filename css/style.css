@@ -807,3 +807,9 @@ button.habit.habit-main { border: 1px solid transparent; }
   .bd-tiers .medal { width: 40px; height: 40px; }
   .bd-recent { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* İçgörüler */
+.ins { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; background: var(--deep); border-radius: 12px; font-size: 14px; }
+.ins-ic { width: 32px; height: 32px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ins-week { min-width: 240px; }
+.ins-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; text-align: center; margin-top: -4px; }
