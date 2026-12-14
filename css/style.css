@@ -1045,3 +1045,10 @@ button.habit.habit-main { border: 1px solid transparent; }
 .t-tags .rest-btn { border-radius: 999px; }
 .xp-badge { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); white-space: nowrap; }
 .xp-badge.zero { color: var(--muted); background: transparent; border-color: var(--line2); }
+
+/* Masaüstü: Bugün kartı içerik kadar; altında kare "Bu hafta" kartları */
+.t-left { min-width: 0; }
+.week-sq { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.wk-sq { aspect-ratio: 1 / .78; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; }
+.wk-sq .tile-v { font-size: 26px; line-height: 1.1; }
+.wk-sq .trend { align-self: flex-start; }

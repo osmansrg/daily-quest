@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121417';
-import { carSvg, carInfo } from './cars.js?v=2026121417';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121417';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121417';
+} from './logic.js?v=2026121418';
+import { carSvg, carInfo } from './cars.js?v=2026121418';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121418';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121418';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -801,7 +801,7 @@ function pageToday(st) {
       </div>`
   };
   const bottom = `
-    ${weekRow()}
+    ${isMobile() ? weekRow() : ''}
 
   <div class="row wrap gap20 stretch dash">
     <a class="card grow2 col gap14 link-card" href="#/ozet">
@@ -841,14 +841,17 @@ function pageToday(st) {
   ${prestigeCard(st, true)}
   ${wrappedBanner()}
   <div class="row wrap gap20 stretch dash">
-    <section class="card grow2 col gap18 clip">
-      ${P.head}
-      ${P.quests}
-      <div class="t-sec col gap12">${P.okuma}
-      </div>
-      <div class="t-sec col gap12">${P.spor}
-      </div>
-    </section>
+    <div class="grow2 col gap20 t-left">
+      <section class="card col gap18 clip">
+        ${P.head}
+        ${P.quests}
+        <div class="t-sec col gap12">${P.okuma}
+        </div>
+        <div class="t-sec col gap12">${P.spor}
+        </div>
+      </section>
+      ${weekRow(true)}
+    </div>
     <aside class="grow1 col gap20">
       ${P.seri}
       ${P.challenge}
@@ -859,7 +862,7 @@ function pageToday(st) {
   </div>
   ${bottom}`;
 }
-function weekRow() {
+function weekRow(compact = false) {
   const { days, cur, prev } = weekCompare(S.data, today());
   const trend = (a, b, unit = '') => {
     if (!b && !a) return '<span class="trend flat">—</span>';
@@ -875,6 +878,16 @@ function weekRow() {
     ['XP', nf(cur.xp, 0), `geçen hafta ${nf(prev.xp, 0)}`, trend(cur.xp, prev.xp), 'accent', 'star'],
     ['Tam gün', `${cur.active} / ${days}`, `geçen hafta ${prev.active}`, trend(cur.active, prev.active), 'gold', 'fire']
   ];
+  if (compact) {
+    // Masaüstü: Bugün kartının altında, 4 sütunlu kareye yakın kartlar
+    return `<section class="col gap10 wk-compact">
+    <div class="row between baseline gap8"><h2 class="h3">Bu hafta</h2><span class="muted xs">geçen haftanın aynı ${days} günüyle</span></div>
+    <div class="week-sq">${cards.map(([l, v, sub, tr, c, ic]) => `<div class="card wk-sq">
+      <span class="row gap6 center muted small"><span class="${c}">${icon(ic, 16)}</span>${l}</span>
+      <strong class="tile-v ${c}">${v}</strong>
+      <span class="col gap4"><span class="muted xs">${sub}</span>${tr}</span></div>`).join('')}</div>
+  </section>`;
+  }
   return `<section class="col gap10">
     <div class="row between baseline wrap gap8 wk-head"><h2 class="h2">Bu hafta</h2><span class="muted xs">Geçen haftanın aynı ${days} günüyle karşılaştırma</span></div>
     <div class="grid4 week-grid">${cards.map(([l, v, sub, tr, c, ic]) => `<div class="card week-card col gap6">

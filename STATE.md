@@ -139,6 +139,8 @@
 - Özet başlığı (mobil): `.month-nav` tam genişlik; "Instagram kartı" + "YYYY Wrapped" altında 2 sütun (`.sum-actions`).
 - Bugün kartı (mobil): `mobileHead()` — 1) "Bugün" + Dinlen, 2) tam genişlik gün seçici `.day-nav` (tarih + günün XP'si), 3) combo / odak etiketleri ayrı satırda. Görev çipleri (`.habits`) mobilde yatay kaydırma yerine alt alta sarılır. "Bu hafta" alt başlığı tam satıra iner (`.wk-head`). Masaüstü başlığı (`.t-head-d`): tek satır grid — "Bugün" solda | dar gün seçici (`.day-nav.d`, "14 Aralık Pzt" + XP rozeti) ortada | combo / odak / Dinlen sağa yaslı; hepsi 34 px ve aynı hizada. Günün XP'si `xpBadge()` rozeti (mobil ve masaüstü).
 
+- Bugün (masaüstü): sol sütun `.t-left` = Bugün kartı (içerik yüksekliğinde, artık esnemiyor) + altında `weekRow(true)` — 4 sütunlu, kareye yakın (`aspect-ratio 1/.78`) "Bu hafta" kartları (`.week-sq`, `.wk-sq`). Mobilde "Bu hafta" eskisi gibi altta.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -150,7 +152,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121417).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121418).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
