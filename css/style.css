@@ -1032,3 +1032,9 @@ button.habit.habit-main { border: 1px solid transparent; }
 .challenge.done .ch-badge { background: var(--accent); box-shadow: 2px 2px 0 #1F3A0A; }
 .ch-body { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .ch-body > .grow { min-width: 0; }
+
+/* Bugün başlığı: gün seçici ortada, günün XP'si rozet */
+.day-nav.d { align-self: center; width: min(460px, 100%); }
+.day-nav.d .day-nav-t { flex-direction: row; justify-content: center; gap: 10px; }
+.xp-badge { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); white-space: nowrap; }
+.xp-badge.zero { color: var(--muted); background: transparent; border-color: var(--line2); }
