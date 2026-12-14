@@ -1061,3 +1061,33 @@ button.habit.habit-main { border: 1px solid transparent; }
 .heat.fixed .cell { width: 11px; height: 11px; aspect-ratio: auto; border-radius: 2px; }
 .heat-card { justify-content: space-between; }
 .wk-compact .wk-sq { aspect-ratio: 1 / .72; }
+
+/* Bu hafta v2: KPI kartları */
+.wk2 { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; border: 1px solid var(--line); border-top: 2px solid var(--c); background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 7%, transparent), transparent 60%), var(--deep); color: var(--text); text-align: left; cursor: pointer; min-width: 0; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.wk2:hover, .wk2:focus-visible { border-color: color-mix(in srgb, var(--c) 55%, var(--line)); border-top-color: var(--c); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent), 0 6px 18px rgba(0, 0, 0, .25); transform: translateY(-1px); outline: none; }
+.wk2-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; }
+.wk2-l { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.wk2-ic { width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); flex: none; }
+.wk2-body { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 52px; }
+.wk2-body > .tile-v { color: var(--c); font-size: 26px; line-height: 1.05; white-space: nowrap; }
+.wk2-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.wk2-v { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wk2-v .tile-v { color: var(--c); font-size: 26px; line-height: 1.05; white-space: nowrap; }
+.wk2-v .xs { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-dots { display: grid; grid-template-columns: repeat(7, 12px); gap: 3px; flex: none; }
+.wk-dots span { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 8px; color: var(--muted); }
+.wk-dots i { width: 10px; height: 10px; border-radius: 3px; background: var(--well); }
+.wk-dots .on i { background: var(--c); box-shadow: 0 0 6px color-mix(in srgb, var(--c) 45%, transparent); }
+.wk-dots .rest i { background: var(--rest); }
+.wk-dots .fut i { background: transparent; box-shadow: inset 0 0 0 1px var(--line2); }
+.wk-bars { display: grid; grid-template-columns: repeat(7, 7px); gap: 3px; height: 40px; flex: none; }
+.wk-bars span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; font-size: 8px; color: var(--muted); height: 100%; }
+.wk-bars i { width: 7px; border-radius: 2px; background: var(--c); max-height: calc(100% - 11px); }
+.wk-bars .fut i { background: var(--line2); }
+.wk-ring { flex: none; }
+.week-sq { gap: 12px; }
+.wk-compact .wk2 { aspect-ratio: auto; }
+@media (max-width: 1180px) { .t-left .week-sq { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .week-sq { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk2 { padding: 12px; } .wk2-body { flex-direction: column; align-items: flex-start; gap: 8px; } .wk2-body > .tile-v { font-size: 22px; } .wk2-sub { white-space: normal; } .wk2-l { min-width: 0; } }
+
+.seri-card { overflow: hidden; }

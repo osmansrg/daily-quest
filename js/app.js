@@ -1,12 +1,12 @@
 import {
   ICONS, UNITS, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
+  badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121419';
-import { carSvg, carInfo } from './cars.js?v=2026121419';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121419';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121419';
+} from './logic.js?v=2026121420';
+import { carSvg, carInfo } from './cars.js?v=2026121420';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121420';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121420';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -852,7 +852,7 @@ function pageToday(st) {
         <div class="t-sec col gap12">${P.spor}
         </div>
       </section>
-      ${weekRow(true)}
+      ${weekRow()}
     </div>
     <aside class="grow1 col gap20">
       ${P.seri}
@@ -863,37 +863,42 @@ function pageToday(st) {
   </div>
   ${bottom}`;
 }
-function weekRow(compact = false) {
-  const { days, cur, prev } = weekCompare(S.data, today());
-  const trend = (a, b, unit = '') => {
-    if (!b && !a) return '<span class="trend flat">—</span>';
-    if (!b) return '<span class="trend up">▲ yeni</span>';
+// "Bu hafta": 4 KPI kartı — solda değer + bağlamsal özet, sağda 7 günlük mikro grafik, trend rozeti sağ üstte.
+function weekRow() {
+  const t = today(), ws = weekStart(t);
+  const { days, cur, prev } = weekCompare(S.data, t);
+  const wk = Array.from({ length: 7 }, (_, i) => {
+    const k = addDays(ws, i), d = S.data.days[k];
+    return { k, future: k > t, sport: !!(d?.sport || []).length, read: readDone(S.data, d), xp: dayXp(S.data, d, k), active: isActive(S.data, k), rest: isRest(d) };
+  });
+  const sx = statXp(S.data, ws, t);
+  const trend = (a, b) => {
+    if (!b) return '';
     const p = Math.round(((a - b) / b) * 100);
     if (p === 0) return '<span class="trend flat">= aynı</span>';
-    return `<span class="trend ${p > 0 ? 'up' : 'down'}">${p > 0 ? '▲' : '▼'} %${Math.abs(p)}${unit}</span>`;
+    return `<span class="trend ${p > 0 ? 'up' : 'down'}">${p > 0 ? '▲' : '▼'} %${Math.abs(p)}</span>`;
   };
-  const readVal = [cur.pages ? `${nf(cur.pages, 0)} sf` : '', cur.readPct ? `%${nf(cur.readPct)}` : ''].filter(Boolean).join(' · ') || '0';
+  const DL = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
+  const dots = (f, c) => `<div class="wk-dots" aria-hidden="true">${wk.map((d, i) => `<span class="${d.future ? 'fut' : d.rest ? 'rest' : d[f] ? 'on' : ''}" style="--c:var(--${c})"><i></i>${DL[i]}</span>`).join('')}</div>`;
+  const xmax = Math.max(1, ...wk.map((d) => d.xp));
+  const bars = `<div class="wk-bars" aria-hidden="true">${wk.map((d, i) => `<span class="${d.future ? 'fut' : ''}"><i style="height:${d.future ? 0 : Math.max(d.xp ? 8 : 2, Math.round((d.xp / xmax) * 100))}%"></i>${DL[i]}</span>`).join('')}</div>`;
+  const pct = Math.round((cur.active / Math.max(1, days)) * 100);
+  const R = 20, C = 2 * Math.PI * R;
+  const ring = `<svg class="wk-ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${R}" fill="none" stroke="var(--well)" stroke-width="6"/><circle cx="26" cy="26" r="${R}" fill="none" stroke="var(--gold)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 26 26)"/><text x="26" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">%${pct}</text></svg>`;
+  const readVal = [cur.pages ? `${nf(cur.pages, 0)} sf` : '', cur.readPct ? `%${nf(cur.readPct)}` : ''].filter(Boolean).join(' · ') || '0 sf';
   const cards = [
-    ['Spor', `${cur.sportDays} gün`, `${cur.sessions} kayıt`, trend(cur.sessions, prev.sessions), 'orange', 'gym'],
-    ['Okuma', `${cur.readDays} gün`, readVal, trend(cur.readDays, prev.readDays), 'blue', 'book'],
-    ['XP', nf(cur.xp, 0), `geçen hafta ${nf(prev.xp, 0)}`, trend(cur.xp, prev.xp), 'accent', 'star'],
-    ['Tam gün', `${cur.active} / ${days}`, `geçen hafta ${prev.active}`, trend(cur.active, prev.active), 'gold', 'fire']
+    ['Spor', `${cur.sportDays} gün`, `${cur.sessions} kayıt · ${nf(sx.STR, 0)} XP`, trend(cur.sessions, prev.sessions), 'orange', 'gym', dots('sport', 'orange'), '#/spor', 'week'],
+    ['Okuma', `${cur.readDays} gün`, `${readVal} · ${nf(sx.INT, 0)} XP`, trend(cur.readDays, prev.readDays), 'blue', 'book', dots('read', 'blue'), '#/okuma', ''],
+    ['XP', nf(cur.xp, 0), `Günlük ort. ${nf(cur.xp / Math.max(1, days), 0)} XP`, trend(cur.xp, prev.xp), 'accent', 'star', bars, '#/ozet', ''],
+    ['Tam gün', `${cur.active} / ${days}`, `%${pct} haftalık oran`, trend(cur.active, prev.active), 'gold', 'fire', ring, '#/ozet', '']
   ];
-  if (compact) {
-    // Masaüstü: Bugün kartının altında, 4 sütunlu kareye yakın kartlar
-    return `<section class="card col gap14 wk-compact">
-    <div class="row between baseline gap8"><h2 class="h2">Bu hafta</h2><span class="muted small">Geçen haftanın aynı ${days} günüyle</span></div>
-    <div class="week-sq">${cards.map(([l, v, sub, tr, c, ic]) => `<div class="tile wk-sq">
-      <span class="row gap6 center muted small"><span class="${c}">${icon(ic, 16)}</span>${l}</span>
-      <strong class="tile-v ${c}">${v}</strong>
-      <span class="col gap4"><span class="muted xs">${sub}</span>${tr}</span></div>`).join('')}</div>
-  </section>`;
-  }
-  return `<section class="col gap10">
-    <div class="row between baseline wrap gap8 wk-head"><h2 class="h2">Bu hafta</h2><span class="muted xs">Geçen haftanın aynı ${days} günüyle karşılaştırma</span></div>
-    <div class="grid4 week-grid">${cards.map(([l, v, sub, tr, c, ic]) => `<div class="card week-card col gap6">
-      <div class="row between center"><span class="row gap6 center muted small"><span class="${c}">${icon(ic, 16)}</span>${l}</span>${tr}</div>
-      <strong class="tile-v ${c}">${v}</strong><span class="muted xs">${sub}</span></div>`).join('')}</div>
+  return `<section class="card col gap14 wk-compact">
+    <div class="row between baseline gap8 wrap"><h2 class="h2">Bu hafta</h2><span class="muted small">${prev.xp || prev.active ? `Geçen haftanın aynı ${days} günüyle` : 'Pzt – Paz'}</span></div>
+    <div class="week-sq">${cards.map(([l, v, sub, tr, c, ic, viz, href, per]) => `<button type="button" class="wk2" style="--c:var(--${c})" data-action="wkgo" data-href="${href}" ${per ? `data-period="${per}"` : ''} aria-label="${l}: ${v}, ayrıntılar">
+      <span class="wk2-top"><span class="wk2-l"><span class="wk2-ic">${icon(ic, 14)}</span>${l}</span>${tr}</span>
+      <span class="wk2-body"><strong class="tile-v">${v}</strong>${viz}</span>
+      <span class="muted xs wk2-sub">${sub}</span>
+    </button>`).join('')}</div>
   </section>`;
 }
 const tile = (label, value, color, sub = '') => `<div class="tile ${sub ? '' : 'nosub'}"><span class="muted xs">${label}</span><strong class="tile-v ${color}">${value}</strong>${sub}</div>`;
@@ -2080,7 +2085,7 @@ function setQuestCount(q, value) {
 }
 
 // ---------- olaylar ----------
-const READ_ONLY_OK = new Set(['totop', 'wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'quickset', 'timercancel', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide', 'goalmodal', 'modalclose', 'delgoalno', 'logall', 'logcancel']);
+const READ_ONLY_OK = new Set(['wkgo', 'totop', 'wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'quickset', 'timercancel', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide', 'goalmodal', 'modalclose', 'delgoalno', 'logall', 'logcancel']);
 
 const actions = {
   rest() {
@@ -2187,6 +2192,7 @@ const actions = {
   sportsel(el) { S.sportSel = el.dataset.id; render(); },
   wireset(el) { delete S.whatIf[el.dataset.id]; render(); },
   sportperiod(el) { S.sportPeriod = el.dataset.id; render(); },
+  wkgo(el) { if (el.dataset.period) S.sportPeriod = el.dataset.period; location.hash = el.dataset.href; },
   delcat(el) {
     const c = cat(el.dataset.id);
     if (!confirm(`"${c.label}" kategorisi silinsin mi? Geçmiş kayıtlar kalır.`)) return;
