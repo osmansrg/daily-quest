@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-14 16:40)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-14 17:10)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -10,7 +10,7 @@
 - Spor: kategoriler (Yürüyüş, Dumbbell, Plank, Squat, Şınav, Koşu + kendi kategorin; birim km/dk/sn/set/tekrar), haftalık grafik, rekor.
 - Okuma: okunuyor (sayfa ilerlemesi) → Bitirdim → Tamamlananlar (puan).
 - Yatırım: hedef başına para birimi (TL/USD), aylık plan, aylık girişler, birikim + projeksiyon grafiği, aylık çubuk grafik.
-- Rozetler (14 Ara, Ödüller yerine): otomatik, kalıcı başarım koleksiyonu. Ayrıntı aşağıda.
+- Rozetler (14 Ara, Ödüller yerine): otomatik, kalıcı başarım koleksiyonu; görseller piksel arabalar (garaj). Ayrıntı aşağıda.
 - Aylık özet: rapor kartı, A–D not, geçen aya göre fark.
 - QR ile telefon eşleme.
 - Günlük görev tamamlanınca: sağdan piksel kupa bildirimi + ses (assets/gorev-tamam.mp3, kullanıcının "One More Life Remaining" dosyasının 51,35–55,3 sn final kısmı). Yönetim > Kutlama: ses aç/kapat, dene.
@@ -129,6 +129,12 @@
 - **Sezonlar**: `data.seasons['YYYY-Qn'] = { goals: { metrik: hedef }, reward, defeated, claimed }`. Metrikler `SEASON_METRICS` (aktif gün, kitap, yatırım ₺/$, spor günü, km, okuma günü, sayfa, sezon içi seri, meydan okuma). `seasonProgress`: hedef yüzdeleri, HP = 100 − ortalama %, kalan gün. Boss'lar `BOSSES` (Q1 Buz Golemi, Q2 Bahar Hydrası, Q3 Kızgın Ejder, Q4 Hasat Lichi), 16×16 piksel sprite `bossSvg`.
 - Rota `#/sezon` (masaüstü nav'da "Sezon"; mobilde Bugün'deki boss kartından). Arena: boss + HP çubuğu, hedef çubukları, ödül kutusu, "Hedefleri düzenle"; form (`data-form="season"`). "Bu hafta" kartı (plan + sihirbazı aç), geçmiş sezonlar. `commit()` içinde `syncSeason()`: hedefler %100 olunca `defeated` yazılır, "BOSS YENİLDİ!" penceresi + konfeti; "Ödülümü aldım" → `claimed`.
 
+## 14 Ara: Rozet garajı (arabalar)
+- Rozet görselleri madalya yerine piksel arabalar: `js/cars.js` (yeni). Her rozet ailesi bir seri, her kademe bir model; hayali markalar (gerçek modeller çizilmiyor — kullanıcıyla kararlaştırıldı). 17 seri / 86 araba, `CARS[aile] = { tpl, brand, series, cars:[{ model, year, note, B, A, R, mods, made }] }`.
+- Çizim: 40×18 ızgara, şablon (`T`: endurance, supercar, restomod, hothatch, gt, offroad, muscle, lowrider, roadster, wagon, rally, hybrid, kei, interceptor, bus, sedan, streamliner) + süs (`wing`, `num`, `stripe`, `scoop`, `gold`, `rack`), otomatik dış hat; `carSvg(aile, kademe, genişlik, cls)`, `carInfo`. Siyah gövde yerine `#2B2F45` (dış hat görünsün diye).
+- Nadirlik = kademe: Bronz 50.000, Gümüş 10.000, Altın 2.000, Zümrüt 500, Elmas 50, Efsane 1 adet (`RARITY`).
+- `app.js`: `medalSvg` artık arabayı döner (genişlik = size × 1,6; araba yoksa eski madalya `medalPixel`). Kilitli = silüet (CSS filter). Rozetler sayfasında her araba `.bd-t` (tabindex, dokununca da açılır) + `.car-tip` bilgi kartı: model, seri · yıl, nadirlik çipi, not, koşul + tarih; kilitliyse "??? · seri" + koşul. Toast: "GARAJA YENİ ARABA!".
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -140,7 +146,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121410).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121411).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

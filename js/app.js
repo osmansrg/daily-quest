@@ -3,9 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121410';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121410';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121410';
+} from './logic.js?v=2026121411';
+import { carSvg, carInfo } from './cars.js?v=2026121411';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121411';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121411';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -83,7 +84,12 @@ const MEDAL = ['..KRRK....KrrK..', '..KRRK....KrrK..', '...KRRK..KrrK...', '....
 const MEDAL_PAL = [['#C8793A', '#F2B27A', '#8A4B1E'], ['#B9C3D6', '#F4F7FF', '#77819A'], ['#FFD43B', '#FFF3A8', '#C98B1E'],
   ['#8BD12E', '#D8FF8A', '#4E8A12'], ['#7FD7FF', '#E3F6FF', '#2F8FC0'], ['#B79CFF', '#EDE3FF', '#6E4FD0']];
 const shade = (hex, f) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
+// Rozet görseli artık garajdaki araba (aileye karşılık gelen seri, kademeye karşılık gelen model).
 function medalSvg(fam, tier, size = 48, cls = '') {
+  const car = carSvg(fam.id, tier, Math.round(size * 1.6), `medal ${cls}`);
+  return car || medalPixel(fam, tier, size, cls);
+}
+function medalPixel(fam, tier, size = 48, cls = '') {
   const p = MEDAL_PAL[Math.min(tier, MEDAL_PAL.length - 1)];
   const col = { K: '#14101F', M: p[0], L: p[1], D: p[2], R: fam.color, r: shade(fam.color, 0.7) };
   let rects = '';
@@ -485,9 +491,9 @@ function syncBadges() {
   for (const b of fresh) S.data.badges[b.id] = today();
   if (fresh.length > 3) {
     const top = fresh.reduce((a, b) => (b.i > a.i ? b : a));
-    toast({ kind: 'badge', art: medalSvg(top.fam, top.i, 64), title: `${fresh.length} ROZET<br>AÇILDI!`, sub: 'Koleksiyonun güncellendi · <strong>Rozetler</strong>', sound: S.bookPop ? null : SFX.record, ms: 5000 });
+    toast({ kind: 'badge', art: medalSvg(top.fam, top.i, 64), title: `${fresh.length} ARABA<br>GARAJDA!`, sub: 'Koleksiyonun güncellendi · <strong>Rozetler</strong>', sound: S.bookPop ? null : SFX.record, ms: 5000 });
   } else {
-    fresh.forEach((b, n) => toast({ kind: 'badge', art: medalSvg(b.fam, b.i, 64), title: 'YENİ ROZET!', sub: `<strong>${esc(b.label)}</strong> · ${esc(b.fam.name)} ${esc(b.tier)}`, sound: n || S.bookPop ? null : SFX.record, ms: 4500 }));
+    fresh.forEach((b, n) => toast({ kind: 'badge', art: medalSvg(b.fam, b.i, 64), title: 'GARAJA YENİ<br>ARABA!', sub: `<strong>${esc(carName(b.fam, b.i))}</strong> · ${esc(b.tier)} · ${esc(b.label)}`, sound: n || S.bookPop ? null : SFX.record, ms: 4500 }));
   }
   return fresh;
 }
@@ -1441,21 +1447,31 @@ function badgeCard(bl) {
     <span class="muted small">${badgeNum(f, f.cur)} / ${nf(f.next.t)}</span>
   </a>`;
 }
+const TIER_C = ['#C8793A', '#B9C3D6', '#FFD43B', '#8BD12E', '#7FD7FF', '#B79CFF'];
+// Araba bilgi kartı (üzerine gelince / dokununca): kilitliyse model gizli.
+function carTip(f, t) {
+  const c = carInfo(f.id, t.i);
+  if (!c) return '';
+  const rar = `<span class="ct-rar" style="--tc:${TIER_C[t.i]}">${esc(t.tier)} · ${c.made === '1' ? 'tek üretim' : `${c.made} adet`}</span>`;
+  if (!t.unlocked) return `<span class="car-tip"><strong>??? · ${esc(c.series)}</strong>${rar}<span class="muted">Kilidi açmak için: <strong>${esc(t.label)}</strong></span></span>`;
+  return `<span class="car-tip"><strong>${esc(c.model)}</strong><span class="muted">${esc(c.series)} · ${c.year}</span>${rar}<span>${esc(c.note)}</span><span class="muted">Koşul: ${esc(t.label)}${t.date ? ` · ${esc(fmtDay(t.date, { day: 'numeric', month: 'short', year: 'numeric' }))}` : ''}</span></span>`;
+}
+const carName = (f, i) => carInfo(f.id, i)?.model || f.fmt(f.steps[i]);
 function pageBadges(st) {
   const bl = badgeList(S.data, st, today());
   const pres = prestigeCard(st);
   const total = bl.reduce((a, f) => a + f.tiers.length, 0), have = bl.reduce((a, f) => a + f.have, 0);
-  const recent = bl.flatMap((f) => f.tiers.filter((t) => t.date).map((t) => ({ f, t }))).sort((a, b) => b.t.date.localeCompare(a.t.date) || b.t.i - a.t.i).slice(0, 8);
+  const recent = bl.flatMap((f) => f.tiers.filter((t) => t.date).map((t) => ({ f, t }))).sort((a, b) => b.t.date.localeCompare(a.t.date) || b.t.i - a.t.i).slice(0, 7);
   const soon = bl.filter((f) => f.next).sort((a, b) => b.pct - a.pct).slice(0, 3);
   const tip = (f, t) => `${f.name} · ${t.tier} — ${t.label}${t.unlocked ? (t.date ? ` · ${fmtDay(t.date, { day: 'numeric', month: 'short', year: 'numeric' })}` : '') : ' · kilitli'}`;
   return `
   ${readonlyBanner()}
-  ${pageTitle('Rozetler', 'Hedeflere ulaştıkça kendiliğinden açılır ve kalıcıdır: değer sonradan düşse de rozet kalır.', `<span class="pix bd-count"><span class="gold">${have}</span> / ${total}</span>`)}
+  ${pageTitle('Rozetler', 'Her rozet garajına bir araba ekler; kademe yükseldikçe araba nadirleşir. Üzerine gel ya da dokun: model bilgisi açılır. Kazanılan araba kalıcıdır.', `<span class="pix bd-count"><span class="gold">${have}</span> / ${total}</span>`)}
   ${pres}
   <div class="row wrap gap20 stretch">
     <section class="card grow2 col gap12">
       <span class="label">Son kazanılanlar</span>
-      ${recent.length ? `<div class="bd-recent">${recent.map(({ f, t }) => `<div class="col center gap6 bd-rc" title="${esc(tip(f, t))}">${medalSvg(f, t.i, 56, 'got')}<span class="xs">${esc(t.label)}</span><span class="muted xs">${esc(shortDay(t.date))}</span></div>`).join('')}</div>` : '<span class="muted small">Henüz rozet yok. İlk 3 günlük seri ilk rozetini getirir.</span>'}
+      ${recent.length ? `<div class="bd-recent">${recent.map(({ f, t }) => `<div class="col center gap6 bd-rc bd-t" tabindex="0">${medalSvg(f, t.i, 56, 'got')}${carTip(f, t)}<span class="xs">${esc(carName(f, t.i))}</span><span class="muted xs">${esc(shortDay(t.date))}</span></div>`).join('')}</div>` : '<span class="muted small">Henüz rozet yok. İlk 3 günlük seri ilk rozetini getirir.</span>'}
     </section>
     <section class="card grow1 col gap12">
       <span class="label">Yakında</span>
@@ -1465,7 +1481,7 @@ function pageBadges(st) {
   <div class="bd-grid">
     ${bl.map((f) => `<section class="card col gap12 bd-fam">
       <div class="row between center gap8"><div class="row gap8 center"><span class="bd-ic" style="color:${f.color}">${icon(f.icon, 18)}</span><h2 class="h4">${esc(f.name)}</h2></div><span class="muted xs">${f.have} / ${f.tiers.length}</span></div>
-      <div class="bd-tiers">${f.tiers.map((t) => `<span class="bd-t" title="${esc(tip(f, t))}" aria-label="${esc(tip(f, t))}" role="img">${medalSvg(f, t.i, 44, t.unlocked ? 'got' : (f.next === t ? 'locked next' : 'locked'))}</span>`).join('')}</div>
+      <div class="bd-tiers">${f.tiers.map((t) => `<span class="bd-t" tabindex="0" aria-label="${esc(tip(f, t))}" role="img">${medalSvg(f, t.i, 44, t.unlocked ? 'got' : (f.next === t ? 'locked next' : 'locked'))}${carTip(f, t)}</span>`).join('')}</div>
       ${f.next ? `<div class="bar gold"><div style="width:${f.pct}%"></div></div><span class="muted xs">Sıradaki: <strong>${esc(f.next.label)}</strong> · ${badgeNum(f, f.cur)} / ${nf(f.next.t)}</span>` : '<span class="xs gold">Ailenin tüm rozetleri açık.</span>'}
     </section>`).join('')}
   </div>`;

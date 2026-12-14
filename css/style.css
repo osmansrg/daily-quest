@@ -788,10 +788,10 @@ button.habit.habit-main { border: 1px solid transparent; }
 
 /* Rozetler */
 .medal { flex: none; image-rendering: pixelated; transition: transform .15s; }
-.medal.locked { filter: grayscale(1) brightness(.55); opacity: .4; }
-.medal.locked.next { opacity: .7; }
-[data-theme="light"] .medal.locked { filter: grayscale(1) brightness(1.1); opacity: .35; }
-[data-theme="light"] .medal.locked.next { opacity: .6; }
+.medal.locked { filter: brightness(0) invert(.22); opacity: .75; }
+.medal.locked.next { filter: brightness(0) invert(.4); opacity: .9; }
+[data-theme="light"] .medal.locked { filter: brightness(0); opacity: .18; }
+[data-theme="light"] .medal.locked.next { filter: brightness(0); opacity: .35; }
 .bd-t, .bd-rc { cursor: default; }
 .bd-t:hover .medal.got, .bd-rc:hover .medal.got { transform: translateY(-3px) scale(1.06); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 45%, transparent)); }
 .bd-count { font-size: 14px; }
@@ -804,7 +804,6 @@ button.habit.habit-main { border: 1px solid transparent; }
 .win-toast.badge .win-title { color: var(--gold); }
 @media (max-width: 760px) {
   .bd-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .bd-tiers .medal { width: 40px; height: 40px; }
   .bd-recent { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
@@ -982,3 +981,21 @@ button.habit.habit-main { border: 1px solid transparent; }
 .reward-box.ready { border: 2px solid var(--gold); }
 .boss-box { border-color: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .boss-art, .boss-art.dead.shake { animation: none; } }
+
+/* Garaj: araba bilgi kartı */
+.bd-t { position: relative; display: inline-flex; flex-direction: column; align-items: center; outline: none; border-radius: 8px; }
+.bd-t:focus-visible { box-shadow: 0 0 0 2px var(--focus); }
+.bd-tiers { gap: 10px 8px; }
+.car-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(4px); z-index: 30; width: 220px; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: #0B0C16; color: #E8EAF6; border: 1px solid #3A4062; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); font-size: 12px; line-height: 1.35; text-align: left; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; }
+.car-tip .muted { color: #9AA0C3; }
+.car-tip strong { font-size: 13px; }
+.ct-rar { align-self: flex-start; padding: 2px 7px; border-radius: 999px; font-weight: 700; font-size: 11px; color: var(--tc); border: 1px solid var(--tc); }
+.bd-t:hover .car-tip, .bd-t:focus .car-tip, .bd-t:focus-within .car-tip { opacity: 1; transform: translateX(-50%); }
+.bd-fam .bd-tiers .bd-t:first-child .car-tip { left: 0; transform: translateY(4px); }
+.bd-fam .bd-tiers .bd-t:first-child:hover .car-tip, .bd-fam .bd-tiers .bd-t:first-child:focus .car-tip { transform: none; }
+.bd-fam .bd-tiers .bd-t:last-child .car-tip { left: auto; right: 0; transform: translateY(4px); }
+.bd-fam .bd-tiers .bd-t:last-child:hover .car-tip, .bd-fam .bd-tiers .bd-t:last-child:focus .car-tip { transform: none; }
+.bd-recent { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.bd-fam { overflow: visible; }
+.toast-car, .win-trophy .car { width: 96px; height: auto; }
+@media (max-width: 760px) { .bd-tiers .medal { width: 62px; height: auto; } .bd-recent { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
