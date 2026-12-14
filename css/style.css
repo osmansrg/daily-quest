@@ -999,3 +999,13 @@ button.habit.habit-main { border: 1px solid transparent; }
 .bd-fam { overflow: visible; }
 .toast-car, .win-trophy .car { width: 96px; height: auto; }
 @media (max-width: 760px) { .bd-tiers .medal { width: 62px; height: auto; } .bd-recent { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Özet başlığı: mobilde ay seçici tam genişlik, iki düğme altında rapor kartı genişliğinde */
+@media (max-width: 760px) {
+  .sum-head { flex-direction: column; align-items: stretch; }
+  .sum-tools { flex-direction: column; align-items: stretch; gap: 10px; width: 100%; }
+  .month-nav { justify-content: space-between; width: 100%; padding: 4px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+  .month-nav .month-name { flex: 1; text-align: center; }
+  .sum-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+  .sum-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 8px; padding-right: 8px; }
+}

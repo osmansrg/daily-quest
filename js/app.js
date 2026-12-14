@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121411';
-import { carSvg, carInfo } from './cars.js?v=2026121411';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121411';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121411';
+} from './logic.js?v=2026121412';
+import { carSvg, carInfo } from './cars.js?v=2026121412';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121412';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121412';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1603,14 +1603,18 @@ function pageSummary() {
   if (m.badges) hl.push(`${m.badges} rozet kazanıldı`);
   const colors = ['orange', 'blue', 'accent'];
   return `
-  <div class="row between wrap gap16 center">
+  <div class="row between wrap gap16 center sum-head">
     <h1 class="h1">Aylık özet</h1>
-    <div class="row gap8 center">
-      <button class="icon-btn lg" data-action="month" data-delta="-1" aria-label="Önceki ay">‹</button>
-      <span class="month-name">${monLabel(mk, true)}</span>
-      <button class="icon-btn lg" data-action="month" data-delta="1" aria-label="Sonraki ay" ${mk >= cur ? 'disabled' : ''}>›</button>
-      <button class="btn accent-bg" data-action="story">Instagram kartı</button>
-      <a class="btn violet-bg" href="#/yil/${mk.slice(0, 4)}">${mk.slice(0, 4)} Wrapped</a>
+    <div class="row gap8 center sum-tools">
+      <div class="row gap8 center month-nav">
+        <button class="icon-btn lg" data-action="month" data-delta="-1" aria-label="Önceki ay">‹</button>
+        <span class="month-name">${monLabel(mk, true)}</span>
+        <button class="icon-btn lg" data-action="month" data-delta="1" aria-label="Sonraki ay" ${mk >= cur ? 'disabled' : ''}>›</button>
+      </div>
+      <div class="row gap8 center sum-actions">
+        <button class="btn accent-bg" data-action="story">Instagram kartı</button>
+        <a class="btn violet-bg" href="#/yil/${mk.slice(0, 4)}">${mk.slice(0, 4)} Wrapped</a>
+      </div>
     </div>
   </div>
   <section class="card report col gap24">
