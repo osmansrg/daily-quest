@@ -1052,3 +1052,12 @@ button.habit.habit-main { border: 1px solid transparent; }
 .wk-sq { aspect-ratio: 1 / .78; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; }
 .wk-sq .tile-v { font-size: 26px; line-height: 1.1; }
 .wk-sq .trend { align-self: flex-start; }
+
+/* Sağ sütun: Sıradaki rozet ve Son N hafta eşit yükseklik; ısı haritası sabit kare hücreler */
+.eq2 { display: grid; grid-auto-rows: 1fr; gap: 20px; }
+.eq2 > .card { min-height: 0; }
+.heat.fixed { grid-template-columns: repeat(20, 11px); justify-content: space-between; gap: 4px 0; }
+.heat.fixed .heat-col { gap: 4px; }
+.heat.fixed .cell { width: 11px; height: 11px; aspect-ratio: auto; border-radius: 2px; }
+.heat-card { justify-content: space-between; }
+.wk-compact .wk-sq { aspect-ratio: 1 / .72; }

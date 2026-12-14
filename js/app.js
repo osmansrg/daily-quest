@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121418';
-import { carSvg, carInfo } from './cars.js?v=2026121418';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121418';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121418';
+} from './logic.js?v=2026121419';
+import { carSvg, carInfo } from './cars.js?v=2026121419';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121419';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121419';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -700,7 +700,9 @@ function pageToday(st) {
   const quests = S.data.quests.filter((q) => q.active !== false && !(q.kind === 'boundary' && boundaryState(S.data, key).state === 'weekend'));
   const ms = monthStats(S.data, monthKey(today()), today());
   const bl = badgeList(S.data, st, today());
-  const heat = heatmap(S.data, today(), 12);
+  // Masaüstünde kare hücreler sağ sütunu doldursun diye 20 hafta (kart yüksekliği = Sıradaki rozet kartı)
+  const heatWeeks = isMobile() ? 12 : 20;
+  const heat = heatmap(S.data, today(), heatWeeks);
   const focus = weekPlan(S.data, key)?.focus;
   // Mobil: 1) başlık + Dinlen · 2) tam genişlik gün seçici · 3) etiketler (combo, odak)
   // "14 Aralık Pzt" — gün adı kısaltılmış
@@ -795,9 +797,9 @@ function pageToday(st) {
     })(),
     reward: badgeCard(bl),
     heat: `
-      <div class="card col gap12">
-        <span class="label">Son 12 hafta</span>
-        <div class="heat">${heat.map((col) => `<div class="heat-col">${col.map((d) => `<button class="cell ${d.today ? 'today' : ''}" style="background:${d.future ? 'transparent' : d.rest ? 'var(--rest)' : HEAT[d.level]}" data-action="goto" data-key="${d.key}" ${d.future ? 'disabled' : ''} aria-label="${esc(fmtDay(d.key, { day: 'numeric', month: 'long' }))}: ${d.level} işlem, ${dayXp(S.data, S.data.days[d.key], d.key)} XP"></button>`).join('')}</div>`).join('')}</div>
+      <div class="card col gap12 heat-card">
+        <span class="label">Son ${heatWeeks} hafta</span>
+        <div class="heat ${isMobile() ? '' : 'fixed'}">${heat.map((col) => `<div class="heat-col">${col.map((d) => `<button class="cell ${d.today ? 'today' : ''}" style="background:${d.future ? 'transparent' : d.rest ? 'var(--rest)' : HEAT[d.level]}" data-action="goto" data-key="${d.key}" ${d.future ? 'disabled' : ''} aria-label="${esc(fmtDay(d.key, { day: 'numeric', month: 'long' }))}: ${d.level} işlem, ${dayXp(S.data, S.data.days[d.key], d.key)} XP"></button>`).join('')}</div>`).join('')}</div>
       </div>`
   };
   const bottom = `
@@ -856,8 +858,7 @@ function pageToday(st) {
       ${P.seri}
       ${P.challenge}
       ${bossCard()}
-      ${P.reward}
-      ${P.heat}
+      <div class="eq2">${P.reward}${P.heat}</div>
     </aside>
   </div>
   ${bottom}`;
@@ -880,9 +881,9 @@ function weekRow(compact = false) {
   ];
   if (compact) {
     // Masaüstü: Bugün kartının altında, 4 sütunlu kareye yakın kartlar
-    return `<section class="col gap10 wk-compact">
-    <div class="row between baseline gap8"><h2 class="h3">Bu hafta</h2><span class="muted xs">geçen haftanın aynı ${days} günüyle</span></div>
-    <div class="week-sq">${cards.map(([l, v, sub, tr, c, ic]) => `<div class="card wk-sq">
+    return `<section class="card col gap14 wk-compact">
+    <div class="row between baseline gap8"><h2 class="h2">Bu hafta</h2><span class="muted small">Geçen haftanın aynı ${days} günüyle</span></div>
+    <div class="week-sq">${cards.map(([l, v, sub, tr, c, ic]) => `<div class="tile wk-sq">
       <span class="row gap6 center muted small"><span class="${c}">${icon(ic, 16)}</span>${l}</span>
       <strong class="tile-v ${c}">${v}</strong>
       <span class="col gap4"><span class="muted xs">${sub}</span>${tr}</span></div>`).join('')}</div>
