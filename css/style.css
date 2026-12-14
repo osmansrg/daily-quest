@@ -1034,7 +1034,14 @@ button.habit.habit-main { border: 1px solid transparent; }
 .ch-body > .grow { min-width: 0; }
 
 /* Bugün başlığı: gün seçici ortada, günün XP'si rozet */
-.day-nav.d { align-self: center; width: min(460px, 100%); }
-.day-nav.d .day-nav-t { flex-direction: row; justify-content: center; gap: 10px; }
+/* Masaüstü: Bugün | gün seçici (ortada) | etiketler + Dinlen (sağda), hepsi tek satır, 34 px */
+.t-head-d { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 12px; }
+.t-head-d .t-tags { justify-self: end; display: flex; align-items: center; gap: 8px; }
+.day-nav.d { height: 34px; padding: 0 2px; gap: 6px; border-radius: 10px; }
+.day-nav.d .icon-btn { width: 28px; height: 28px; font-size: 16px; border-radius: 8px; }
+.day-nav.d .day-nav-t { flex-direction: row; justify-content: center; gap: 8px; font-size: 13px; white-space: nowrap; padding: 0 4px; }
+.day-nav.d .xp-badge { padding: 2px 8px; font-size: 12px; }
+.t-tags .combo, .t-tags .focus-tag, .t-tags .rest-btn, .t-head .combo, .t-head .focus-tag, .t-head .rest-btn { height: 34px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 8px; line-height: 1; margin: 0; }
+.t-tags .rest-btn { border-radius: 999px; }
 .xp-badge { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); white-space: nowrap; }
 .xp-badge.zero { color: var(--muted); background: transparent; border-color: var(--line2); }
