@@ -87,8 +87,10 @@
 3. Herhangi biri 0 byte ya da 200 değilse: sürüm sorgusunu (`?v=`) artırıp yeniden push et, 1–2'yi tekrarla.
 4. Push'ları seyrek tut: birkaç değişikliği tek commit'te topla; önceki yayın bitmeden yeni push yapma.
 
+- Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
+
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121401).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121402).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

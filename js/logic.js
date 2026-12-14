@@ -201,7 +201,8 @@ export function readDone(data, day) {
 
 export function dayActions(data, day) {
   if (!day) return 0;
-  return ((day.sport || []).length ? 1 : 0) + (readDone(data, day) ? 1 : 0) + (day.quests || []).length;
+  // Her farklı spor kategorisi ayrı işlem (dumbbell + squat = 2); aynı kategoride birden çok kayıt = 1.
+  return new Set((day.sport || []).map((e) => e.cat)).size + (readDone(data, day) ? 1 : 0) + (day.quests || []).length;
 }
 
 // Kitap kilometre taşları: %25 / %50 / %75 geçilince bir kez XP (tarihiyle book.ms içinde saklanır).
