@@ -1,11 +1,11 @@
 import {
   ICONS, UNITS, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  badgeList, newBadges, BADGE_TIERS, insights, INSIGHT_MIN_DAYS, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
+  badgeList, newBadges, BADGE_TIERS, insights, INSIGHT_MIN_DAYS, prestigeInfo, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121405';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121405';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121405';
+} from './logic.js?v=2026121406';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121406';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121406';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -73,7 +73,8 @@ function pixelSvg(grid, colors, size) {
   grid.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${colors[ch]}"/>`; }));
   return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
 }
-const starSvg = (size, tone = 'gold') => pixelSvg(STAR, tone === 'blue' ? { K: '#0D2233', G: '#7FD7FF', L: '#E3F6FF' } : { K: '#2B1E06', G: '#FFD43B', L: '#FFF3A8' }, size);
+const STAR_TONES = { gold: { K: '#2B1E06', G: '#FFD43B', L: '#FFF3A8' }, blue: { K: '#0D2233', G: '#7FD7FF', L: '#E3F6FF' }, violet: { K: '#1E1238', G: '#B79CFF', L: '#EDE3FF' } };
+const starSvg = (size, tone = 'gold') => pixelSvg(STAR, STAR_TONES[tone] || STAR_TONES.gold, size);
 
 // Piksel madalya: kademe rengi (bronz → efsane), kurdele aile rengi, ortada ailenin ikonu.
 const MEDAL = ['..KRRK....KrrK..', '..KRRK....KrrK..', '...KRRK..KrrK...', '....KRRKKrrK....', '.....KKKKKK.....', '...KKLLLLMMKK...',
@@ -265,6 +266,75 @@ function confetti() {
   requestAnimationFrame(step);
 }
 // Kitap bitti penceresi: kapak, süre, XP, yıllık hedef, puan verme. Kapanınca `then` (ör. level atlama) çalışır.
+// ---------- prestige ----------
+const fmtMult = (m) => `×${nf(m, 2)}`;
+function prestigeStars(n, size = 14) {
+  if (!n) return '';
+  const k = Math.min(n, 5);
+  return `<span class="pres-stars" title="Prestige ${n}">${Array.from({ length: k }, () => starSvg(size, 'violet')).join('')}${n > 5 ? `<span class="pix xs">${n}</span>` : ''}</span>`;
+}
+function prestigeAsk() {
+  const st = computeStats(S.data, today());
+  const pi = prestigeInfo(S.data, st, today());
+  if (!pi.eligible || !editable()) return;
+  const el = document.createElement('div');
+  el.className = 'lvup pres-ask';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'Prestige onayı');
+  el.innerHTML = `<div class="lvup-box pres-box">
+    <span class="pix pres-t">YENİDEN DOĞUŞ?</span>
+    <div class="pres-art">${starSvg(96, 'violet')}<span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span></div>
+    <div class="col gap8 pres-list">
+      <div class="row gap8 start"><span class="red">${icon('undo', 16)}</span><span>Level <strong>LV ${st.level} → LV 1</strong> olur, XP çubuğu sıfırlanır.</span></div>
+      <div class="row gap8 start"><span class="accent">${icon('check', 16)}</span><span>Kalıcı XP çarpanın <strong>${fmtMult(pi.mult)} → ${fmtMult(pi.nextMult)}</strong> (yarından itibaren her kazanç).</span></div>
+      <div class="row gap8 start"><span class="violet">${icon('star', 16)}</span><span><strong>${pi.count + 1}. Prestige Yıldızı</strong> kalıcı olarak adının yanına eklenir.</span></div>
+      <div class="row gap8 start"><span class="muted">${icon('shield', 16)}</span><span class="muted">Seri, rozetler, kitaplar, spor ve yatırım verileri olduğu gibi kalır.</span></div>
+    </div>
+    <div class="row gap12 center"><button class="btn pres-no" type="button">Vazgeç</button><button class="btn violet-bg" type="button" data-action="prestigedo">Prestige yap</button></div>
+  </div>`;
+  document.body.appendChild(el);
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('.pres-no') || e.target.closest('[data-action="prestigedo"]')) close(); });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  el.querySelector('.pres-no').focus();
+}
+function prestigeCelebrate(n, mult, from) {
+  const el = document.createElement('div');
+  el.className = 'lvup pres-done';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', `Prestige ${n}`);
+  el.innerHTML = `<div class="lvup-box pres-box">
+    <span class="pix pres-t blink">PRESTIGE ${n}!</span>
+    <div class="pres-art spin">${starSvg(120, 'violet')}<span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span></div>
+    <span class="pix lvup-n"><span class="muted">LV ${from}</span> <span class="lvup-arrow">▶</span> LV 1</span>
+    <span>Kalıcı XP çarpanı: <strong class="violet">${fmtMult(mult)}</strong></span>
+    ${prestigeStars(n, 20)}
+    <button class="btn violet-bg" type="button">Yeni oyun başlasın</button></div>`;
+  document.body.appendChild(el);
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('button')) close(); });
+  el.querySelector('button').focus();
+  SFX.levelup();
+  setTimeout(() => SFX.book(), 1900);
+  confetti();
+  setTimeout(() => confetti(), 1000);
+}
+function prestigeCard(st, compact = false) {
+  const pi = prestigeInfo(S.data, st, today());
+  const pct = Math.min(100, Math.round((st.level / pi.need) * 100));
+  const yearNote = today().slice(5) >= '12-24' ? '' : ' Ayrıca her yıl 24 Aralık\'tan itibaren LV 10+ iken bir kez yapılabilir.';
+  if (compact) {
+    if (!pi.eligible || !editable()) return '';
+    return `<div class="pres-banner" role="status"><span class="pres-banner-art">${starSvg(40, 'violet')}</span><span class="grow"><span class="pix violet pres-bt">PRESTIGE HAZIR!</span><br><span class="small">${pi.reason === 'year' ? 'Yıl sonu geldi.' : `LV ${pi.need} hedefine ulaştın.`} Leveli sıfırla, kalıcı <strong>${fmtMult(pi.nextMult)}</strong> XP çarpanı ve yıldız kazan.</span></span><button class="btn violet-bg sm" data-action="prestigeask">Prestige</button></div>`;
+  }
+  return `<section class="card col gap14 pres-card ${pi.eligible ? 'ready' : ''}">
+    <div class="row between center wrap gap8"><div class="row gap10 center"><h2 class="h3">Prestige</h2>${prestigeStars(pi.count, 16)}</div><span class="pix xs violet">${fmtMult(pi.mult)} XP</span></div>
+    <span class="muted small">LV ${pi.need} olunca leveli sıfırlayıp kalıcı Prestige Yıldızı ve her seferinde <strong>+%${nf(pi.step * 100)}</strong> kalıcı XP bonusu kazanırsın.${yearNote}</span>
+    <div class="col gap6"><div class="row between small"><span>LV ${st.level} / ${pi.need}</span><span class="muted">${pi.eligible ? 'Hazır!' : `${pi.need - st.level} level kaldı`}</span></div><div class="bar violet"><div style="width:${pct}%"></div></div></div>
+    ${pi.eligible && editable() ? `<button class="btn violet-bg" data-action="prestigeask">Prestige yap · ${fmtMult(pi.nextMult)}</button>` : ''}
+    ${pi.list.length ? `<div class="col gap4">${pi.list.map((p, i) => `<div class="list-row"><span class="violet">${starSvg(16, 'violet')}</span><span class="grow">${i + 1}. prestige · LV ${p.level}</span><span class="muted xs">${esc(fmtDay(p.date, { day: 'numeric', month: 'short', year: 'numeric' }))}</span></div>`).join('')}</div>` : ''}
+  </section>`;
+}
 function bookDone(b, then = null) {
   const s = S.data.settings;
   const year = today().slice(0, 4);
@@ -316,7 +386,7 @@ function checkRecord(catId, key, added) {
 function snapshot() {
   const st = computeStats(S.data, today());
   const d = S.data.days[today()];
-  return { complete: todayComplete(), level: st.level, xp: st.xp, pct: st.need ? (st.into / st.need) * 100 : 0, chDone: challengeProgress(S.data, d, challengeFor(S.data, today())).done, combo: comboActive(S.data, d, today()) };
+  return { complete: todayComplete(), prestige: st.prestige, level: st.level, xp: st.xp, pct: st.need ? (st.into / st.need) * 100 : 0, chDone: challengeProgress(S.data, d, challengeFor(S.data, today())).done, combo: comboActive(S.data, d, today()) };
 }
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 // Tıklanan yerden yukarı süzülen "+25 XP" ve küçük piksel parçacıkları.
@@ -373,6 +443,7 @@ function originOf(e, el) {
 }
 function afterChange(b, origin = null) {
   const a = snapshot();
+  if (a.prestige !== b.prestige) { S.pop = null; return; } // prestige kendi kutlamasını yapar
   S.pop = null;
   if (S.msPop) toast({ kind: 'milestone', art: starSvg(56, 'blue'), title: `KİLOMETRE TAŞI<br>%${S.msPop.m}`, sub: `Kitap ilerlemesi · <strong>+${milestoneXp(S.data.settings)} XP</strong>`, sound: SFX.record, ms: 3500 });
   S.msPop = null;
@@ -466,7 +537,7 @@ function header(st, cur) {
     </div>
     <div class="tb-right row gap12 wrap center">
       <span id="status" class="status" data-kind="${S.statusKind}" role="status" title="${esc(S.status)}">${esc(S.status)}</span>
-      <span class="lv pix">LV ${st.level}</span>
+      ${prestigeStars(st.prestige, 12)}<span class="lv pix ${prestigeInfo(S.data, st, today()).eligible ? 'pres-ready' : ''}" title="${st.prestige ? `Prestige ${st.prestige} · kalıcı ${fmtMult(st.xpMult)} XP` : ''}">LV ${st.level}</span>
       <div class="xp ${pct >= 85 ? 'near' : ''}" title="%${pct} · Sonraki seviyeye ${st.need - st.into} XP"><div class="xp-top"><span>XP</span><span>${st.into} / ${st.need} <span class="xp-pct">· %${pct}</span></span></div><div class="bar"><div style="width:${pct}%"></div></div></div>
       ${streakPill(st)}
       <span class="tb-icons row gap8">
@@ -684,6 +755,7 @@ function pageToday(st) {
   if (isMobile()) {
     return `
   ${readonlyBanner()}
+  ${prestigeCard(st, true)}
   <div class="col gap16">
     ${P.seri}
     ${P.challenge}
@@ -697,6 +769,7 @@ function pageToday(st) {
   }
   return `
   ${readonlyBanner()}
+  ${prestigeCard(st, true)}
   <div class="row wrap gap20 stretch dash">
     <section class="card grow2 col gap18 clip">
       ${P.head}
@@ -1326,6 +1399,7 @@ function badgeCard(bl) {
 }
 function pageBadges(st) {
   const bl = badgeList(S.data, st, today());
+  const pres = prestigeCard(st);
   const total = bl.reduce((a, f) => a + f.tiers.length, 0), have = bl.reduce((a, f) => a + f.have, 0);
   const recent = bl.flatMap((f) => f.tiers.filter((t) => t.date).map((t) => ({ f, t }))).sort((a, b) => b.t.date.localeCompare(a.t.date) || b.t.i - a.t.i).slice(0, 8);
   const soon = bl.filter((f) => f.next).sort((a, b) => b.pct - a.pct).slice(0, 3);
@@ -1333,6 +1407,7 @@ function pageBadges(st) {
   return `
   ${readonlyBanner()}
   ${pageTitle('Rozetler', 'Hedeflere ulaştıkça kendiliğinden açılır ve kalıcıdır: değer sonradan düşse de rozet kalır.', `<span class="pix bd-count"><span class="gold">${have}</span> / ${total}</span>`)}
+  ${pres}
   <div class="row wrap gap20 stretch">
     <section class="card grow2 col gap12">
       <span class="label">Son kazanılanlar</span>
@@ -1538,7 +1613,8 @@ function pageAdmin() {
     ['minActionsForDay', 'Günü "tamam" saymak için en az işlem'], ['freezeEvery', 'Freeze kazanımı (her N gün seri)'], ['freezeMax', 'En fazla freeze hakkı'],
     ['levelStep', 'Level eşiği (LV × N XP)'], ['dayEndHour', 'Gün bitiş saati (0–6)'], ['readMinPages', 'Okuma görevi: en az sayfa (kitap)'], ['readMinPercent', 'Okuma görevi: en az % (Kindle)'],
     ['sportXp', 'Spor kaydı XP'], ['bookXp', 'Biten kitap XP'], ['planXp', 'Yatırım planı tutunca XP'], ['yearlyBookGoal', 'Yıllık kitap hedefi'],
-    ['weeklySportDays', 'Haftalık görev: spor günü'], ['weeklyReadDays', 'Haftalık görev: okuma günü'], ['weeklyBonusXp', 'Haftalık görev bonus XP']
+    ['weeklySportDays', 'Haftalık görev: spor günü'], ['weeklyReadDays', 'Haftalık görev: okuma günü'], ['weeklyBonusXp', 'Haftalık görev bonus XP'],
+    ['prestigeLevel', 'Prestige için gereken level'], ['prestigeBonusPct', 'Prestige başına kalıcı XP bonusu (%)']
   ];
   return `
   ${pageTitle('Yönetim', 'Kayıtların private veri reposundaki log.json dosyasına commit edilir.')}
@@ -1650,6 +1726,15 @@ const actions = {
     commit(`spor silindi ${key}`, 600);
   },
   readadd(el) { readProgress(S.data.books.find((b) => b.id === el.dataset.id), Number(el.dataset.delta), route() === 'bugun' ? curDay() : today()); },
+  prestigeask() { prestigeAsk(); },
+  prestigedo() {
+    const st = computeStats(S.data, today());
+    const pi = prestigeInfo(S.data, st, today());
+    if (!pi.eligible) return;
+    S.data.prestige.push({ date: today(), level: st.level, xp: st.xp });
+    commit(`prestige ${pi.count + 1}: LV ${st.level}`);
+    prestigeCelebrate(pi.count + 1, pi.nextMult, st.level);
+  },
   finishbook(el) {
     const b = S.data.books.find((x) => x.id === el.dataset.id);
     if (!b) return;

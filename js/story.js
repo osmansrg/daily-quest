@@ -1,5 +1,5 @@
 // Aylık rapor kartı — Instagram hikâyesi için 1080×1920 PNG (Canvas 2D ile çizilir).
-import { TROPHY, TROPHY_COLORS, monthStats, dayActions, daysInMonth, monthKey, computeStats } from './logic.js?v=2026121405';
+import { TROPHY, TROPHY_COLORS, monthStats, dayActions, daysInMonth, monthKey, computeStats } from './logic.js?v=2026121406';
 
 const W = 1080, H = 1920;
 const C = {
@@ -165,7 +165,7 @@ export function drawStory(canvas, data, mk, today) {
   ctx.fillStyle = C.line;
   ctx.fillRect(96, 1770, W - 192, 3);
   text(ctx, `LV ${st.level}`, 96, 1830, `26px ${PIX}`, C.accent);
-  text(ctx, `${st.streak} gün seri  ·  ${nf(st.xp)} XP`, W - 96, 1828, `600 30px ${BODY}`, C.text, 'right');
+  text(ctx, `${st.streak} gün seri  ·  ${nf(st.xpTotal ?? st.xp)} XP`, W - 96, 1828, `600 30px ${BODY}`, C.text, 'right');
   return canvas;
 }
 

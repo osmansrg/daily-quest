@@ -91,7 +91,8 @@ export const DEFAULT_DATA = () => ({
   settings: {
     minActionsForDay: 2, freezeEvery: 7, freezeMax: 3, dayEndHour: 3, levelStep: 200,
     readMinPages: 20, readMinPercent: 2, sportXp: 25, bookXp: 150, planXp: 50, yearlyBookGoal: 12,
-    weeklySportDays: 3, weeklyReadDays: 4, weeklyBonusXp: 100
+    weeklySportDays: 3, weeklyReadDays: 4, weeklyBonusXp: 100,
+    prestigeLevel: 50, prestigeBonusPct: 10
   },
   sportCats: [
     { id: 'walk', label: 'Yürüyüş', unit: 'km', step: 0.5, icon: 'walk' },
@@ -108,7 +109,8 @@ export const DEFAULT_DATA = () => ({
   days: {},
   books: [],
   goals: [],
-  badges: {}
+  badges: {},
+  prestige: []
 });
 
 // ---------- tarih ----------
@@ -150,7 +152,7 @@ export function normalize(raw) {
   if (raw.version !== 2) return migrateV1(raw);
   const d = { ...base, ...raw };
   d.settings = { ...base.settings, ...(raw.settings || {}) };
-  for (const k of ['sportCats', 'quests', 'books', 'goals']) if (!Array.isArray(d[k])) d[k] = base[k];
+  for (const k of ['sportCats', 'quests', 'books', 'goals', 'prestige']) if (!Array.isArray(d[k])) d[k] = base[k];
   if (!d.days || typeof d.days !== 'object') d.days = {};
   if (!d.badges || typeof d.badges !== 'object' || Array.isArray(d.badges)) d.badges = {};
   for (const b of d.books) if (!b.format) b.format = b.total ? 'paper' : 'kindle';
@@ -344,15 +346,39 @@ export function goalSeries(goal, endMonth, months = 12) {
 }
 
 // ---------- istatistik ----------
+// ---------- prestige ----------
+// Her prestige: { date, level, xp } — xp o anki level XP'si (toplamdan düşülür). Kalıcı çarpan prestige
+// gününden SONRAKİ günlerin kazançlarına uygulanır: 1 + prestigeBonusPct/100 × (o tarihten önceki prestige sayısı).
+export function prestigeMult(data) {
+  const ds = (data.prestige || []).map((p) => p.date).sort();
+  const step = (Number(data.settings.prestigeBonusPct ?? 10) || 0) / 100;
+  return (key) => { let n = 0; for (const d of ds) if (d < key) n += 1; else break; return 1 + step * n; };
+}
+export function prestigeInfo(data, stats, today) {
+  const s = data.settings;
+  const list = data.prestige || [];
+  const need = Number(s.prestigeLevel ?? 50) || 50;
+  const step = (Number(s.prestigeBonusPct ?? 10) || 0) / 100;
+  const levelOk = stats.level >= need;
+  // Yıl sonu: 24 Aralık'tan itibaren, o yıl henüz prestige yapılmadıysa LV 10+ yeterli.
+  const yearOk = today.slice(5) >= '12-24' && !list.some((p) => p.date.slice(0, 4) === today.slice(0, 4)) && stats.level >= 10;
+  return {
+    count: list.length, need, list, step,
+    mult: 1 + step * list.length, nextMult: 1 + step * (list.length + 1),
+    eligible: levelOk || yearOk, reason: levelOk ? 'level' : yearOk ? 'year' : null
+  };
+}
+
 export function computeStats(data, today) {
   const s = data.settings;
   const keys = Object.keys(data.days).sort();
   const first = keys.length && keys[0] < today ? keys[0] : today;
   let streak = 0, longest = 0, freezes = 0, freezesUsed = 0, xp = 0;
+  const pm = prestigeMult(data);
   const weeks = new Set();
   for (let k = first; k <= today; k = addDays(k, 1)) {
     const day = data.days[k];
-    xp += dayXp(data, day, k);
+    xp += dayXp(data, day, k) * pm(k);
     if (dayActions(data, day) >= s.minActionsForDay) {
       streak += 1;
       if (streak % s.freezeEvery === 0) freezes = Math.min(s.freezeMax, freezes + 1);
@@ -361,21 +387,25 @@ export function computeStats(data, today) {
       if (streak > 0 && freezes > 0) { freezes -= 1; freezesUsed += 1; } else streak = 0;
     }
     const ws = weekStart(k);
-    if (!weeks.has(ws)) { weeks.add(ws); if (weekSummary(data, ws).done) xp += s.weeklyBonusXp; }
+    if (!weeks.has(ws)) { weeks.add(ws); if (weekSummary(data, ws).done) xp += s.weeklyBonusXp * pm(k); }
   }
   const booksDone = data.books.filter((b) => b.status === 'done');
-  xp += booksDone.length * s.bookXp;
-  xp += milestoneCount(data) * milestoneXp(s);
+  for (const b of booksDone) xp += s.bookXp * pm(b.finished || '0000');
+  for (const b of data.books) for (const d of Object.values(b.ms || {})) xp += milestoneXp(s) * pm(d);
   let plansHit = 0;
-  for (const g of data.goals) for (const v of Object.values(g.entries || {})) if (g.plan && v >= g.plan) plansHit += 1;
-  xp += plansHit * s.planXp;
+  for (const g of data.goals) for (const [m, v] of Object.entries(g.entries || {})) if (g.plan && v >= g.plan) { plansHit += 1; xp += s.planXp * pm(`${m}-31`); }
+  xp = Math.round(xp);
+  const pres = data.prestige || [];
+  const xpTotal = xp;
+  xp = Math.max(0, xpTotal - pres.reduce((a, p) => a + (Number(p.xp) || 0), 0));
   let weeksDone = 0;
   for (const ws of weeks) if (weekSummary(data, ws).done) weeksDone += 1;
   const lv = levelFromXp(xp, s.levelStep);
   const mk = monthKey(today);
   const sportDaysMonth = keys.filter((k) => k.startsWith(mk) && (data.days[k].sport || []).length).length;
   return {
-    xp, ...lv, streak, longest, freezes, freezesUsed, weeksDone,
+    xp, xpTotal, prestige: pres.length, xpMult: pm('9999'), peakLevel: Math.max(lv.level, ...pres.map((p) => Number(p.level) || 0)),
+    ...lv, streak, longest, freezes, freezesUsed, weeksDone,
     booksDone: booksDone.length,
     booksThisYear: booksDone.filter((b) => (b.finished || '').startsWith(today.slice(0, 4))).length,
     sportDaysMonth
@@ -387,11 +417,12 @@ export function monthStats(data, mk, today) {
   const last = mk === monthKey(today) ? Number(today.slice(8, 10)) : daysInMonth(mk);
   let challenges = 0;
   let active = 0, xp = 0, sportDays = 0, pages = 0, readPct = 0, readDays = 0, best = 0, run = 0;
+  const pm = prestigeMult(data);
   const sport = {};
   for (let i = 1; i <= last; i++) {
     const key = `${mk}-${String(i).padStart(2, '0')}`;
     const day = data.days[key];
-    xp += dayXp(data, day, key);
+    xp += dayXp(data, day, key) * pm(key);
     if (dayActions(data, day) >= s.minActionsForDay) { active += 1; run += 1; best = Math.max(best, run); } else run = 0;
     if (day && (day.sport || []).length) {
       sportDays += 1;
@@ -403,8 +434,9 @@ export function monthStats(data, mk, today) {
     if (readDone(data, day)) readDays += 1;
   }
   const books = data.books.filter((b) => b.status === 'done' && (b.finished || '').startsWith(mk)).length;
-  xp += books * s.bookXp;
-  xp += milestoneCount(data, `${mk}-01`, `${mk}-31`) * milestoneXp(s);
+  xp += books * s.bookXp * pm(`${mk}-31`);
+  xp += milestoneCount(data, `${mk}-01`, `${mk}-31`) * milestoneXp(s) * pm(`${mk}-31`);
+  xp = Math.round(xp);
   const invest = { TRY: 0, USD: 0 };
   let planHit = 0;
   for (const g of data.goals) {
@@ -424,6 +456,7 @@ const trn = (n) => Number(n).toLocaleString('tr-TR');
 export const BADGE_FAMILIES = [
   { id: 'streak', name: 'Seri', icon: 'fire', color: '#FF9F43', fmt: (n) => `${n} gün seri`, steps: [3, 7, 14, 30, 100, 365] },
   { id: 'level', name: 'Seviye', icon: 'star', color: '#B8FF3C', fmt: (n) => `Level ${n}`, steps: [5, 10, 15, 25, 40, 60] },
+  { id: 'prestige', name: 'Yeniden doğuş', icon: 'star', color: '#B79CFF', fmt: (n) => `${n}. prestige`, steps: [1, 2, 3, 5, 10] },
   { id: 'sportDays', name: 'Sporcu', icon: 'gym', color: '#FF9F43', fmt: (n) => `${trn(n)} spor günü`, steps: [10, 30, 100, 200, 365, 500] },
   { id: 'km', name: 'Yolcu', icon: 'walk', color: '#FF9F43', fmt: (n) => `${trn(n)} km`, steps: [10, 50, 100, 250, 500, 1000] },
   { id: 'squat', cat: 'squat', name: 'Squat', icon: 'squat', color: '#FF9F43', fmt: (n) => `${trn(n)} squat`, steps: [500, 2000, 5000, 10000] },
@@ -441,7 +474,7 @@ export const BADGE_FAMILIES = [
 
 export function badgeMetrics(data, stats, today) {
   const m = {
-    streak: stats.longest, level: stats.level, books: stats.booksDone, weeks: stats.weeksDone,
+    streak: stats.longest, level: stats.peakLevel ?? stats.level, prestige: stats.prestige || 0, books: stats.booksDone, weeks: stats.weeksDone,
     sportDays: 0, km: 0, squat: 0, pushup: 0, plank: 0, readDays: 0, challenges: 0, combo: 0, quests: 0, planRun: 0, goalPct: 0
   };
   const kmCats = new Set(data.sportCats.filter((c) => c.unit === 'km').map((c) => c.id));

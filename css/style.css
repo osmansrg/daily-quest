@@ -830,3 +830,28 @@ button.habit.habit-main { border: 1px solid transparent; }
 .bk-star:hover { transform: scale(1.15); }
 @keyframes bk-in { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .bk-box, .bk-t, .bk-cover-wrap { animation: none; } }
+
+/* Prestige */
+.violet { color: var(--violet); }
+.btn.violet-bg { background: var(--violet); color: #0B0C16; }
+.bar.violet > div { background: var(--violet); }
+.pres-stars { display: inline-flex; align-items: center; gap: 2px; color: var(--violet); }
+.pres-stars .trophy { flex: none; }
+.lv.pres-ready { box-shadow: 0 0 0 2px var(--violet), 0 0 12px var(--violet); animation: pres-pulse 1.2s ease-in-out infinite; }
+@keyframes pres-pulse { 50% { box-shadow: 0 0 0 2px var(--violet), 0 0 2px var(--violet); } }
+.pres-card.ready { border-color: var(--violet); box-shadow: 0 0 0 1px var(--violet); }
+.pres-banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: 2px solid var(--violet); border-radius: 14px; background: color-mix(in srgb, var(--violet) 12%, var(--card)); }
+.pres-banner-art { flex: none; animation: trophy-bob .5s steps(2) infinite; }
+.pres-bt { font-size: 12px; }
+.pres-box { border-color: var(--violet); box-shadow: 10px 10px 0 #1E1238; max-width: min(460px, calc(100vw - 32px)); animation: bk-in .45s cubic-bezier(.2, 1.4, .4, 1); }
+.pres-t { font-size: 22px; color: var(--violet); text-shadow: 4px 4px 0 #1E1238; text-align: center; }
+.pres-t.blink { animation: pres-blink .6s steps(2) 6; }
+@keyframes pres-blink { 50% { color: var(--gold); } }
+.pres-art { position: relative; }
+.pres-art.spin .trophy { animation: pres-spin 1.4s steps(8) 2; }
+@keyframes pres-spin { to { transform: rotateY(360deg); } }
+.pres-art .spark { width: 10px; height: 10px; }
+.pres-list { font-size: 14px; text-align: left; align-self: stretch; }
+.pres-list .row > span:first-child { flex: none; padding-top: 1px; }
+.pres-ask, .pres-done { cursor: default; }
+@media (prefers-reduced-motion: reduce) { .pres-box, .pres-t.blink, .pres-art.spin .trophy, .pres-banner-art, .lv.pres-ready { animation: none; } }

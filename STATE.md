@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-14 14:55)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-14 15:15)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -101,6 +101,14 @@
 - `confetti()`: tam ekran canvas (z 70), piksel kare konfeti: iki alt köşe topu + 250 ms sonra ortadan patlama, 3,4 sn, 900 ms sonra ikinci tur. `prefers-reduced-motion` açıksa yok.
 - Ses `SFX.book` = `bookTune()` (Web Audio 8-bit arpej + akor, ≈2,3 sn). Aynı anda gelen rozet / gün tamam sesleri susturulur.
 
+## 14 Ara: Prestige (Yeni Oyun+)
+- Veri: `data.prestige = [{ date, level, xp }]` (`xp` = o anki level XP'si). Ayarlar: `prestigeLevel` (50), `prestigeBonusPct` (10); Yönetim > Kurallar'da.
+- `computeStats`: kazançlar tarihine göre `prestigeMult(data)(key)` ile çarpılır = 1 + bonus × (o tarihten ÖNCE yapılan prestige sayısı) → prestige gününden sonraki günler bonuslu. Gün XP'si, haftalık bonus (haftanın ilk günü), kitap (`finished`), kilometre taşı (`ms` tarihi), plan XP (`ay-31`). `xpTotal` = ömür boyu efektif XP; `xp` = xpTotal − Σ prestige.xp (level XP'si, ≥0). Ayrıca `prestige`, `xpMult`, `peakLevel`. `monthStats.xp` de çarpanlı.
+- Prestige olabilirlik (`prestigeInfo`): level ≥ prestigeLevel, YA DA 24 Aralık'tan itibaren o yıl prestige yapılmadıysa LV 10+.
+- Arayüz: üst barda LV'nin solunda mor piksel yıldızlar (5'ten fazlaysa sayı), hazırken LV hapı mor nabız. Bugün'de "PRESTIGE HAZIR!" şeridi. Rozetler sayfasının başında Prestige kartı (yıldızlar, çarpan, LV x / hedef çubuğu, geçmiş, düğme). Onay penceresi (neler sıfırlanır / kalır) → `prestigedo` → kutlama (PRESTIGE N!, dönen yıldız, fanfar + kitap melodisi, konfeti). `afterChange` prestige değişiminde XP animasyonunu atlar.
+- Rozet: "Yeniden doğuş" ailesi (1, 2, 3, 5, 10 prestige); level ailesi `peakLevel` kullanır.
+- story.js alt satırı `xpTotal` gösterir.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -112,7 +120,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121405).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121406).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
