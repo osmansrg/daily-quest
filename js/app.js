@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, insights, INSIGHT_MIN_DAYS, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121404';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121404';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121404';
+} from './logic.js?v=2026121405';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121405';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121405';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -135,13 +135,41 @@ function fanfare() {
     play(bass, 'triangle', 0.14);
   } catch { /* ses yok */ }
 }
+// Kitap bitti: yükselen arpej + parıltılı tepe + akor (≈2,3 sn).
+function bookTune() {
+  if (!soundOn()) return;
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + 0.03, beat = 0.1;
+    const lead = [[523, 0, 1], [659, 1, 1], [784, 2, 1], [1047, 3, 1], [1319, 4, 1], [1568, 5, 2], [1319, 7, 1], [1568, 8, 1], [2093, 9, 4], [1568, 14, 1], [2093, 15, 8]];
+    const harm = [[659, 9, 4], [784, 15, 8]];
+    const bass = [[131, 0, 3], [165, 3, 3], [196, 6, 3], [262, 9, 5], [131, 15, 8]];
+    const play = (notes, type, vol) => notes.forEach(([f, st, d]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      const a = t0 + st * beat, b = a + d * beat;
+      o.type = type;
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, a);
+      g.gain.exponentialRampToValueAtTime(vol, a + 0.012);
+      g.gain.setValueAtTime(vol, Math.max(a + 0.013, b - 0.06));
+      g.gain.exponentialRampToValueAtTime(0.0001, b);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(a);
+      o.stop(b + 0.02);
+    });
+    play(lead, 'square', 0.07);
+    play(harm, 'square', 0.04);
+    play(bass, 'triangle', 0.14);
+  } catch { /* ses yok */ }
+}
 const SFX = {
   win: () => { if (soundOn()) { try { winSound.currentTime = 0; winSound.play().catch(() => {}); } catch { /* yok */ } } },
   record: () => chip([988, 1319, 1976], 0.08),
   challenge: () => chip([523, 659, 784, 1047], 0.08),
   levelup: fanfare,
   combo: () => chip([659, 880, 1175], 0.07),
-  pip: () => chip([1568], 0.04)
+  pip: () => chip([1568], 0.04),
+  book: bookTune
 };
 
 // Sağdan gelen bildirimler — sırayla gösterilir.
@@ -196,6 +224,86 @@ function levelUp(lv, from = lv - 1) {
   const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
   el.addEventListener('click', close);
   setTimeout(close, 7000);
+}
+// Piksel konfeti: alt köşelerden iki top + ortadan patlama. Hareket azaltma açıksa atlanır.
+function confetti() {
+  if (reduceMotion()) return;
+  const cv = document.createElement('canvas');
+  cv.className = 'confetti';
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  document.body.appendChild(cv);
+  const ctx = cv.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const COLORS = ['#B8FF3C', '#FFD43B', '#7FD7FF', '#FF6FB5', '#FF9F43', '#B79CFF', '#FFFFFF'];
+  const ps = [];
+  const burst = (x, y, n, ang, spread, sp) => {
+    for (let i = 0; i < n; i++) {
+      const a = ang + (Math.random() - 0.5) * spread, v = sp * (0.55 + Math.random() * 0.6);
+      ps.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: 5 + Math.floor(Math.random() * 3) * 2, c: COLORS[i % COLORS.length], r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, w: Math.random() * 6 });
+    }
+  };
+  const k = Math.min(1.2, Math.max(0.7, W / 1100));
+  burst(0, H, 90, -Math.PI / 3.2, 0.7, 19 * k);
+  burst(W, H, 90, -Math.PI + Math.PI / 3.2, 0.7, 19 * k);
+  setTimeout(() => burst(W / 2, H * 0.42, 110, -Math.PI / 2, Math.PI * 2, 11 * k), 250);
+  const t0 = performance.now();
+  const step = (t) => {
+    const age = t - t0;
+    ctx.clearRect(0, 0, W, H);
+    for (const p of ps) {
+      p.vy += 0.32; p.vx *= 0.985; p.vy *= 0.985;
+      p.x += p.vx + Math.sin((age / 180) + p.w); p.y += p.vy; p.r += p.vr;
+      const sx = Math.abs(Math.cos(p.r));
+      ctx.globalAlpha = age > 2600 ? Math.max(0, 1 - (age - 2600) / 800) : 1;
+      ctx.fillStyle = p.c;
+      ctx.fillRect(Math.round(p.x - (p.s * sx) / 2), Math.round(p.y - p.s / 2), Math.max(2, Math.round(p.s * sx)), p.s);
+    }
+    if (age < 3400) requestAnimationFrame(step); else cv.remove();
+  };
+  requestAnimationFrame(step);
+}
+// Kitap bitti penceresi: kapak, süre, XP, yıllık hedef, puan verme. Kapanınca `then` (ör. level atlama) çalışır.
+function bookDone(b, then = null) {
+  const s = S.data.settings;
+  const year = today().slice(0, 4);
+  const nYear = S.data.books.filter((x) => x.status === 'done' && (x.finished || '').startsWith(year)).length;
+  const days = b.started ? Math.round((parseKey(b.finished || today()) - parseKey(b.started)) / 864e5) + 1 : null;
+  const stars = (r) => [1, 2, 3, 4, 5].map((v) => `<button type="button" class="bk-star ${v <= r ? 'on' : ''}" data-action="rate" data-id="${esc(b.id)}" data-v="${v}" aria-label="${v} yıldız">★</button>`).join('');
+  const el = document.createElement('div');
+  el.className = 'lvup bkdone';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', `Kitap bitti: ${b.title}`);
+  el.innerHTML = `<div class="lvup-box bk-box">
+    <span class="pix bk-t">KİTAP BİTTİ!</span>
+    <div class="bk-cover-wrap">${coverBox(b, 'bk-cover')}</div>
+    <div class="col center gap4"><strong class="bk-title">${esc(b.title)}</strong>${b.author ? `<span class="muted small">${esc(b.author)}</span>` : ''}</div>
+    <div class="row gap10 wrap center bk-stats">
+      <span class="bk-chip accent">+${s.bookXp} XP</span>
+      ${days ? `<span class="bk-chip">${days} günde bitti</span>` : ''}
+      <span class="bk-chip blue">${s.yearlyBookGoal ? `${year} hedefi: ${nYear} / ${s.yearlyBookGoal}` : `${year}: ${nYear} kitap`}</span>
+    </div>
+    ${editable() ? `<div class="col center gap6"><span class="muted xs">Puanın?</span><div class="row gap4 bk-stars">${stars(b.rating || 0)}</div></div>` : ''}
+    <button class="btn accent-bg bk-ok" type="button">Harika!</button></div>`;
+  document.body.appendChild(el);
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    el.classList.add('out');
+    setTimeout(() => { el.remove(); if (then) then(); }, 300);
+  };
+  el.addEventListener('click', (e) => {
+    const st = e.target.closest('.bk-star');
+    if (st) { el.querySelectorAll('.bk-star').forEach((x) => x.classList.toggle('on', Number(x.dataset.v) <= Number(st.dataset.v))); return; }
+    if (e.target === el || e.target.closest('.bk-ok')) close();
+  });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  el.querySelector('.bk-ok').focus();
+  SFX.book();
+  confetti();
+  setTimeout(() => confetti(), 900);
 }
 function recordToast(c, total) {
   toast({ kind: 'record', art: starSvg(64), title: 'YENİ REKOR!', sub: `${esc(c.label)}: <strong>${nf(total)} ${esc(c.unit)}</strong> · en iyi günün`, sound: SFX.record });
@@ -270,10 +378,13 @@ function afterChange(b, origin = null) {
   S.msPop = null;
   if (a.xp !== b.xp) { floatXp(a.xp - b.xp, origin); animateXpBar(b, a); }
   const lv = a.level > b.level;
-  if (lv) setTimeout(() => levelUp(a.level, b.level), reduceMotion() ? 0 : 650);
+  const bk = S.bookPop;
+  S.bookPop = null;
+  if (bk) bookDone(bk, lv ? () => levelUp(a.level, b.level) : null);
+  else if (lv) setTimeout(() => levelUp(a.level, b.level), reduceMotion() ? 0 : 650);
   if (!b.combo && a.combo) toast({ kind: 'combo', art: starSvg(64), title: `COMBO<br>${nf(1 + COMBO_BONUS)}×!`, sub: 'Aynı gün spor + okuma: bugünün XP\'si <strong>1,5 katı</strong>', sound: lv ? null : SFX.combo });
   if (!b.chDone && a.chDone) toast({ kind: 'challenge', art: starSvg(64, 'blue'), title: 'MEYDAN OKUMA<br>TAMAM!', sub: 'Bugünün XP\'si <strong>2 katına</strong> çıktı', sound: lv ? null : SFX.challenge });
-  if (!b.complete && a.complete) celebrate(!lv && !(a.chDone && !b.chDone));
+  if (!b.complete && a.complete) celebrate(!bk && !lv && !(a.chDone && !b.chDone));
 }
 function dangerBanner(st) {
   if (!S.data || !editable()) return '';
@@ -303,9 +414,9 @@ function syncBadges() {
   for (const b of fresh) S.data.badges[b.id] = today();
   if (fresh.length > 3) {
     const top = fresh.reduce((a, b) => (b.i > a.i ? b : a));
-    toast({ kind: 'badge', art: medalSvg(top.fam, top.i, 64), title: `${fresh.length} ROZET<br>AÇILDI!`, sub: 'Koleksiyonun güncellendi · <strong>Rozetler</strong>', sound: SFX.record, ms: 5000 });
+    toast({ kind: 'badge', art: medalSvg(top.fam, top.i, 64), title: `${fresh.length} ROZET<br>AÇILDI!`, sub: 'Koleksiyonun güncellendi · <strong>Rozetler</strong>', sound: S.bookPop ? null : SFX.record, ms: 5000 });
   } else {
-    fresh.forEach((b, n) => toast({ kind: 'badge', art: medalSvg(b.fam, b.i, 64), title: 'YENİ ROZET!', sub: `<strong>${esc(b.label)}</strong> · ${esc(b.fam.name)} ${esc(b.tier)}`, sound: n ? null : SFX.record, ms: 4500 }));
+    fresh.forEach((b, n) => toast({ kind: 'badge', art: medalSvg(b.fam, b.i, 64), title: 'YENİ ROZET!', sub: `<strong>${esc(b.label)}</strong> · ${esc(b.fam.name)} ${esc(b.tier)}`, sound: n || S.bookPop ? null : SFX.record, ms: 4500 }));
   }
   return fresh;
 }
@@ -1543,6 +1654,7 @@ const actions = {
     const b = S.data.books.find((x) => x.id === el.dataset.id);
     if (!b) return;
     b.status = 'done'; b.finished = today(); if (b.format !== 'kindle' && b.total) b.page = b.total; b.progress = 100;
+    S.bookPop = b;
     commit(`kitap bitti: ${b.title}`);
   },
   delbook(el) {

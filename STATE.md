@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-14 14:40)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-14 14:55)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -95,6 +95,12 @@
 - Desenler (eşiği geçen gösterilir, `score`a göre sıralı, en fazla 6): spor ↔ okuma korelasyonu (iki yönden güçlü olanı; oran ≥2 ise "N kat", değilse "%X daha yüksek/düşük", fark ≥10 puan, her grupta ≥5 gün); en verimli gün (ort. işlem) ve en çok aksatılan gün (aktif oranı, fark ≥10 puan); en çok spor yapılan gün; hafta sonu ve hafta içi spor (fark ≥15 puan); momentum (son 14 gün ve önceki 14 gün aktif oranı, fark ≥10 puan); aksatılan günün ertesinde geri dönüş oranı (≥4 örnek); kitap bitirme hızı (≥2 kitap, started/finished).
 - `app.js` `insightSection()`: Özet'in en altında, seçili aydan bağımsız. Solda içgörü satırları (`.ins`, metindeki `**x**` kalın), sağda "Haftanın günleri" aktif gün oranı çubukları (en iyi yeşil, en kötü kırmızı).
 
+## 14 Ara: Kitap bitti kutlaması
+- `finishbook` → `S.bookPop = b`; `afterChange` `bookDone(b, then)` açar. Level de atlandıysa level-up penceresi kitap penceresi kapanınca gelir (`then`).
+- `bookDone`: `.lvup.bkdone` pencere; "KİTAP BİTTİ!", 120×180 kapak (eğik, altın ışıltı), başlık/yazar, çipler (+bookXp XP, "N günde bitti" (started varsa), "YYYY hedefi: n / yearlyBookGoal"), 1–5 yıldız puan (`data-action="rate"`, pencerede anında boyanır), "Harika!" / arka plan / Esc kapatır.
+- `confetti()`: tam ekran canvas (z 70), piksel kare konfeti: iki alt köşe topu + 250 ms sonra ortadan patlama, 3,4 sn, 900 ms sonra ikinci tur. `prefers-reduced-motion` açıksa yok.
+- Ses `SFX.book` = `bookTune()` (Web Audio 8-bit arpej + akor, ≈2,3 sn). Aynı anda gelen rozet / gün tamam sesleri susturulur.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -106,7 +112,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121404).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121405).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

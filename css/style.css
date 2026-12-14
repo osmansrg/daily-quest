@@ -813,3 +813,20 @@ button.habit.habit-main { border: 1px solid transparent; }
 .ins-ic { width: 32px; height: 32px; flex: none; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, currentColor 14%, transparent); }
 .ins-week { min-width: 240px; }
 .ins-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; text-align: center; margin-top: -4px; }
+
+/* Kitap bitti */
+.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 70; pointer-events: none; }
+.bkdone { cursor: default; }
+.bk-box { border-color: var(--gold); box-shadow: 10px 10px 0 #3A2A06; max-width: min(420px, calc(100vw - 32px)); text-align: center; animation: bk-in .45s cubic-bezier(.2, 1.4, .4, 1); }
+.bk-t { font-size: 24px; color: var(--gold); text-shadow: 4px 4px 0 #3A2A06; animation: bk-blink .6s steps(2) 5; }
+@keyframes bk-blink { 50% { color: var(--accent); } }
+.bk-cover-wrap { position: relative; animation: trophy-bob .5s steps(2) 6; }
+.bk-cover-wrap::before { content: ''; position: absolute; inset: -18px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--gold) 40%, transparent), transparent 70%); z-index: -1; }
+.bk-cover { width: 120px; height: 180px; border-radius: 8px; object-fit: cover; display: flex; align-items: center; justify-content: center; padding: 10px; color: #0B0C16; font-weight: 700; font-size: 13px; box-shadow: 0 10px 24px rgba(0, 0, 0, .45); transform: rotate(-3deg); }
+.bk-title { font-size: 18px; }
+.bk-chip { padding: 6px 10px; border-radius: 999px; background: var(--deep); font-size: 13px; font-weight: 600; }
+.bk-star { background: none; border: 0; padding: 2px; font-size: 26px; line-height: 1; color: var(--dim); cursor: pointer; transition: transform .1s; }
+.bk-star.on { color: var(--gold); }
+.bk-star:hover { transform: scale(1.15); }
+@keyframes bk-in { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .bk-box, .bk-t, .bk-cover-wrap { animation: none; } }
