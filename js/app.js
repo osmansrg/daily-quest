@@ -3,9 +3,9 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121409';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121409';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121409';
+} from './logic.js?v=2026121410';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121410';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121410';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1775,7 +1775,7 @@ function pageSeason(st) {
   ${pageTitle('Sezon', 'Her 3 ay bir sezon. Sezon sonuna tek büyük hedef koy, boss\'u yen, ödülünü hak et.')}
   <section class="card col gap20 arena ${sp.done ? 'dead' : ''}">
     <div class="row between wrap gap12 center"><span class="pix xs muted">SEZON ${fmtSeason(id)} · ${esc(fmtDay(sp.from, { day: 'numeric', month: 'short' }))} – ${esc(fmtDay(sp.to, { day: 'numeric', month: 'short' }))}</span><span class="muted small">${sp.passed} / ${sp.total} gün · ${sp.left} gün kaldı</span></div>
-    <div class="row wrap gap24 center">
+    <div class="row wrap gap24 center arena-row">
       <div class="col center gap10 boss-wrap"><div class="boss-art ${sp.done ? 'dead' : ''}">${bossSvg(sp.boss, 144, sp.done)}</div><span class="pix boss-name">${esc(sp.boss.name)}</span>
         ${sp.goals.length ? `<div class="bar hp big"><div style="width:${sp.hp}%"></div></div><span class="pix xs ${sp.done ? 'accent' : 'red'}">${sp.done ? 'YENİLDİ!' : `HP %${sp.hp}`}</span>` : ''}</div>
       <div class="col gap12 grow">
