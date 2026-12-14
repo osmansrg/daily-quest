@@ -139,7 +139,7 @@
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
 2. Canlı dosya boyutlarını kontrol et. Çalışma alanından github.io'ya erişim yok; kullanıcının Chrome sekmesinde (Claude in Chrome) şu JS'i çalıştır:
-   `const o=[];for(const f of ['index.html','js/app.js','js/logic.js','js/story.js','js/github.js','js/vendor/qrcode.js','css/style.css']){const r=await fetch('/daily-quest/'+f+'?nc='+Date.now(),{cache:'no-store'});o.push(f+' '+r.status+' '+(await r.text()).length)}o`
+   `const o=[];for(const f of ['index.html','js/app.js','js/logic.js','js/cars.js','js/story.js','js/github.js','js/vendor/qrcode.js','css/style.css']){const r=await fetch('/daily-quest/'+f+'?nc='+Date.now(),{cache:'no-store'});o.push(f+' '+r.status+' '+(await r.text()).length)}o`
 3. Herhangi biri 0 byte ya da 200 değilse: sürüm sorgusunu (`?v=`) artırıp yeniden push et, 1–2'yi tekrarla.
 4. Push'ları seyrek tut: birkaç değişikliği tek commit'te topla; önceki yayın bitmeden yeni push yapma.
 
