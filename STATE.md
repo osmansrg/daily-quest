@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-14 15:15)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-14 15:45)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -109,6 +109,12 @@
 - Rozet: "Yeniden doğuş" ailesi (1, 2, 3, 5, 10 prestige); level ailesi `peakLevel` kullanır.
 - story.js alt satırı `xpTotal` gösterir.
 
+## 14 Ara: Yıl özeti (Wrapped)
+- Rota `#/yil` ya da `#/yil/YYYY` (nav'da yok). Girişler: Özet başlığında "YYYY Wrapped" düğmesi; Bugün'de Aralık ve 1–15 Ocak'ta "YILIN ÖZETİ HAZIR" bandı (yıl sayfası açılınca `dq2.wrapSeen.YYYY` ile gizlenir).
+- `logic.js` `yearStats(data, year, today)`: 1 Ocak → min(31 Aralık, bugün). Aktif gün, en uzun seri, prestige çarpanlı XP, sayfa / Kindle %, okuma günü, km, kategori toplamları, meydan okuma, combo, günlük görev, en iyi gün, aylara göre aktif gün / XP, en verimli hafta günü, biten kitaplar, yıl içi yatırım girişi (TRY/USD) + yıl sonu birikim + plan x/y, yıl sonu level (`computeStats(data, to)`), o yıl kazanılan rozetler, prestige'ler, `statXp`. `yearsWithData` yıl seçici için.
+- `app.js` `pageWrapped()`: her zaman koyu "sinematik" sayfa; hero (dev piksel yıl) + 6 bölüm: 01 Karakter (LV, prestige yıldızları, sınıf, STR/INT/WIS), 02 Okuma (sayfa, kitap rafı), 03 Spor (km, kategori çubukları), 04 Yatırım, 05 Ritim (en uzun seri, 12 ay çubuk), 06 Anlar (en iyi gün, sayaçlar, rozet madalyaları) + kapanış. Bölüm renkleri `t-*` sınıfları (global `.blue` vb. ile çakışmasın diye).
+- Animasyon `wrappedFx()`: IntersectionObserver ile görününce açılır, sayılar `cu()` ile sayarak artar; açılan bölümler `S.wrSeen` ile yeniden çizimde animasyonsuz kalır. Hareket azaltmada animasyon yok.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -120,7 +126,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121406).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121407).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
@@ -131,7 +137,7 @@
 - Ayar anahtarı `dq2.config` (v1 ayarları kullanılmaz).
 
 ## Sıradaki olası adımlar
-- 2026 Yıl Özeti (Wrapped, story PNG).
+- Yıl özeti için Instagram story PNG.
 - PWA (ana ekrana ekle, offline kuyruk).
 - Telegram seri hatırlatıcı (veri reposunda Actions cron).
 - Boss / çok günlük görev zinciri, spor programı, yıllık okuma hedefi, canlı kur, günlük not, JSON/CSV dışa aktarma.

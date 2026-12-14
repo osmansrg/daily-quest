@@ -1,11 +1,11 @@
 import {
   ICONS, UNITS, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  badgeList, newBadges, BADGE_TIERS, insights, INSIGHT_MIN_DAYS, prestigeInfo, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
+  badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121406';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121406';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121406';
+} from './logic.js?v=2026121407';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121407';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121407';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -517,7 +517,7 @@ function setStatus(text, kind) {
 // ---------- iskelet ----------
 const ROUTES = [
   ['bugun', 'Bugün', 'check', 1], ['spor', 'Spor', 'gym', 1], ['okuma', 'Okuma', 'book', 1],
-  ['yatirim', 'Yatırım', 'trend', 1], ['rozetler', 'Rozetler', 'medal', 0], ['ozet', 'Özet', 'chart', 1], ['yonetim', 'Yönetim', 'gear', 0]
+  ['yatirim', 'Yatırım', 'trend', 1], ['rozetler', 'Rozetler', 'medal', 0], ['ozet', 'Özet', 'chart', 1], ['yil', 'Yıl özeti', 'star', 0], ['yonetim', 'Yönetim', 'gear', 0]
 ];
 function route() {
   let r = (location.hash.replace(/^#\/?/, '') || 'bugun').split('/')[0];
@@ -532,7 +532,7 @@ function header(st, cur) {
     <div class="tb-left row gap24 wrap center">
       <a class="logo" href="#/bugun" title="Bugün">DAILY QUEST</a>
       <nav class="nav" aria-label="Sayfalar">
-        ${ROUTES.filter(([id]) => id !== 'yonetim').map(([id, label, ic, mob]) => `<a href="#/${id}" class="${id === cur ? 'on' : ''}" data-m="${mob}" ${id === cur ? 'aria-current="page"' : ''}>${icon(ic, 20, 'class="nav-ic"')}<span>${label}</span></a>`).join('')}
+        ${ROUTES.filter(([id]) => id !== 'yonetim' && id !== 'yil').map(([id, label, ic, mob]) => `<a href="#/${id}" class="${id === cur ? 'on' : ''}" data-m="${mob}" ${id === cur ? 'aria-current="page"' : ''}>${icon(ic, 20, 'class="nav-ic"')}<span>${label}</span></a>`).join('')}
       </nav>
     </div>
     <div class="tb-right row gap12 wrap center">
@@ -756,6 +756,7 @@ function pageToday(st) {
     return `
   ${readonlyBanner()}
   ${prestigeCard(st, true)}
+  ${wrappedBanner()}
   <div class="col gap16">
     ${P.seri}
     ${P.challenge}
@@ -770,6 +771,7 @@ function pageToday(st) {
   return `
   ${readonlyBanner()}
   ${prestigeCard(st, true)}
+  ${wrappedBanner()}
   <div class="row wrap gap20 stretch dash">
     <section class="card grow2 col gap18 clip">
       ${P.head}
@@ -1550,6 +1552,7 @@ function pageSummary() {
       <span class="month-name">${monLabel(mk, true)}</span>
       <button class="icon-btn lg" data-action="month" data-delta="1" aria-label="Sonraki ay" ${mk >= cur ? 'disabled' : ''}>›</button>
       <button class="btn accent-bg" data-action="story">Instagram kartı</button>
+      <a class="btn violet-bg" href="#/yil/${mk.slice(0, 4)}">${mk.slice(0, 4)} Wrapped</a>
     </div>
   </div>
   <section class="card report col gap24">
@@ -1603,6 +1606,114 @@ function insightSection() {
       </div>
     </div>
   </section>`;
+}
+
+// ---------- Yıl özeti (Wrapped) ----------
+const WRAP_SEEN = 'dq2.wrapSeen.';
+// Aralık ve 1–15 Ocak'ta Bugün'de bir kez görünen bant (yıl sayfası açılınca kaybolur).
+function wrappedBanner() {
+  const t = today(), md = t.slice(5);
+  const year = md >= '12-01' ? t.slice(0, 4) : md <= '01-15' ? String(Number(t.slice(0, 4)) - 1) : null;
+  if (!year || !Object.keys(S.data.days).some((k) => k.startsWith(year))) return '';
+  try { if (localStorage.getItem(WRAP_SEEN + year)) return ''; } catch { /* yok */ }
+  return `<a class="wr-banner" href="#/yil/${year}"><span class="pix wr-banner-y">${year}</span><span class="grow"><span class="pix xs violet">YILIN ÖZETİ HAZIR</span><br><span class="small">Sayfalar, kilometreler, birikim ve seviyen tek sayfada.</span></span><span class="btn violet-bg sm">Aç ›</span></a>`;
+}
+// data-to: hedef sayı, data-dec: ondalık, data-pre/data-suf: ön/son ek. Görünür olunca sayılır.
+const cu = (v, dec = 0, pre = '', suf = '') => `<span class="cu" data-to="${Number(v) || 0}" data-dec="${dec}" data-pre="${esc(pre)}" data-suf="${esc(suf)}">${esc(pre)}${nf(v, dec)}${esc(suf)}</span>`;
+function wrappedFx() {
+  try { localStorage.setItem(WRAP_SEEN + (location.hash.split('/')[2] || today().slice(0, 4)), '1'); } catch { /* yok */ }
+  const secs = [...app.querySelectorAll('.wr-sec, .wr-hero')];
+  // Yeniden çizimde (ör. kayıt, tema) daha önce açılan bölümler animasyonsuz görünür kalsın.
+  const key = location.hash;
+  if (S.wrKey !== key) { S.wrKey = key; S.wrSeen = new Set(); }
+  const run = (el) => {
+    const idx = secs.indexOf(el);
+    if (S.wrSeen.has(idx)) { el.classList.add('in', 'now'); return; }
+    S.wrSeen.add(idx);
+    el.classList.add('in');
+    el.querySelectorAll('.cu').forEach((c) => {
+      const to = Number(c.dataset.to), dec = Number(c.dataset.dec), pre = c.dataset.pre, suf = c.dataset.suf;
+      if (reduceMotion() || !to) return;
+      const t0 = performance.now(), dur = 1400;
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+        c.textContent = pre + nf(to * e, dec) + suf;
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  };
+  if (!('IntersectionObserver' in window) || reduceMotion()) { secs.forEach((el) => el.classList.add('in')); return; }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { run(e.target); io.unobserve(e.target); } }), { threshold: 0.25 });
+  secs.forEach((el, i) => { if (S.wrSeen.has(i)) run(el); else io.observe(el); });
+}
+function pageWrapped() {
+  const years = yearsWithData(S.data, today());
+  const req = location.hash.split('/')[2];
+  const year = years.includes(req) ? req : today().slice(0, 4);
+  const y = yearStats(S.data, year, today());
+  const cls = charClass(y.stats);
+  const totStat = Math.max(1, y.stats.STR + y.stats.INT + y.stats.WIS);
+  const sec = (n, tone, label, body) => `<section class="wr-sec t-${tone}"><span class="pix wr-k">${String(n).padStart(2, '0')} · ${label}</span>${body}</section>`;
+  const catMax = Math.max(1, ...y.cats.map((c) => c.sessions));
+  const fav = y.cats[0] ? cat(y.cats[0].id) : null;
+  const monMax = Math.max(1, ...y.months.map((m) => m.active));
+  const medals = y.badges.map((id) => { const [fid, t] = id.split(':'); const f = BADGE_FAMILIES.find((x) => x.id === fid); const i = f ? f.steps.indexOf(Number(t)) : -1; return f && i >= 0 ? { f, i, label: f.fmt(Number(t)) } : null; })
+    .filter(Boolean).sort((a, b) => b.i - a.i).slice(0, 14);
+  const hasInvest = y.invest.TRY || y.invest.USD;
+  const ratio = Math.round((y.active / Math.max(1, y.days)) * 100);
+  return `
+  <div class="wr">
+    <section class="wr-hero">
+      <span class="pix wr-k">DAILY QUEST · YILIN ÖZETİ</span>
+      <h1 class="pix wr-year">${year}</h1>
+      <p class="wr-lead">${y.days} günün <strong>${y.active}</strong> günü aktif geçti · %${ratio}</p>
+      ${y.partial ? `<span class="muted small">Yıl devam ediyor · ${esc(fmtDay(y.to, { day: 'numeric', month: 'long' }))} itibarıyla</span>` : ''}
+      ${years.length > 1 ? `<div class="row gap8 wrap center">${years.map((yy) => `<a class="chip ${yy === year ? 'on' : ''}" href="#/yil/${yy}">${yy}</a>`).join('')}</div>` : ''}
+      <span class="wr-down" aria-hidden="true">▼</span>
+    </section>
+
+    ${sec(1, 'violet', 'KARAKTER', `
+      <div class="wr-big">${prestigeStars(y.prestige, 26)}<span class="pix wr-lv">LV ${cu(y.level)}</span></div>
+      <p class="wr-sub">Bu yıl ${cu(y.xp, 0, '', ' XP')} kazandın${y.prestiges.length ? ` · ${y.prestiges.length} kez yeniden doğdun (${fmtMult(y.xpMult)})` : ''}.</p>
+      <div class="wr-class" style="color:${cls.c}">${icon(cls.icon, 22)}<span class="pix">${esc(cls.name)}</span></div>
+      <div class="wr-stats">${STATS.map(([k, n, , c]) => `<div class="col gap6"><div class="row between small"><span><strong>${k}</strong> <span class="muted">${n}</span></span><span>${nf(y.stats[k], 0)} XP</span></div><div class="bar"><div style="width:${Math.round((y.stats[k] / totStat) * 100)}%;background:${c}"></div></div></div>`).join('')}</div>`)}
+
+    ${sec(2, 'blue', 'OKUMA', `
+      <div class="wr-big"><span class="wr-num">${cu(y.pages)}</span><span class="wr-unit">sayfa</span></div>
+      <p class="wr-sub">${y.readPct ? `Kindle'da ayrıca toplam %${nf(y.readPct, 0)} ilerleme · ` : ''}${y.readDays} okuma günü · <strong>${y.books.length} kitap</strong> bitti</p>
+      ${y.books.length ? `<div class="wr-shelf">${y.books.map((b, i) => `<div class="wr-book" style="--i:${i}">${coverBox(b, 'wr-cover')}<span class="xs">${esc(b.title)}</span>${b.rating ? `<span class="xs gold">${'★'.repeat(b.rating)}</span>` : ''}</div>`).join('')}</div>` : '<span class="muted small">Bu yıl bitirilen kitap yok.</span>'}`)}
+
+    ${sec(3, 'orange', 'SPOR', `
+      <div class="wr-big"><span class="wr-num">${cu(y.km, 1)}</span><span class="wr-unit">km</span></div>
+      <p class="wr-sub">${y.sportDays} spor günü${fav ? ` · favorin <strong>${esc(fav.label)}</strong> (${y.cats[0].sessions} seans)` : ''}</p>
+      <div class="wr-cats">${y.cats.slice(0, 6).map((c) => { const cc = cat(c.id); return `<div class="row gap12 center small"><span class="w120">${esc(cc.label)}</span><div class="bar grow"><div style="width:${Math.round((c.sessions / catMax) * 100)}%;background:var(--orange)"></div></div><span class="w120 right muted">${nf(c.total)} ${esc(cc.unit)}</span></div>`; }).join('') || '<span class="muted small">Bu yıl spor kaydı yok.</span>'}</div>`)}
+
+    ${sec(4, 'gold', 'YATIRIM', hasInvest ? `
+      <div class="wr-big wrap">${y.invest.TRY ? `<span class="wr-num">${cu(y.invest.TRY, 0, '₺')}</span>` : ''}${y.invest.USD ? `<span class="wr-num">${cu(y.invest.USD, 0, '$')}</span>` : ''}</div>
+      <p class="wr-sub">bu yıl kenara koydun · yıl sonu toplam birikim <strong>${[y.saved.TRY ? money('TRY', y.saved.TRY) : '', y.saved.USD ? money('USD', y.saved.USD) : ''].filter(Boolean).join(' · ')}</strong></p>
+      ${y.planMonths ? `<p class="wr-sub">Aylık plan <strong>${y.planHit} / ${y.planMonths}</strong> kez tuttu.</p>` : ''}` : '<p class="wr-sub muted">Bu yıl yatırım girişi yok.</p>')}
+
+    ${sec(5, 'accent', 'RİTİM', `
+      <div class="wr-big"><span class="wr-num">${cu(y.best)}</span><span class="wr-unit">gün</span></div>
+      <p class="wr-sub">en uzun serin${y.bestMonth ? ` · en güçlü ay <strong>${MONTH_FULL[Number(y.bestMonth.mk.slice(5)) - 1]}</strong>` : ''}${y.bestWd ? ` · en verimli gün <strong>${['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'][y.bestWd.i]}</strong>` : ''}</p>
+      <div class="bars sm wr-months">${y.months.map((m) => `<div class="bar-col" title="${esc(`${monLabel(m.mk, true)}: ${m.active} aktif gün · ${nf(m.xp, 0)} XP`)}"><span class="muted xs">${m.active || ''}</span><div class="bar-v" style="height:${Math.max(3, Math.round((m.active / monMax) * 120))}px;background:${y.bestMonth && m.mk === y.bestMonth.mk ? '#B8FF3C' : '#2E3452'}"></div><span class="xs muted">${MON[Number(m.mk.slice(5)) - 1]}</span></div>`).join('')}</div>`)}
+
+    ${sec(6, 'pink', 'ANLAR', `
+      <div class="wr-tiles">
+        ${y.topDay && y.topDay.xp ? `<div class="wr-tile"><span class="muted xs">En iyi gün</span><strong class="wr-tv">${esc(fmtDay(y.topDay.key, { day: 'numeric', month: 'long' }))}</strong><span class="xs">${nf(y.topDay.xp, 0)} XP · ${y.topDay.actions} işlem</span></div>` : ''}
+        <div class="wr-tile"><span class="muted xs">Meydan okuma</span><strong class="wr-tv">${cu(y.challenges)}</strong><span class="xs">tamamlandı (2× XP)</span></div>
+        <div class="wr-tile"><span class="muted xs">Combo günü</span><strong class="wr-tv">${cu(y.combos)}</strong><span class="xs">spor + okuma aynı gün</span></div>
+        <div class="wr-tile"><span class="muted xs">Günlük görev</span><strong class="wr-tv">${cu(y.quests)}</strong><span class="xs">kez tamamlandı</span></div>
+      </div>
+      ${medals.length ? `<p class="wr-sub"><strong>${y.badges.length} rozet</strong> kazandın</p><div class="wr-medals">${medals.map((m, i) => `<span style="--i:${i}" title="${esc(`${m.f.name} · ${BADGE_TIERS[m.i]} — ${m.label}`)}">${medalSvg(m.f, m.i, 48, 'got')}</span>`).join('')}</div>` : ''}`)}
+
+    <section class="wr-sec wr-outro">
+      <span class="pix wr-k">SON</span>
+      <h2 class="pix wr-bye">SIRADA ${Number(year) + 1} VAR</h2>
+      <div class="row gap12 center wrap"><a class="btn violet-bg" href="#/ozet">Aylık özete dön</a><button class="btn" type="button" data-action="totop">Başa dön ▲</button></div>
+    </section>
+  </div>`;
 }
 
 // ---------- Yönetim ----------
@@ -1674,11 +1785,12 @@ function render() {
   if (!S.data) return;
   const st = computeStats(S.data, today());
   const r = route();
-  const pages = { bugun: pageToday, spor: pageSport, okuma: pageReading, yatirim: pageInvest, rozetler: pageBadges, ozet: pageSummary, yonetim: pageAdmin };
+  const pages = { bugun: pageToday, spor: pageSport, okuma: pageReading, yatirim: pageInvest, rozetler: pageBadges, yil: pageWrapped, ozet: pageSummary, yonetim: pageAdmin };
   const danger = dangerBanner(st);
   document.title = danger ? '⚠ Seri tehlikede · Daily Quest' : 'Daily Quest';
   app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}<div id="danger-slot">${danger}</div>${pages[r](st)}</div>`;
   if (r === 'okuma' || r === 'bugun') sampleCovers();
+  if (r === 'yil') wrappedFx();
   hideChartTip();
   if (S.modal && r === 'yatirim') app.querySelector('.modal [data-autofocus]')?.focus();
   if (S.modal && r !== 'yatirim') S.modal = null;
@@ -1700,9 +1812,10 @@ function setQuestCount(q, value) {
 }
 
 // ---------- olaylar ----------
-const READ_ONLY_OK = new Set(['wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'quickset', 'timercancel', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide', 'goalmodal', 'modalclose', 'delgoalno', 'logall', 'logcancel']);
+const READ_ONLY_OK = new Set(['totop', 'wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'quickset', 'timercancel', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide', 'goalmodal', 'modalclose', 'delgoalno', 'logall', 'logcancel']);
 
 const actions = {
+  totop() { scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); },
   day(el) { const n = addDays(curDay(), Number(el.dataset.delta)); S.viewDay = n >= today() ? null : n; render(); },
   goto(el) { S.viewDay = el.dataset.key === today() ? null : el.dataset.key; location.hash = '#/bugun'; render(); scrollTo({ top: 0, behavior: 'smooth' }); },
   quickcat(el) { if (S.timer) return; S.quickCat = el.dataset.id; S.quickAmt = null; render(); },

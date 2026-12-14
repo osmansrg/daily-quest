@@ -670,3 +670,77 @@ export function insights(data, today, span = 90) {
   items.sort((a, b) => b.score - a.score);
   return { days: n, need: 0, items: items.slice(0, 6), week };
 }
+
+// ---------- yıl özeti (Wrapped) ----------
+export function yearsWithData(data, today) {
+  const ys = new Set(Object.keys(data.days).map((k) => k.slice(0, 4)));
+  ys.add(today.slice(0, 4));
+  return [...ys].sort();
+}
+export function yearStats(data, year, today) {
+  const s = data.settings;
+  const from = `${year}-01-01`, to = `${year}-12-31` < today ? `${year}-12-31` : today;
+  const pm = prestigeMult(data);
+  const kmCats = new Set(data.sportCats.filter((c) => c.unit === 'km').map((c) => c.id));
+  const months = Array.from({ length: 12 }, (_, i) => ({ mk: `${year}-${String(i + 1).padStart(2, '0')}`, active: 0, xp: 0 }));
+  const wd = Array.from({ length: 7 }, () => ({ n: 0, act: 0 }));
+  const cats = {};
+  let days = 0, active = 0, run = 0, best = 0, xp = 0, pages = 0, readPct = 0, readDays = 0, sportDays = 0, km = 0;
+  let challenges = 0, combos = 0, quests = 0, topDay = null;
+  for (let k = from; k <= to; k = addDays(k, 1)) {
+    const d = data.days[k];
+    days += 1;
+    const act = dayActions(data, d);
+    const w = (parseKey(k).getDay() + 6) % 7;
+    wd[w].n += 1; wd[w].act += act;
+    const isActive = act >= s.minActionsForDay;
+    if (isActive) { active += 1; run += 1; best = Math.max(best, run); } else if (k !== today) run = 0;
+    if (!d) continue;
+    const dx = Math.round(dayXp(data, d, k) * pm(k));
+    xp += dx;
+    const m = months[Number(k.slice(5, 7)) - 1];
+    m.xp += dx; if (isActive) m.active += 1;
+    if (!topDay || dx > topDay.xp) topDay = { key: k, xp: dx, actions: act };
+    pages += d.pages || 0; readPct += d.readPct || 0;
+    if (readDone(data, d)) readDays += 1;
+    const sp = d.sport || [];
+    if (sp.length) sportDays += 1;
+    for (const e of sp) {
+      const a = Number(e.amount) || 0;
+      (cats[e.cat] ||= { total: 0, sessions: 0 });
+      cats[e.cat].total += a; cats[e.cat].sessions += 1;
+      if (kmCats.has(e.cat)) km += a;
+    }
+    if (challengeProgress(data, d, challengeFor(data, k)).done) challenges += 1;
+    if (comboActive(data, d, k)) combos += 1;
+    quests += (d.quests || []).length;
+  }
+  const books = data.books.filter((b) => b.status === 'done' && (b.finished || '') >= from && (b.finished || '') <= to + 'z')
+    .sort((a, b) => a.finished.localeCompare(b.finished));
+  for (const b of books) { const m = months[Number(b.finished.slice(5, 7)) - 1]; const bx = Math.round(s.bookXp * pm(b.finished)); m.xp += bx; xp += bx; }
+  const invest = { TRY: 0, USD: 0 }, saved = { TRY: 0, USD: 0 };
+  let planHit = 0, planMonths = 0;
+  for (const g of data.goals) {
+    for (const [mk, v] of Object.entries(g.entries || {})) {
+      if (mk.slice(0, 4) !== year) continue;
+      invest[g.currency] = (invest[g.currency] || 0) + (Number(v) || 0);
+      if (g.plan) { planMonths += 1; if (v >= g.plan) planHit += 1; }
+    }
+    // Yıl sonundaki birikim: başlangıç + yıl sonuna kadarki girişler
+    saved[g.currency] = (saved[g.currency] || 0) + (Number(g.initial) || 0) +
+      Object.entries(g.entries || {}).filter(([mk]) => mk <= `${year}-12`).reduce((a, [, v]) => a + (Number(v) || 0), 0);
+  }
+  const end = computeStats(data, to);
+  const badges = Object.entries(data.badges || {}).filter(([, d]) => String(d).startsWith(year)).map(([id]) => id);
+  const prestiges = (data.prestige || []).filter((p) => p.date.startsWith(year));
+  const bestMonth = months.reduce((a, m) => (m.xp > a.xp ? m : a), months[0]);
+  const wdAvg = wd.map((x, i) => ({ i, avg: x.n ? x.act / x.n : 0, n: x.n }));
+  const bestWd = wdAvg.filter((x) => x.n).sort((a, b) => b.avg - a.avg)[0] || null;
+  const catList = Object.entries(cats).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.sessions - a.sessions);
+  return {
+    year, from, to, days, active, best, xp, pages, readPct, readDays, sportDays, km, cats: catList, challenges, combos, quests,
+    topDay, books, invest, saved, planHit, planMonths, months, bestMonth: bestMonth.xp ? bestMonth : null, bestWd,
+    level: end.level, prestige: end.prestige, xpMult: end.xpMult, peakLevel: end.peakLevel, badges, prestiges,
+    stats: statXp(data, from, to), partial: to !== `${year}-12-31`
+  };
+}
