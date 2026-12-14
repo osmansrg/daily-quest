@@ -79,6 +79,14 @@
 - Karakter statları: radar altında sınıf rozeti (`charClass`: STR Vanguard/Atlet, INT Scholar/Bilgin, WIS Sage/Stratejist, dengeli All-Rounder/Paladin, boş Çırak). Köşelerde hover/odak ipucu (bu ay, toplam XP, Lv, sonraki levele kalan). Kesikli karşılaştırma: geçen ay, yoksa tüm zamanların aylık ortalaması.
 - Not: `node --check` ES modülünü yakalamıyor; `node --experimental-default-type=module --check js/app.js` kullan.
 
+## Yayın kontrolü (her push'tan sonra ZORUNLU)
+14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
+1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
+2. Canlı dosya boyutlarını kontrol et. Çalışma alanından github.io'ya erişim yok; kullanıcının Chrome sekmesinde (Claude in Chrome) şu JS'i çalıştır:
+   `const o=[];for(const f of ['index.html','js/app.js','js/logic.js','js/story.js','js/github.js','js/vendor/qrcode.js','css/style.css']){const r=await fetch('/daily-quest/'+f+'?nc='+Date.now(),{cache:'no-store'});o.push(f+' '+r.status+' '+(await r.text()).length)}o`
+3. Herhangi biri 0 byte ya da 200 değilse: sürüm sorgusunu (`?v=`) artırıp yeniden push et, 1–2'yi tekrarla.
+4. Push'ları seyrek tut: birkaç değişikliği tek commit'te topla; önceki yayın bitmeden yeni push yapma.
+
 ## Çalışma notları
 - Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121401).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
