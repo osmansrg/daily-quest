@@ -926,3 +926,53 @@ button.habit.habit-main { border: 1px solid transparent; }
 .win-toast.boundary { border-color: #7FD7FF; }
 .win-toast.boundary .win-title { color: #7FD7FF; }
 @media (prefers-reduced-motion: reduce) { .habit.bnd.open { animation: none; } }
+
+/* Dinlenme günü */
+:root { --rest: #33507A; }
+:root[data-theme="light"] { --rest: #9DB8E0; }
+.rest-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+.rest-btn:hover { color: var(--text); border-color: var(--line2); }
+.rest-btn.on { color: #7FD7FF; border-color: #7FD7FF; background: color-mix(in srgb, #7FD7FF 12%, transparent); }
+.rest-banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; border: 1px solid color-mix(in srgb, #7FD7FF 50%, transparent); background: linear-gradient(110deg, color-mix(in srgb, #7FD7FF 12%, var(--card)), var(--card)); }
+.rest-ic { color: #7FD7FF; display: flex; }
+.rest-t { color: #7FD7FF; }
+.focus-tag { font-family: 'Press Start 2P', monospace; font-size: 9px; padding: 5px 7px; border-radius: 6px; background: color-mix(in srgb, var(--violet) 18%, transparent); color: var(--violet); }
+
+/* Pazar muhasebesi */
+.rev-banner { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
+.rev-ic { color: var(--accent); display: flex; }
+.rev { cursor: default; }
+.rev-box { align-items: stretch; gap: 16px; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; text-align: left; border-color: var(--accent); }
+.rev-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; align-items: end; min-height: 130px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.rev-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+.rev-day .bar-v { width: 100%; max-width: 40px; background: var(--line2); }
+.rev-day.best .bar-v { background: var(--accent); } .rev-day.worst .bar-v { background: var(--red); } .rev-day.rest .bar-v { background: var(--rest); }
+.rev-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.rev-opt { --c: var(--accent); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--deep); color: var(--text); text-align: left; cursor: pointer; }
+.rev-opt:hover { border-color: var(--line2); }
+.rev-opt.on { border-color: var(--c); background: color-mix(in srgb, var(--c) 12%, var(--deep)); }
+.rev-nav { padding-top: 4px; }
+.rev-dots { display: flex; gap: 6px; } .rev-dots i { width: 8px; height: 8px; border-radius: 2px; background: var(--line2); } .rev-dots i.on { background: var(--accent); }
+
+/* Sezon */
+.bar.hp { height: 10px; } .bar.hp > div { background: linear-gradient(90deg, #FF4D4D, #FF7A45); }
+.bar.hp.big { width: 180px; height: 14px; border-radius: 4px; }
+.boss-mini.dead { opacity: .8; }
+.arena { border: 2px solid var(--line2); }
+.arena.dead { border-color: var(--accent); }
+.boss-wrap { min-width: 200px; }
+.boss-art { animation: trophy-bob .7s steps(2) infinite; filter: drop-shadow(6px 6px 0 rgba(0, 0, 0, .35)); }
+.boss-art.dead { animation: none; transform: rotate(90deg) translateX(10px); opacity: .85; }
+.boss-art.dead.shake { animation: boss-fall 1.2s steps(6) both; }
+@keyframes boss-fall { 0% { transform: none; } 30% { transform: translateX(-6px); } 45% { transform: translateX(6px); } 100% { transform: rotate(90deg) translateX(10px); } }
+.boss-name { font-size: 13px; }
+.season-goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.sg-row { display: flex !important; flex-direction: row !important; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; cursor: pointer; }
+.sg-row.on, .sg-row:has(input:checked) { border-color: var(--accent); }
+.sg-in { width: 96px !important; }
+.sg-ic { display: inline-flex; color: var(--muted); }
+.w40 { width: 40px; flex: none; }
+.reward-box { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--deep); border: 1px dashed var(--line2); }
+.reward-box.ready { border: 2px solid var(--gold); }
+.boss-box { border-color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .boss-art, .boss-art.dead.shake { animation: none; } }

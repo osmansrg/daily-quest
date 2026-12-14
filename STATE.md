@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-14 16:05)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-14 16:40)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -122,6 +122,13 @@
 - Bugün şeridi (yalnız bugün): before = sönük "17:30 · 02s 49dk"; open = parlayan "İşi kapattım · N dk · +20" (`data-action="boundary"`, toast "SINIR MUHAFIZI!" + ses); done = saat + check (dokununca geri alır); missed = "kaçtı". Geçmiş günlerde normal görev gibi işaretlenir. `tickCountdowns` durum değişince yeniden çizer.
 - Rozet ailesi "Sınır Muhafızı" (1, 5, 20, 50, 100, 250 gün). İçgörü: zamanında kapattığın hafta içi günlerde aktif gün oranı ile diğerleri.
 
+## 14 Ara: Sezon boss'ları, Pazar muhasebesi, Dinlenme günü
+- **Merkezi kurallar** (`logic.js`): `minActions(data, key)` (hafta planı varsa onun `min`'i, yoksa `minActionsForDay`), `isActive(data, key)`, `isRest(day)`. Tüm seri / aktif gün hesapları (computeStats, monthStats, weekCompare, insights, yearStats, seasonProgress) bunları kullanır.
+- **Dinlenme günü**: `day.rest = true`. `dayXp` = 0, statXp atlar; seri ne artar ne bozulur (freeze harcanmaz); insights'ta sayılmaz; heatmap'te `--rest` rengi. Bugün başlığında "Dinlen" düğmesi (`data-action="rest"`, görüntülenen gün), dinlenme bandı + "Geri al". `cleanupDay` rest'li günü silmez; dinlenme günü kutlama tetiklemez.
+- **Pazar muhasebesi**: `data.weeks[pazartesi] = { min, focus, at }`. Bant: Pazar 17:00+ (gelecek hafta) ya da Pzt–Salı (bu hafta) planlanmadıysa. `reviewOpen(wk)` 3 adım: 1) geçen hafta günlük XP çubukları, en iyi / en zayıf gün + ilk 2 içgörü; 2) en az işlem (yoğun = ayar−1, normal, güçlü = ayar+1); 3) odak STR / INT / CRT. CRT = günlük görevler (Sınır Muhafızı dahil); WIS haftalık değil aylık olduğu için odak seçeneği değil. Odak `dayXp` / `statXp`'de ilgili parçayı `FOCUS_MULT = 1.25` ile çarpar. Bugün başlığında "INT 1,25×" etiketi; seri kartında haftalık min.
+- **Sezonlar**: `data.seasons['YYYY-Qn'] = { goals: { metrik: hedef }, reward, defeated, claimed }`. Metrikler `SEASON_METRICS` (aktif gün, kitap, yatırım ₺/$, spor günü, km, okuma günü, sayfa, sezon içi seri, meydan okuma). `seasonProgress`: hedef yüzdeleri, HP = 100 − ortalama %, kalan gün. Boss'lar `BOSSES` (Q1 Buz Golemi, Q2 Bahar Hydrası, Q3 Kızgın Ejder, Q4 Hasat Lichi), 16×16 piksel sprite `bossSvg`.
+- Rota `#/sezon` (masaüstü nav'da "Sezon"; mobilde Bugün'deki boss kartından). Arena: boss + HP çubuğu, hedef çubukları, ödül kutusu, "Hedefleri düzenle"; form (`data-form="season"`). "Bu hafta" kartı (plan + sihirbazı aç), geçmiş sezonlar. `commit()` içinde `syncSeason()`: hedefler %100 olunca `defeated` yazılır, "BOSS YENİLDİ!" penceresi + konfeti; "Ödülümü aldım" → `claimed`.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -133,7 +140,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121408).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121409).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

@@ -1,11 +1,11 @@
 import {
   ICONS, UNITS, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
+  badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121408';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121408';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121408';
+} from './logic.js?v=2026121409';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121409';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121409';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -65,7 +65,7 @@ const soundOn = () => { try { return localStorage.getItem(SOUND_KEY) !== 'off'; 
 const winSound = new Audio('assets/gorev-tamam.mp3');
 winSound.preload = 'auto';
 winSound.volume = 0.8;
-const todayComplete = () => S.data && dayActions(S.data, S.data.days[today()]) >= S.data.settings.minActionsForDay;
+const todayComplete = () => S.data && (isRest(S.data.days[today()]) || dayActions(S.data, S.data.days[today()]) >= minActions(S.data, today()));
 const STAR = ['....K....', '...KGK...', 'KKKKGKKKK', 'KGGGLGGGK', '.KGGLGGK.', '..KGGGK..', '.KGGKGGK.', 'KGGK.KGGK', 'KKK...KKK'];
 function pixelSvg(grid, colors, size) {
   const w = grid[0].length, h = grid.length;
@@ -455,13 +455,13 @@ function afterChange(b, origin = null) {
   else if (lv) setTimeout(() => levelUp(a.level, b.level), reduceMotion() ? 0 : 650);
   if (!b.combo && a.combo) toast({ kind: 'combo', art: starSvg(64), title: `COMBO<br>${nf(1 + COMBO_BONUS)}×!`, sub: 'Aynı gün spor + okuma: bugünün XP\'si <strong>1,5 katı</strong>', sound: lv ? null : SFX.combo });
   if (!b.chDone && a.chDone) toast({ kind: 'challenge', art: starSvg(64, 'blue'), title: 'MEYDAN OKUMA<br>TAMAM!', sub: 'Bugünün XP\'si <strong>2 katına</strong> çıktı', sound: lv ? null : SFX.challenge });
-  if (!b.complete && a.complete) celebrate(!bk && !lv && !(a.chDone && !b.chDone));
+  if (!b.complete && a.complete && !isRest(S.data.days[today()])) celebrate(!bk && !lv && !(a.chDone && !b.chDone));
 }
 function dangerBanner(st) {
   if (!S.data || !editable()) return '';
   const h = new Date().getHours(), end = S.data.settings.dayEndHour;
   if (!(h >= 21 || h < end) || todayComplete() || st.streak <= 0) return '';
-  const left = Math.max(1, S.data.settings.minActionsForDay - dayActions(S.data, S.data.days[today()]));
+  const left = Math.max(1, minActions(S.data, today()) - dayActions(S.data, S.data.days[today()]));
   return `<div class="danger" role="alert"><span class="pix danger-t">SERİN TEHLİKEDE!</span><span class="grow">${st.streak} günlük serin için ${left} işlem daha gerekiyor. Gün saat ${String(end).padStart(2, '0')}:00'da bitiyor${st.freezes ? ` — yapmazsan 1 freeze hakkın harcanır` : ' — yapmazsan seri sıfırlanır'}.</span><a class="btn orange-bg sm" href="#/bugun">Hemen yap</a></div>`;
 }
 
@@ -472,7 +472,7 @@ function dayObj(key) {
 }
 function cleanupDay(key) {
   const d = S.data.days[key];
-  if (d && !(d.sport || []).length && !(d.quests || []).length && !d.pages && !d.readPct && !d.counts) delete S.data.days[key];
+  if (d && !(d.sport || []).length && !(d.quests || []).length && !d.pages && !d.readPct && !d.counts && !d.rest) delete S.data.days[key];
 }
 
 // ---------- kaydetme ----------
@@ -494,6 +494,7 @@ function syncBadges() {
 function commit(message, debounce = 0) {
   const fresh = syncBadges();
   if (fresh.length) message += ` + ${fresh.length} rozet`;
+  if (syncSeason()) message += ' + boss yenildi';
   render();
   clearTimeout(timer);
   timer = setTimeout(() => {
@@ -517,7 +518,7 @@ function setStatus(text, kind) {
 // ---------- iskelet ----------
 const ROUTES = [
   ['bugun', 'Bugün', 'check', 1], ['spor', 'Spor', 'gym', 1], ['okuma', 'Okuma', 'book', 1],
-  ['yatirim', 'Yatırım', 'trend', 1], ['rozetler', 'Rozetler', 'medal', 0], ['ozet', 'Özet', 'chart', 1], ['yil', 'Yıl özeti', 'star', 0], ['yonetim', 'Yönetim', 'gear', 0]
+  ['yatirim', 'Yatırım', 'trend', 1], ['sezon', 'Sezon', 'fire', 0], ['rozetler', 'Rozetler', 'medal', 0], ['ozet', 'Özet', 'chart', 1], ['yil', 'Yıl özeti', 'star', 0], ['yonetim', 'Yönetim', 'gear', 0]
 ];
 function route() {
   let r = (location.hash.replace(/^#\/?/, '') || 'bugun').split('/')[0];
@@ -702,6 +703,8 @@ function pageToday(st) {
           <button class="icon-btn" data-action="day" data-delta="-1" aria-label="Önceki gün">‹</button>
           <span class="muted small">${esc(fmtDay(key))} · <strong class="txt">+${dayXp(S.data, day, key)} XP</strong></span>
           ${comboBadge(day, key)}
+          ${weekPlan(S.data, key)?.focus ? `<span class="focus-tag" title="Bu haftanın odağı: ${esc(FOCUS[weekPlan(S.data, key).focus])} XP'si ${nf(FOCUS_MULT, 2)}×">${weekPlan(S.data, key).focus} ${nf(FOCUS_MULT, 2)}×</span>` : ''}
+          ${editable() ? `<button class="rest-btn ${isRest(day) ? 'on' : ''}" data-action="rest" aria-pressed="${isRest(day)}" title="${isRest(day) ? 'Dinlenme gününü kaldır' : 'Bugünü dinlenme / iyileşme günü yap: XP yok, seri bozulmaz'}">${icon('moon', 16)}<span>${isRest(day) ? 'Dinleniyor' : 'Dinlen'}</span></button>` : ''}
           <button class="icon-btn" data-action="day" data-delta="1" aria-label="Sonraki gün" ${isToday ? 'disabled' : ''}>›</button>
         </div>
       </div>`,
@@ -755,7 +758,7 @@ function pageToday(st) {
       };
       return `
       <div class="card col gap10 seri-card">
-        <div class="row between center"><span class="label">Seri</span><span class="xs muted">Min. ${s.minActionsForDay} işlem/gün</span></div>
+        <div class="row between center"><span class="label">Seri</span><span class="xs muted">${isRest(S.data.days[today()]) ? 'Dinlenme günü' : `Min. ${minActions(S.data, today())} işlem/gün`}</span></div>
         <div class="row between center gap12">
           <div class="row gap10 baseline"><span class="display orange">${st.streak}</span><span class="muted">gün · ${isRec ? `<span class="rec-tag">${icon('cup', 14)}Rekor</span>` : `rekor ${st.longest}`}</span></div>
           <div class="col center gap6 day-trophy ${done ? 'done' : ''}" style="--ad:${animPhase(1600)}" title="${done ? 'Bugünün görevi tamam' : `Bugün ${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay} işlem`}">${trophySvg(48, !done)}${done ? `<span class="day-ok">${icon('check', 10, 'stroke-width="4"')}Bugün tamam</span>` : `<span class="pix xs2">${Math.min(dayActions(S.data, S.data.days[today()]), s.minActionsForDay)}/${s.minActionsForDay}</span>`}</div>
@@ -767,7 +770,7 @@ function pageToday(st) {
     heat: `
       <div class="card col gap12">
         <span class="label">Son 12 hafta</span>
-        <div class="heat">${heat.map((col) => `<div class="heat-col">${col.map((d) => `<button class="cell ${d.today ? 'today' : ''}" style="background:${d.future ? 'transparent' : HEAT[d.level]}" data-action="goto" data-key="${d.key}" ${d.future ? 'disabled' : ''} aria-label="${esc(fmtDay(d.key, { day: 'numeric', month: 'long' }))}: ${d.level} işlem, ${dayXp(S.data, S.data.days[d.key], d.key)} XP"></button>`).join('')}</div>`).join('')}</div>
+        <div class="heat">${heat.map((col) => `<div class="heat-col">${col.map((d) => `<button class="cell ${d.today ? 'today' : ''}" style="background:${d.future ? 'transparent' : d.rest ? 'var(--rest)' : HEAT[d.level]}" data-action="goto" data-key="${d.key}" ${d.future ? 'disabled' : ''} aria-label="${esc(fmtDay(d.key, { day: 'numeric', month: 'long' }))}: ${d.level} işlem, ${dayXp(S.data, S.data.days[d.key], d.key)} XP"></button>`).join('')}</div>`).join('')}</div>
       </div>`
   };
   const bottom = `
@@ -788,11 +791,14 @@ function pageToday(st) {
   if (isMobile()) {
     return `
   ${readonlyBanner()}
+  ${restBanner(key)}
+  ${reviewBanner()}
   ${prestigeCard(st, true)}
   ${wrappedBanner()}
   <div class="col gap16">
     ${P.seri}
     ${P.challenge}
+    ${bossCard()}
     <section class="card col gap14">${P.head}${P.quests}</section>
     <section class="card col gap12 clip">${P.okuma}</section>
     <section class="card col gap12">${P.spor}</section>
@@ -803,6 +809,8 @@ function pageToday(st) {
   }
   return `
   ${readonlyBanner()}
+  ${restBanner(key)}
+  ${reviewBanner()}
   ${prestigeCard(st, true)}
   ${wrappedBanner()}
   <div class="row wrap gap20 stretch dash">
@@ -817,6 +825,7 @@ function pageToday(st) {
     <aside class="grow1 col gap20">
       ${P.seri}
       ${P.challenge}
+      ${bossCard()}
       ${P.reward}
       ${P.heat}
     </aside>
@@ -1641,6 +1650,178 @@ function insightSection() {
   </section>`;
 }
 
+// ---------- Dinlenme günü ----------
+function restBanner(key) {
+  if (!isRest(S.data.days[key])) return '';
+  return `<div class="rest-banner" role="status"><span class="rest-ic">${icon('moon', 26)}</span><span class="grow"><span class="pix xs rest-t">DİNLENME / İYİLEŞME GÜNÜ</span><br><span class="small">Bugün XP yok ama serin de bozulmaz. Dinlenmek de oyunun parçası.</span></span>${editable() ? '<button class="btn sm" data-action="rest">Geri al</button>' : ''}</div>`;
+}
+
+// ---------- Pazar muhasebesi (haftalık sihirbaz) ----------
+// Pazar 17:00'den sonra gelecek hafta, Pazartesi–Salı içinde bulunulan hafta planlanmadıysa bant çıkar.
+function reviewTarget() {
+  const t = today(), wd = (parseKey(t).getDay() + 6) % 7;
+  if (wd === 6 && new Date().getHours() >= 17) return addDays(t, 1);
+  if (wd <= 1) return weekStart(t);
+  return null;
+}
+function reviewBanner() {
+  const wk = reviewTarget();
+  if (!wk || !editable() || S.data.weeks[wk]) return '';
+  return `<div class="rev-banner" role="status"><span class="rev-ic">${icon('chart', 24)}</span><span class="grow"><span class="pix xs accent">PAZAR MUHASEBESİ</span><br><span class="small">Geçen haftaya bak, yeni haftanın temposunu ve odak statını seç.</span></span><button class="btn accent-bg sm" data-action="review">Başla</button></div>`;
+}
+function reviewOpen(wk = reviewTarget() || addDays(weekStart(today()), 7)) {
+  const prevWs = addDays(wk, -7);
+  const cur = S.data.weeks[wk] || {};
+  const R = { step: 1, wk, min: Number(cur.min) || S.data.settings.minActionsForDay, focus: cur.focus || null };
+  const rows = Array.from({ length: 7 }, (_, i) => { const k = addDays(prevWs, i); const d = S.data.days[k]; return { k, xp: dayXp(S.data, d, k), act: dayActions(S.data, d), rest: isRest(d), future: k > today() }; });
+  const real = rows.filter((r) => !r.future && !r.rest);
+  const best = real.length ? real.reduce((a, r) => (r.xp > a.xp ? r : a)) : null;
+  const worst = real.length ? real.reduce((a, r) => (r.act < a.act || (r.act === a.act && r.xp < a.xp) ? r : a)) : null;
+  const maxXp = Math.max(1, ...rows.map((r) => r.xp));
+  const ins = insights(S.data, today(), 90).items.slice(0, 2);
+  const bold = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  const wkLabel = (k) => `${fmtDay(k, { day: 'numeric', month: 'short' })} – ${fmtDay(addDays(k, 6), { day: 'numeric', month: 'short' })}`;
+  const el = document.createElement('div');
+  el.className = 'lvup rev';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-label', 'Pazar muhasebesi');
+  const base = S.data.settings.minActionsForDay;
+  const steps = {
+    1: () => `<span class="pix xs muted">ADIM 1 / 3 · GEÇEN HAFTA</span><h2 class="h2">${esc(wkLabel(prevWs))}</h2>
+      <div class="rev-week">${rows.map((r) => `<div class="rev-day ${r === best ? 'best' : r === worst ? 'worst' : ''} ${r.rest ? 'rest' : ''}" title="${esc(fmtDay(r.k))}: ${r.rest ? 'dinlenme' : `${r.act} işlem · ${r.xp} XP`}"><span class="xs muted">${r.future ? '' : r.rest ? '☾' : r.xp}</span><div class="bar-v" style="height:${r.future ? 0 : Math.max(4, Math.round((r.xp / maxXp) * 90))}px"></div><span class="xs">${fmtDay(r.k, { weekday: 'short' })}</span></div>`).join('')}</div>
+      <div class="col gap8">
+        ${best ? `<div class="ins"><span class="ins-ic accent">${icon('star', 18)}</span><span>En iyi gün <strong>${esc(fmtDay(best.k, { weekday: 'long' }))}</strong> · ${best.xp} XP, ${best.act} işlem</span></div>` : ''}
+        ${worst && worst !== best ? `<div class="ins"><span class="ins-ic red">${icon('undo', 18)}</span><span>En zayıf gün <strong>${esc(fmtDay(worst.k, { weekday: 'long' }))}</strong> · ${worst.act} işlem</span></div>` : ''}
+        ${ins.map((it) => `<div class="ins"><span class="ins-ic ${it.tone}">${icon(it.icon, 18)}</span><span>${bold(it.text)}</span></div>`).join('')}
+      </div>`,
+    2: () => `<span class="pix xs muted">ADIM 2 / 3 · YENİ HAFTANIN TEMPOSU</span><h2 class="h2">${esc(wkLabel(wk))}</h2>
+      <span class="muted small">Günü "tamam" saymak için en az kaç işlem? Yoğun haftada esnet, seri baskısı azalsın.</span>
+      <div class="rev-opts">${[[Math.max(1, base - 1), 'Yoğun hafta', 'İş/hayat dolu, minimumu düşür'], [base, 'Normal', 'Her zamanki tempo'], [base + 1, 'Güçlü hafta', 'Enerjin yüksek, çıtayı kaldır']]
+        .filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i).map(([v, t, d]) => `<button type="button" class="rev-opt ${R.min === v ? 'on' : ''}" data-min="${v}"><span class="display-s">${v}</span><strong>${t}</strong><span class="muted xs">${d} · ${v} işlem/gün</span></button>`).join('')}</div>`,
+    3: () => `<span class="pix xs muted">ADIM 3 / 3 · ODAK STATI</span><h2 class="h2">Bu haftanın odağı</h2>
+      <span class="muted small">Seçtiğin stat bu hafta <strong>${nf(FOCUS_MULT, 2)}×</strong> XP kazandırır.</span>
+      <div class="rev-opts">${[['STR', 'gym', 'var(--orange)', 'Spor kayıtları'], ['INT', 'book', 'var(--blue)', 'Okuma görevi ve sayfalar'], ['CRT', 'pad', 'var(--pink, #FF6FB5)', 'Günlük görevler, Sınır Muhafızı, kişisel üretim']]
+        .map(([k, ic, c, d]) => `<button type="button" class="rev-opt ${R.focus === k ? 'on' : ''}" data-focus="${k}" style="--c:${c}"><span style="color:${c}">${icon(ic, 26)}</span><strong class="pix xs">${k}</strong><span class="muted xs">${d}</span></button>`).join('')}</div>`
+  };
+  const draw = () => {
+    el.innerHTML = `<div class="lvup-box rev-box">${steps[R.step]()}
+      <div class="row between center gap12 rev-nav"><button type="button" class="btn" data-r="${R.step === 1 ? 'close' : 'back'}">${R.step === 1 ? 'Kapat' : '‹ Geri'}</button>
+      <span class="rev-dots">${[1, 2, 3].map((n) => `<i class="${n === R.step ? 'on' : ''}"></i>`).join('')}</span>
+      <button type="button" class="btn accent-bg" data-r="${R.step === 3 ? 'save' : 'next'}" ${R.step === 3 && !R.focus ? 'disabled' : ''}>${R.step === 3 ? 'Haftayı başlat' : 'İleri ›'}</button></div></div>`;
+    el.querySelector('[data-r="next"], [data-r="save"]')?.focus();
+  };
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  el.addEventListener('click', (e) => {
+    if (e.target === el) return close();
+    const o = e.target.closest('[data-min], [data-focus]');
+    if (o) { if (o.dataset.min) R.min = Number(o.dataset.min); else R.focus = o.dataset.focus; SFX.pip(); draw(); return; }
+    const b = e.target.closest('[data-r]');
+    if (!b) return;
+    const r = b.dataset.r;
+    if (r === 'close') close();
+    else if (r === 'back') { R.step -= 1; draw(); }
+    else if (r === 'next') { R.step += 1; draw(); }
+    else if (r === 'save' && R.focus) {
+      const before = snapshot();
+      S.data.weeks[R.wk] = { min: R.min, focus: R.focus, at: today() };
+      commit(`pazar muhasebesi ${R.wk}: min ${R.min}, odak ${R.focus}`);
+      close();
+      toast({ kind: 'challenge', art: starSvg(64, 'blue'), title: 'HAFTA<br>PLANLANDI!', sub: `Odak <strong>${R.focus} ${nf(FOCUS_MULT, 2)}×</strong> · en az ${R.min} işlem/gün`, sound: SFX.challenge });
+      afterChange(before);
+    }
+  });
+  el.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  document.body.appendChild(el);
+  draw();
+}
+
+// ---------- Sezon boss'u ----------
+const BOSS = ['...K........K...', '..KHK......KHK..', '..KHHK....KHHK..', '...KHBKKKKBHK...', '..KBBBBBBBBBBK..', '.KBBBBBBBBBBBBK.',
+  '.KBWWWBBBBWWWBK.', 'KBBWPWBBBBWPWBBK', 'KBBWWWBBBBWWWBBK', 'KBBBBBBBBBBBBBBK', 'KBBKTKTKTKTKTBBK', 'KBBKKKKKKKKKKBBK',
+  '.KBBBBBBBBBBBBK.', '.KDBBBBBBBBBBDK.', '..KDDKKDDKKDDK..', '...KK..KK..KK...'];
+const bossSvg = (b, size = 96, dead = false) => pixelSvg(BOSS, dead ? { K: '#14101F', B: '#5A6080', D: '#3A4062', H: '#9AA0C3', W: '#C7CCDD', P: '#14101F', T: '#C7CCDD' } : { K: '#14101F', B: b.B, D: b.D, H: b.H, W: '#FFFFFF', P: '#14101F', T: '#FFFFFF' }, size);
+const fmtSeason = (id) => `${id.slice(0, 4)} Q${id.slice(6)}`;
+const seasonNum = (g, v) => (g.money ? money(g.money, v) : `${nf(v, g.k === 'km' ? 1 : 0)} ${g.unit}`);
+function bossCard() {
+  const sp = seasonProgress(S.data, seasonOf(today()), today());
+  if (!sp.goals.length) {
+    return `<a class="card col gap8 link-card boss-mini" href="#/sezon"><span class="label">Sezon ${fmtSeason(sp.id)}</span><div class="row gap12 center">${bossSvg(sp.boss, 44)}<span class="small">Bu sezonun boss'u <strong>${esc(sp.boss.name)}</strong> seni bekliyor. Hedef koy ›</span></div></a>`;
+  }
+  return `<a class="card col gap10 link-card boss-mini ${sp.done ? 'dead' : ''}" href="#/sezon">
+    <div class="row between baseline"><span class="label">${fmtSeason(sp.id)} Boss</span><span class="muted xs">${sp.done ? 'YENİLDİ' : `${sp.left} gün kaldı`}</span></div>
+    <div class="row gap12 center">${bossSvg(sp.boss, 48, sp.done)}<div class="col gap6 grow"><strong>${esc(sp.boss.name)}</strong><div class="bar hp"><div style="width:${sp.hp}%"></div></div><span class="muted xs">HP %${sp.hp} · ${sp.goals.filter((g) => g.pct >= 100).length} / ${sp.goals.length} hedef</span></div></div>
+  </a>`;
+}
+function seasonForm(sp) {
+  const g = sp.sz?.goals || {};
+  const picked = Object.keys(g).length ? g : { books: 3, investTRY: 225000, active: 45 };
+  return `<form class="col gap12" data-form="season">
+    <input type="hidden" name="id" value="${sp.id}">
+    <span class="muted small">Sezon sonuna kadar yenmen gereken hedefleri seç (en az 1). Hepsi %100 olunca boss yenilir.</span>
+    <div class="season-goals">${Object.entries(SEASON_METRICS).map(([k, m]) => `<label class="sg-row ${picked[k] ? 'on' : ''}"><input type="checkbox" name="on_${k}" ${picked[k] ? 'checked' : ''}><span class="sg-ic">${icon(m.icon, 16)}</span><span class="grow">${m.label}</span><input class="sg-in" type="number" min="1" name="t_${k}" value="${picked[k] || m.def}" aria-label="${m.label} hedefi"><span class="muted xs w40">${m.money ? '' : m.unit}</span></label>`).join('')}</div>
+    <label>Sezon ödülü (yenince kendine ne alacaksın?)<input name="reward" maxlength="80" value="${esc(sp.sz?.reward || '')}" placeholder="Örn. Yeni ekran kartı, kısa bir kaçamak"></label>
+    <div class="row end gap8">${sp.goals.length ? '<button type="button" class="btn" data-action="seasonedit">Vazgeç</button>' : ''}<button class="btn accent-bg" type="submit">Boss'a meydan oku</button></div>
+  </form>`;
+}
+function pageSeason(st) {
+  const id = seasonOf(today());
+  const sp = seasonProgress(S.data, id, today());
+  const editing = S.seasonEdit || !sp.goals.length;
+  const nextId = seasonOf(addDays(sp.to, 1));
+  const past = Object.keys(S.data.seasons).filter((k) => k < id).sort().reverse().map((k) => seasonProgress(S.data, k, today()));
+  const wk = weekStart(today()), plan = S.data.weeks[wk];
+  return `
+  ${readonlyBanner()}
+  ${pageTitle('Sezon', 'Her 3 ay bir sezon. Sezon sonuna tek büyük hedef koy, boss\'u yen, ödülünü hak et.')}
+  <section class="card col gap20 arena ${sp.done ? 'dead' : ''}">
+    <div class="row between wrap gap12 center"><span class="pix xs muted">SEZON ${fmtSeason(id)} · ${esc(fmtDay(sp.from, { day: 'numeric', month: 'short' }))} – ${esc(fmtDay(sp.to, { day: 'numeric', month: 'short' }))}</span><span class="muted small">${sp.passed} / ${sp.total} gün · ${sp.left} gün kaldı</span></div>
+    <div class="row wrap gap24 center">
+      <div class="col center gap10 boss-wrap"><div class="boss-art ${sp.done ? 'dead' : ''}">${bossSvg(sp.boss, 144, sp.done)}</div><span class="pix boss-name">${esc(sp.boss.name)}</span>
+        ${sp.goals.length ? `<div class="bar hp big"><div style="width:${sp.hp}%"></div></div><span class="pix xs ${sp.done ? 'accent' : 'red'}">${sp.done ? 'YENİLDİ!' : `HP %${sp.hp}`}</span>` : ''}</div>
+      <div class="col gap12 grow">
+        ${editing ? (editable() ? seasonForm(sp) : '<span class="muted">Bu sezon için hedef yok.</span>') : `
+          ${sp.goals.map((g) => `<div class="col gap6"><div class="row between small gap8"><span class="row gap8 center"><span class="sg-ic">${icon(g.icon, 16)}</span>${g.label}</span><span class="${g.pct >= 100 ? 'accent' : 'muted'}">${seasonNum(g, g.cur)} / ${seasonNum(g, g.target)}${g.pct >= 100 ? ' ✓' : ''}</span></div><div class="bar ${g.pct >= 100 ? '' : 'gold'}"><div style="width:${g.pct}%"></div></div></div>`).join('')}
+          <div class="reward-box ${sp.done ? 'ready' : ''}"><span class="gold">${icon('gift', 20)}</span><div class="col gap2 grow"><span class="muted xs">SEZON ÖDÜLÜ</span><strong>${esc(sp.sz.reward || 'Ödül belirlenmedi')}</strong></div>
+            ${sp.done && !sp.sz.claimed && editable() ? '<button class="btn gold-bg sm" data-action="seasonclaim">Ödülümü aldım</button>' : sp.sz.claimed ? `<span class="muted xs">Alındı · ${esc(shortDay(sp.sz.claimed))}</span>` : ''}</div>
+          ${editable() && !sp.done ? '<div class="row end"><button class="btn sm" data-action="seasonedit">Hedefleri düzenle</button></div>' : ''}`}
+      </div>
+    </div>
+  </section>
+  <div class="row wrap gap20 stretch">
+    <section class="card grow1 col gap12">
+      <h2 class="h3">Bu hafta</h2>
+      ${plan ? `<div class="row gap16 wrap"><div class="col gap2"><span class="muted xs">Odak</span><strong class="pix xs">${plan.focus} ${nf(FOCUS_MULT, 2)}×</strong><span class="muted xs">${esc(FOCUS[plan.focus] || '')}</span></div><div class="col gap2"><span class="muted xs">En az işlem</span><strong>${plan.min} / gün</strong></div></div>` : `<span class="muted small">Bu hafta için plan yok (en az ${S.data.settings.minActionsForDay} işlem, odak yok).</span>`}
+      ${editable() ? `<button class="btn sm" data-action="review" data-wk="${wk}">${plan ? 'Haftayı yeniden planla' : 'Pazar muhasebesini aç'}</button>` : ''}
+    </section>
+    <section class="card grow1 col gap8">
+      <h2 class="h3">Geçmiş sezonlar</h2>
+      ${past.map((p) => `<div class="list-row">${bossSvg(p.boss, 28, p.done)}<span class="grow">${fmtSeason(p.id)} · ${esc(p.boss.name)}${p.sz?.reward ? ` <span class="muted">· ${esc(p.sz.reward)}</span>` : ''}</span><span class="xs ${p.done ? 'accent' : 'red'}">${p.done ? 'Yenildi' : `Kaçtı · HP %${p.hp}`}</span></div>`).join('') || '<span class="muted small">Henüz geçmiş sezon yok.</span>'}
+      <span class="muted xs">Sıradaki: ${fmtSeason(nextId)} · ${esc(BOSSES[Number(nextId.slice(6)) - 1].name)}</span>
+    </section>
+  </div>`;
+}
+// Commit sırasında: sezon hedefleri tamamlandıysa boss yenilir (kalıcı tarih) ve kutlanır.
+function syncSeason() {
+  if (!S.data || !editable()) return false;
+  const id = seasonOf(today());
+  const sz = S.data.seasons[id];
+  if (!sz || sz.defeated) return false;
+  const sp = seasonProgress(S.data, id, today());
+  if (!sp.done) return false;
+  sz.defeated = today();
+  setTimeout(() => {
+    const el = document.createElement('div');
+    el.className = 'lvup';
+    el.setAttribute('role', 'dialog');
+    el.innerHTML = `<div class="lvup-box boss-box"><span class="pix lvup-t">BOSS YENİLDİ!</span><div class="boss-art dead shake">${bossSvg(sp.boss, 120, true)}</div><span class="pix lvup-n">${esc(sp.boss.name)}</span><span>${fmtSeason(id)} sezonunu kazandın.${sz.reward ? ` Ödülün: <strong class="gold">${esc(sz.reward)}</strong>` : ''}</span><button class="btn gold-bg" type="button">Zafer!</button></div>`;
+    document.body.appendChild(el);
+    const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+    el.addEventListener('click', (e) => { if (e.target === el || e.target.closest('button')) close(); });
+    SFX.levelup(); confetti(); setTimeout(() => confetti(), 900);
+  }, 700);
+  return true;
+}
+
 // ---------- Yıl özeti (Wrapped) ----------
 const WRAP_SEEN = 'dq2.wrapSeen.';
 // Aralık ve 1–15 Ocak'ta Bugün'de bir kez görünen bant (yıl sayfası açılınca kaybolur).
@@ -1819,7 +2000,7 @@ function render() {
   if (!S.data) return;
   const st = computeStats(S.data, today());
   const r = route();
-  const pages = { bugun: pageToday, spor: pageSport, okuma: pageReading, yatirim: pageInvest, rozetler: pageBadges, yil: pageWrapped, ozet: pageSummary, yonetim: pageAdmin };
+  const pages = { bugun: pageToday, spor: pageSport, okuma: pageReading, yatirim: pageInvest, rozetler: pageBadges, yil: pageWrapped, sezon: pageSeason, ozet: pageSummary, yonetim: pageAdmin };
   const danger = dangerBanner(st);
   document.title = danger ? '⚠ Seri tehlikede · Daily Quest' : 'Daily Quest';
   app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}<div id="danger-slot">${danger}</div>${pages[r](st)}</div>`;
@@ -1849,6 +2030,23 @@ function setQuestCount(q, value) {
 const READ_ONLY_OK = new Set(['totop', 'wireset', 'theme', 'story', 'storyshare', 'storydl', 'storyclose', 'soundtoggle', 'celebrate', 'day', 'goto', 'quickcat', 'quickamt', 'quickset', 'timercancel', 'sportsel', 'sportperiod', 'goalsel', 'month', 'test', 'logout', 'download', 'reload', 'pair', 'pairhide', 'goalmodal', 'modalclose', 'delgoalno', 'logall', 'logcancel']);
 
 const actions = {
+  rest() {
+    const key = curDay();
+    const d = dayObj(key);
+    d.rest = !d.rest;
+    if (!d.rest) delete d.rest;
+    cleanupDay(key);
+    if (d.rest) toast({ kind: 'challenge', art: `<span class="bnd-art">${icon('moon', 56)}</span>`, title: 'DİNLENME<br>GÜNÜ', sub: 'XP yok, seri korunuyor. <strong>İyi dinlen.</strong>', ms: 4000 });
+    commit(`${d.rest ? 'dinlenme günü' : 'dinlenme kaldırıldı'} ${key}`);
+  },
+  review(el) { reviewOpen(el?.dataset?.wk || undefined); return Promise.resolve(); },
+  seasonedit() { S.seasonEdit = !S.seasonEdit; render(); },
+  seasonclaim() {
+    const sz = S.data.seasons[seasonOf(today())];
+    if (!sz) return;
+    sz.claimed = today();
+    commit(`sezon ödülü alındı: ${sz.reward || ''}`);
+  },
   totop() { scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' }); },
   day(el) { const n = addDays(curDay(), Number(el.dataset.delta)); S.viewDay = n >= today() ? null : n; render(); },
   goto(el) { S.viewDay = el.dataset.key === today() ? null : el.dataset.key; location.hash = '#/bugun'; render(); scrollTo({ top: 0, behavior: 'smooth' }); },
@@ -2134,6 +2332,17 @@ function formConfig(form) {
 }
 
 const forms = {
+  season(form) {
+    const f = new FormData(form);
+    const id = String(f.get('id'));
+    const goals = {};
+    for (const k of Object.keys(SEASON_METRICS)) if (f.get(`on_${k}`)) { const v = num(f.get(`t_${k}`)); if (v > 0) goals[k] = v; }
+    if (!Object.keys(goals).length) { setStatus('En az bir sezon hedefi seç', 'warn'); return; }
+    const sz = S.data.seasons[id] || { defeated: null, claimed: null };
+    S.data.seasons[id] = { ...sz, goals, reward: String(f.get('reward') || '').trim() };
+    S.seasonEdit = false;
+    commit(`sezon ${id} hedefleri`);
+  },
   config(form) { S.cfg = formConfig(form); saveConfig(S.cfg); load(); },
   rules(form) {
     for (const [k, v] of new FormData(form).entries()) { const n = Number(v); if (Number.isFinite(n) && n >= 0) S.data.settings[k] = n; }

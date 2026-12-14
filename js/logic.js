@@ -112,8 +112,19 @@ export const DEFAULT_DATA = () => ({
   books: [],
   goals: [],
   badges: {},
-  prestige: []
+  prestige: [],
+  weeks: {},
+  seasons: {}
 });
+
+// ---------- haftalık plan (Pazar muhasebesi) + dinlenme günü ----------
+// data.weeks[pazartesi] = { min, focus: 'STR'|'INT'|'CRT', at }. Odak stat o hafta 1,25× XP.
+export const FOCUS_MULT = 1.25;
+export const FOCUS = { STR: 'Spor', INT: 'Okuma', CRT: 'Günlük görevler' };
+export const weekPlan = (data, key) => (key ? data.weeks?.[weekStart(key)] : null) || null;
+export function minActions(data, key) { return Number(weekPlan(data, key)?.min) || data.settings.minActionsForDay; }
+export const isRest = (day) => !!day?.rest;
+export function isActive(data, key) { const d = data.days[key]; return !isRest(d) && dayActions(data, d) >= minActions(data, key); }
 
 // Zaman Kalkanı: mesai bitişinde (hafta içi) işi zamanında kapatınca işaretlenen özel görev.
 export const BOUNDARY_ID = 'boundary';
@@ -172,7 +183,7 @@ export function normalize(raw) {
   d.settings = { ...base.settings, ...(raw.settings || {}) };
   for (const k of ['sportCats', 'quests', 'books', 'goals', 'prestige']) if (!Array.isArray(d[k])) d[k] = base[k];
   if (!d.days || typeof d.days !== 'object') d.days = {};
-  if (!d.badges || typeof d.badges !== 'object' || Array.isArray(d.badges)) d.badges = {};
+  for (const k of ['badges', 'weeks', 'seasons']) if (!d[k] || typeof d[k] !== 'object' || Array.isArray(d[k])) d[k] = {};
   for (const b of d.books) if (!b.format) b.format = b.total ? 'paper' : 'kindle';
   // Zaman Kalkanı görevi bir kez eklenir (silinirse geri gelmez).
   if (!raw.settings?.boundaryInit) { if (!d.quests.some((q) => q.id === BOUNDARY_ID)) d.quests.push(BOUNDARY_QUEST()); d.settings.boundaryInit = 1; }
@@ -245,9 +256,10 @@ export function dayMultiplier(data, day, key) {
 }
 
 export function dayXp(data, day, key = null) {
-  if (!day) return 0;
+  if (!day || isRest(day)) return 0;
   const p = dayParts(data, day);
-  const base = p.str + p.int + p.misc;
+  const f = weekPlan(data, key)?.focus;
+  const base = p.str * (f === 'STR' ? FOCUS_MULT : 1) + p.int * (f === 'INT' ? FOCUS_MULT : 1) + p.misc * (f === 'CRT' ? FOCUS_MULT : 1);
   if (!base) return 0;
   return Math.round(base * dayMultiplier(data, day, key));
 }
@@ -273,11 +285,12 @@ export function statXp(data, from, to) {
   const s = data.settings;
   const out = { STR: 0, INT: 0, WIS: 0 };
   for (const [k, day] of Object.entries(data.days)) {
-    if (k < from || k > to) continue;
+    if (k < from || k > to || isRest(day)) continue;
     const p = dayParts(data, day);
     const m = p.str + p.int + p.misc ? dayMultiplier(data, day, k) : 1;
-    out.STR += p.str * m;
-    out.INT += p.int * m;
+    const f = weekPlan(data, k)?.focus;
+    out.STR += p.str * m * (f === 'STR' ? FOCUS_MULT : 1);
+    out.INT += p.int * m * (f === 'INT' ? FOCUS_MULT : 1);
   }
   out.INT += data.books.filter((b) => b.status === 'done' && (b.finished || '') >= from && (b.finished || '').slice(0, 10) <= to).length * s.bookXp;
   out.INT += milestoneCount(data, from, to) * milestoneXp(s);
@@ -311,7 +324,7 @@ export function weekCompare(data, today) {
       if (readDone(data, d)) out.readDays += 1;
       out.pages += d.pages || 0;
       out.readPct += d.readPct || 0;
-      if (dayActions(data, d) >= data.settings.minActionsForDay) out.active += 1;
+      if (isActive(data, k)) out.active += 1;
     }
     return out;
   };
@@ -399,7 +412,7 @@ export function computeStats(data, today) {
   for (let k = first; k <= today; k = addDays(k, 1)) {
     const day = data.days[k];
     xp += dayXp(data, day, k) * pm(k);
-    if (dayActions(data, day) >= s.minActionsForDay) {
+    if (isRest(day)) { /* dinlenme: seri ne artar ne bozulur */ } else if (isActive(data, k)) {
       streak += 1;
       if (streak % s.freezeEvery === 0) freezes = Math.min(s.freezeMax, freezes + 1);
       longest = Math.max(longest, streak);
@@ -443,7 +456,7 @@ export function monthStats(data, mk, today) {
     const key = `${mk}-${String(i).padStart(2, '0')}`;
     const day = data.days[key];
     xp += dayXp(data, day, key) * pm(key);
-    if (dayActions(data, day) >= s.minActionsForDay) { active += 1; run += 1; best = Math.max(best, run); } else run = 0;
+    if (isRest(day)) { /* dinlenme */ } else if (isActive(data, key)) { active += 1; run += 1; best = Math.max(best, run); } else run = 0;
     if (day && (day.sport || []).length) {
       sportDays += 1;
       for (const e of day.sport) sport[e.cat] = (sport[e.cat] || 0) + (Number(e.amount) || 0);
@@ -556,7 +569,7 @@ export function heatmap(data, today, weeks = 12) {
     const days = [];
     for (let d = 0; d < 7; d++) {
       const key = addDays(start, w * 7 + d);
-      days.push({ key, level: Math.min(4, dayActions(data, data.days[key])), future: key > today, today: key === today });
+      days.push({ key, level: Math.min(4, dayActions(data, data.days[key])), rest: isRest(data.days[key]), future: key > today, today: key === today });
     }
     cols.push(days);
   }
@@ -614,8 +627,9 @@ export function insights(data, today, span = 90) {
   if (keys.length && keys[0] <= end) {
     for (let k = start; k <= end; k = addDays(k, 1)) {
       const d = data.days[k];
+      if (isRest(d)) continue;
       const act = dayActions(data, d);
-      rows.push({ k, wd: (parseKey(k).getDay() + 6) % 7, act, active: act >= s.minActionsForDay, sport: !!(d?.sport || []).length, read: readDone(data, d), boundary: (d?.quests || []).includes(BOUNDARY_ID) });
+      rows.push({ k, wd: (parseKey(k).getDay() + 6) % 7, act, active: isActive(data, k), sport: !!(d?.sport || []).length, read: readDone(data, d), boundary: (d?.quests || []).includes(BOUNDARY_ID) });
     }
   }
   const n = rows.length;
@@ -722,13 +736,13 @@ export function yearStats(data, year, today) {
     const act = dayActions(data, d);
     const w = (parseKey(k).getDay() + 6) % 7;
     wd[w].n += 1; wd[w].act += act;
-    const isActive = act >= s.minActionsForDay;
-    if (isActive) { active += 1; run += 1; best = Math.max(best, run); } else if (k !== today) run = 0;
+    const on = isActive(data, k);
+    if (isRest(d)) { /* dinlenme */ } else if (on) { active += 1; run += 1; best = Math.max(best, run); } else if (k !== today) run = 0;
     if (!d) continue;
     const dx = Math.round(dayXp(data, d, k) * pm(k));
     xp += dx;
     const m = months[Number(k.slice(5, 7)) - 1];
-    m.xp += dx; if (isActive) m.active += 1;
+    m.xp += dx; if (on) m.active += 1;
     if (!topDay || dx > topDay.xp) topDay = { key: k, xp: dx, actions: act };
     pages += d.pages || 0; readPct += d.readPct || 0;
     if (readDone(data, d)) readDays += 1;
@@ -771,5 +785,66 @@ export function yearStats(data, year, today) {
     topDay, books, invest, saved, planHit, planMonths, months, bestMonth: bestMonth.xp ? bestMonth : null, bestWd,
     level: end.level, prestige: end.prestige, xpMult: end.xpMult, peakLevel: end.peakLevel, badges, prestiges,
     stats: statXp(data, from, to), partial: to !== `${year}-12-31`
+  };
+}
+
+// ---------- sezonlar (çeyreklik boss) ----------
+// data.seasons['2026-Q4'] = { goals: { metrik: hedef }, reward, defeated: tarih|null, claimed: tarih|null }
+export const SEASON_METRICS = {
+  active: { label: 'Aktif gün', unit: 'gün', icon: 'check', def: 45 },
+  books: { label: 'Kitap bitir', unit: 'kitap', icon: 'book', def: 3 },
+  investTRY: { label: 'Yatırım ekle (₺)', unit: '₺', icon: 'trend', money: 'TRY', def: 225000 },
+  investUSD: { label: 'Yatırım ekle ($)', unit: '$', icon: 'trend', money: 'USD', def: 1500 },
+  sportDays: { label: 'Spor günü', unit: 'gün', icon: 'gym', def: 30 },
+  km: { label: 'Kilometre', unit: 'km', icon: 'walk', def: 100 },
+  readDays: { label: 'Okuma günü', unit: 'gün', icon: 'book', def: 45 },
+  pages: { label: 'Sayfa oku', unit: 'sayfa', icon: 'book', def: 1500 },
+  streak: { label: 'Sezon içi seri', unit: 'gün', icon: 'fire', def: 21 },
+  challenges: { label: 'Meydan okuma', unit: 'adet', icon: 'cup', def: 15 }
+};
+export const BOSSES = [
+  { name: 'Buz Golemi', B: '#7FD7FF', D: '#2F8FC0', H: '#E3F6FF' },
+  { name: 'Bahar Hydrası', B: '#8BD12E', D: '#4E8A12', H: '#FFD43B' },
+  { name: 'Kızgın Ejder', B: '#FF7A45', D: '#B83A12', H: '#FFD43B' },
+  { name: 'Hasat Lichi', B: '#B79CFF', D: '#6E4FD0', H: '#FF9F43' }
+];
+export const seasonOf = (key) => `${key.slice(0, 4)}-Q${Math.floor((Number(key.slice(5, 7)) - 1) / 3) + 1}`;
+export function seasonRange(id) {
+  const y = id.slice(0, 4), q = Number(id.slice(6));
+  const m0 = (q - 1) * 3 + 1, m2 = m0 + 2;
+  const mk2 = `${y}-${String(m2).padStart(2, '0')}`;
+  return { from: `${y}-${String(m0).padStart(2, '0')}-01`, to: `${mk2}-${String(daysInMonth(mk2)).padStart(2, '0')}`, q, year: y, months: [0, 1, 2].map((i) => `${y}-${String(m0 + i).padStart(2, '0')}`) };
+}
+export function seasonProgress(data, id, today) {
+  const r = seasonRange(id);
+  const sz = data.seasons?.[id] || null;
+  const end = r.to < today ? r.to : today;
+  const m = { active: 0, sportDays: 0, km: 0, readDays: 0, pages: 0, challenges: 0, streak: 0, books: 0, investTRY: 0, investUSD: 0 };
+  const kmCats = new Set(data.sportCats.filter((c) => c.unit === 'km').map((c) => c.id));
+  let run = 0;
+  for (let k = r.from; k <= end; k = addDays(k, 1)) {
+    const d = data.days[k];
+    if (isRest(d)) continue;
+    if (isActive(data, k)) { m.active += 1; run += 1; m.streak = Math.max(m.streak, run); } else if (k !== today) run = 0;
+    if (!d) continue;
+    if ((d.sport || []).length) m.sportDays += 1;
+    for (const e of d.sport || []) if (kmCats.has(e.cat)) m.km += Number(e.amount) || 0;
+    if (readDone(data, d)) m.readDays += 1;
+    m.pages += d.pages || 0;
+    if (challengeProgress(data, d, challengeFor(data, k)).done) m.challenges += 1;
+  }
+  m.books = data.books.filter((b) => b.status === 'done' && (b.finished || '') >= r.from && (b.finished || '') <= r.to + 'z').length;
+  for (const g of data.goals) for (const mk of r.months) {
+    const v = Number(g.entries?.[mk]) || 0;
+    if (g.currency === 'USD') m.investUSD += v; else m.investTRY += v;
+  }
+  const goals = Object.entries(sz?.goals || {}).filter(([k, t]) => SEASON_METRICS[k] && Number(t) > 0)
+    .map(([k, t]) => ({ k, ...SEASON_METRICS[k], target: Number(t), cur: m[k], pct: Math.min(100, Math.floor((m[k] / Number(t)) * 100)) }));
+  const avg = goals.length ? goals.reduce((a, g) => a + g.pct, 0) / goals.length : 0;
+  const total = Math.round((parseKey(r.to) - parseKey(r.from)) / 864e5) + 1;
+  const passed = today < r.from ? 0 : Math.min(total, Math.round((parseKey(end) - parseKey(r.from)) / 864e5) + 1);
+  return {
+    id, ...r, sz, goals, metrics: m, boss: BOSSES[r.q - 1], hp: Math.max(0, Math.round(100 - avg)),
+    done: goals.length > 0 && goals.every((g) => g.pct >= 100), ended: today > r.to, total, passed, left: total - passed
   };
 }
