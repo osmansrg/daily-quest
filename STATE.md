@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-14 15:45)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-14 16:05)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -115,6 +115,13 @@
 - `app.js` `pageWrapped()`: her zaman koyu "sinematik" sayfa; hero (dev piksel yıl) + 6 bölüm: 01 Karakter (LV, prestige yıldızları, sınıf, STR/INT/WIS), 02 Okuma (sayfa, kitap rafı), 03 Spor (km, kategori çubukları), 04 Yatırım, 05 Ritim (en uzun seri, 12 ay çubuk), 06 Anlar (en iyi gün, sayaçlar, rozet madalyaları) + kapanış. Bölüm renkleri `t-*` sınıfları (global `.blue` vb. ile çakışmasın diye).
 - Animasyon `wrappedFx()`: IntersectionObserver ile görününce açılır, sayılar `cu()` ile sayarak artar; açılan bölümler `S.wrSeen` ile yeniden çizimde animasyonsuz kalır. Hareket azaltmada animasyon yok.
 
+## 14 Ara: Zaman Kalkanı (Sınır Muhafızı)
+- Özel günlük görev `{ id: 'boundary', kind: 'boundary', xp: 20, icon: 'shield' }`. `normalize` eski veriye bir kez ekler (`settings.boundaryInit`); silinirse geri gelmez. XP / işlem / seri normal görev gibi sayılır.
+- Ayarlar (Yönetim > Kurallar): `workEndHour` 17, `workEndMinute` 30, `boundaryGraceMin` 30. Yalnız hafta içi; hafta sonu Bugün'de gizli.
+- `boundaryState(data, key, now)`: weekend | before | open (bitiş ≤ şimdi ≤ bitiş + tolerans) | missed | done; `day.boundaryAt = 'HH:MM'`.
+- Bugün şeridi (yalnız bugün): before = sönük "17:30 · 02s 49dk"; open = parlayan "İşi kapattım · N dk · +20" (`data-action="boundary"`, toast "SINIR MUHAFIZI!" + ses); done = saat + check (dokununca geri alır); missed = "kaçtı". Geçmiş günlerde normal görev gibi işaretlenir. `tickCountdowns` durum değişince yeniden çizer.
+- Rozet ailesi "Sınır Muhafızı" (1, 5, 20, 50, 100, 250 gün). İçgörü: zamanında kapattığın hafta içi günlerde aktif gün oranı ile diğerleri.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -126,7 +133,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121407).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121408).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

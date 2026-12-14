@@ -92,7 +92,8 @@ export const DEFAULT_DATA = () => ({
     minActionsForDay: 2, freezeEvery: 7, freezeMax: 3, dayEndHour: 3, levelStep: 200,
     readMinPages: 20, readMinPercent: 2, sportXp: 25, bookXp: 150, planXp: 50, yearlyBookGoal: 12,
     weeklySportDays: 3, weeklyReadDays: 4, weeklyBonusXp: 100,
-    prestigeLevel: 50, prestigeBonusPct: 10
+    prestigeLevel: 50, prestigeBonusPct: 10,
+    workEndHour: 17, workEndMinute: 30, boundaryGraceMin: 30, boundaryInit: 1
   },
   sportCats: [
     { id: 'walk', label: 'Yürüyüş', unit: 'km', step: 0.5, icon: 'walk' },
@@ -104,7 +105,8 @@ export const DEFAULT_DATA = () => ({
   ],
   quests: [
     { id: 'game', title: 'Oyun oynadım', xp: 5, icon: 'pad', color: '#B79CFF', active: true },
-    { id: 'water', title: '1.8 lt su', xp: 10, icon: 'drop', color: '#FF6FB5', active: true, target: 8, unit: 'bardak' }
+    { id: 'water', title: '1.8 lt su', xp: 10, icon: 'drop', color: '#FF6FB5', active: true, target: 8, unit: 'bardak' },
+    BOUNDARY_QUEST()
   ],
   days: {},
   books: [],
@@ -112,6 +114,22 @@ export const DEFAULT_DATA = () => ({
   badges: {},
   prestige: []
 });
+
+// Zaman Kalkanı: mesai bitişinde (hafta içi) işi zamanında kapatınca işaretlenen özel görev.
+export const BOUNDARY_ID = 'boundary';
+export function BOUNDARY_QUEST() { return { id: BOUNDARY_ID, title: 'Sınır Muhafızı', xp: 20, icon: 'shield', color: '#7FD7FF', active: true, kind: 'boundary' }; }
+// Pencere: [bitiş, bitiş + tolerans]. Dönen durum: weekend | before | open | missed | done.
+export function boundaryState(data, key, now = new Date()) {
+  const s = data.settings;
+  const day = data.days[key];
+  const wd = (parseKey(key).getDay() + 6) % 7;
+  const start = parseKey(key);
+  start.setHours(Number(s.workEndHour ?? 17), Number(s.workEndMinute ?? 30), 0, 0);
+  const end = new Date(start.getTime() + (Number(s.boundaryGraceMin ?? 30) || 0) * 60e3);
+  const done = (day?.quests || []).includes(BOUNDARY_ID);
+  const state = done ? 'done' : wd >= 5 ? 'weekend' : now < start ? 'before' : now <= end ? 'open' : 'missed';
+  return { state, start, end, at: day?.boundaryAt || null, weekend: wd >= 5 };
+}
 
 // ---------- tarih ----------
 export function ymd(d) {
@@ -156,6 +174,8 @@ export function normalize(raw) {
   if (!d.days || typeof d.days !== 'object') d.days = {};
   if (!d.badges || typeof d.badges !== 'object' || Array.isArray(d.badges)) d.badges = {};
   for (const b of d.books) if (!b.format) b.format = b.total ? 'paper' : 'kindle';
+  // Zaman Kalkanı görevi bir kez eklenir (silinirse geri gelmez).
+  if (!raw.settings?.boundaryInit) { if (!d.quests.some((q) => q.id === BOUNDARY_ID)) d.quests.push(BOUNDARY_QUEST()); d.settings.boundaryInit = 1; }
   return d;
 }
 
@@ -467,6 +487,7 @@ export const BADGE_FAMILIES = [
   { id: 'challenges', name: 'Meydan okuyucu', icon: 'cup', color: '#7FD7FF', fmt: (n) => `${trn(n)} meydan okuma`, steps: [1, 10, 30, 100, 200] },
   { id: 'combo', name: 'Combo', icon: 'fire', color: '#B8FF3C', fmt: (n) => `${trn(n)} combo günü`, steps: [1, 10, 50, 100] },
   { id: 'weeks', name: 'Haftalık', icon: 'check', color: '#B79CFF', fmt: (n) => `${trn(n)} haftalık görev`, steps: [1, 4, 12, 26, 52] },
+  { id: 'boundary', name: 'Sınır Muhafızı', icon: 'shield', color: '#7FD7FF', fmt: (n) => `${trn(n)} gün zamanında kapanış`, steps: [1, 5, 20, 50, 100, 250] },
   { id: 'quests', name: 'Alışkanlık', icon: 'drop', color: '#FF6FB5', fmt: (n) => `${trn(n)} günlük görev`, steps: [25, 100, 300, 1000] },
   { id: 'planRun', name: 'Disiplinli yatırımcı', icon: 'trend', color: '#FFD43B', fmt: (n) => `Planı ${n} ay üst üste`, steps: [1, 3, 6, 12, 24] },
   { id: 'goalPct', name: 'Hedef avcısı', icon: 'shield', color: '#FFD43B', fmt: (n) => `Bir hedefin %${n}'i`, steps: [10, 25, 50, 75, 100] }
@@ -475,7 +496,7 @@ export const BADGE_FAMILIES = [
 export function badgeMetrics(data, stats, today) {
   const m = {
     streak: stats.longest, level: stats.peakLevel ?? stats.level, prestige: stats.prestige || 0, books: stats.booksDone, weeks: stats.weeksDone,
-    sportDays: 0, km: 0, squat: 0, pushup: 0, plank: 0, readDays: 0, challenges: 0, combo: 0, quests: 0, planRun: 0, goalPct: 0
+    boundary: 0, sportDays: 0, km: 0, squat: 0, pushup: 0, plank: 0, readDays: 0, challenges: 0, combo: 0, quests: 0, planRun: 0, goalPct: 0
   };
   const kmCats = new Set(data.sportCats.filter((c) => c.unit === 'km').map((c) => c.id));
   for (const [k, day] of Object.entries(data.days)) {
@@ -493,6 +514,7 @@ export function badgeMetrics(data, stats, today) {
     if (challengeProgress(data, day, challengeFor(data, k)).done) m.challenges += 1;
     if (comboActive(data, day, k)) m.combo += 1;
     m.quests += (day.quests || []).length;
+    if ((day.quests || []).includes(BOUNDARY_ID)) m.boundary += 1;
   }
   const nowMk = monthKey(today);
   for (const g of data.goals) {
@@ -593,7 +615,7 @@ export function insights(data, today, span = 90) {
     for (let k = start; k <= end; k = addDays(k, 1)) {
       const d = data.days[k];
       const act = dayActions(data, d);
-      rows.push({ k, wd: (parseKey(k).getDay() + 6) % 7, act, active: act >= s.minActionsForDay, sport: !!(d?.sport || []).length, read: readDone(data, d) });
+      rows.push({ k, wd: (parseKey(k).getDay() + 6) % 7, act, active: act >= s.minActionsForDay, sport: !!(d?.sport || []).length, read: readDone(data, d), boundary: (d?.quests || []).includes(BOUNDARY_ID) });
     }
   }
   const n = rows.length;
@@ -617,6 +639,13 @@ export function insights(data, today, span = 90) {
   };
   const pr = [pair('sport', 'read', 'Spor yaptığın', 'okuma oranın'), pair('read', 'sport', 'Okuduğun', 'spor yapma oranın')].filter(Boolean).sort((x, y) => y.score - x.score)[0];
   if (pr) items.push(pr);
+  // Zaman Kalkanı: mesaiyi zamanında kapattığın (hafta içi) günler vs kapatmadığın günler
+  const wdRows = rows.filter((r) => r.wd < 5);
+  const BA = wdRows.filter((r) => r.boundary), BB = wdRows.filter((r) => !r.boundary);
+  if (BA.length >= 4 && BB.length >= 4) {
+    const a = rate(BA, (r) => r.active), b = rate(BB, (r) => r.active);
+    if (Math.abs(a - b) >= 10) items.push({ id: 'boundary', icon: 'shield', tone: a > b ? 'accent' : 'orange', text: `Mesaiyi zamanında kapattığın günlerde aktif gün oranın **%${a}**, diğer hafta içi günlerde **%${b}**`, sub: `${BA.length} / ${BB.length} hafta içi gün`, score: Math.abs(a - b) });
+  }
 
   // 2) Haftanın günleri: en verimli (ort. işlem) ve en çok aksatılan (aktif oranı).
   const week = WEEKDAYS.map((name, i) => {

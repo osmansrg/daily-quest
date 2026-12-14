@@ -1,11 +1,11 @@
 import {
   ICONS, UNITS, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
+  badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121407';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121407';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121407';
+} from './logic.js?v=2026121408';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121408';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121408';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -587,7 +587,39 @@ function countdown() {
   const left = dayDeadline() - Date.now();
   return `<span class="ch-left xs ${left < 3 * 3600e3 ? 'urgent' : ''}" data-deadline="${dayDeadline()}">Kalan süre: <strong>${leftText(left)}</strong></span>`;
 }
+// ---------- Zaman Kalkanı ----------
+const hm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+function boundaryChip(q) {
+  const b = boundaryState(S.data, today());
+  const c = esc(q.color || '#7FD7FF');
+  const xp = Number(q.xp) || 0;
+  if (b.state === 'done') {
+    return `<button type="button" class="habit habit-main done bnd" style="--c:${c}" data-action="toggle" data-id="${BOUNDARY_ID}" aria-pressed="true" title="Geri almak için dokun">
+      <span class="h-ic">${icon('shield', 16)}</span><span class="h-t">${esc(q.title)}</span>${b.at ? `<span class="h-n">${esc(b.at)}</span>` : ''}<span class="h-check" aria-hidden="true">${icon('check', 12, 'stroke-width="3.5"')}</span></button>`;
+  }
+  if (b.state === 'open') {
+    const left = Math.max(1, Math.ceil((b.end - Date.now()) / 60e3));
+    return `<button type="button" class="habit habit-main bnd open" style="--c:${c}" data-action="boundary" aria-label="${esc(q.title)}: işi kapattım, ${left} dakika kaldı">
+      <span class="h-ic">${icon('shield', 16)}</span><span class="h-t">İşi kapattım</span><span class="h-n">${left} dk</span><span class="h-xp">+${xp}</span></button>`;
+  }
+  if (b.state === 'before') {
+    return `<div class="habit bnd wait" style="--c:${c}" title="${esc(q.title)}: ${hm(b.start)}–${hm(b.end)} arasında işi kapatınca açılır">
+      <span class="habit-main"><span class="h-ic">${icon('shield', 16)}</span><span class="h-t">${esc(q.title)}</span><span class="h-n">${hm(b.start)} · ${leftText(b.start - Date.now())}</span><span class="h-xp">+${xp}</span></span></div>`;
+  }
+  return `<div class="habit bnd miss" style="--c:${c}" title="Pencere ${hm(b.end)}'de kapandı">
+    <span class="habit-main"><span class="h-ic">${icon('shield', 16)}</span><span class="h-t">${esc(q.title)}</span><span class="h-n">kaçtı</span></span></div>`;
+}
+let bndLast = null;
 function tickCountdowns() {
+  if (S.data && route() === 'bugun' && !S.viewDay) {
+    const st = boundaryState(S.data, today()).state;
+    if (bndLast && st !== bndLast && !document.querySelector('.lvup, .modal')) render();
+    bndLast = st;
+    const w = document.querySelector('.bnd.wait .h-n');
+    if (w) { const b = boundaryState(S.data, today()); w.textContent = `${hm(b.start)} · ${leftText(b.start - Date.now())}`; }
+    const o = document.querySelector('.bnd.open .h-n');
+    if (o) o.textContent = `${Math.max(1, Math.ceil((boundaryState(S.data, today()).end - Date.now()) / 60e3))} dk`;
+  }
   for (const el of document.querySelectorAll('.ch-left[data-deadline]')) {
     const left = Number(el.dataset.deadline) - Date.now();
     el.querySelector('strong').textContent = leftText(left);
@@ -658,7 +690,7 @@ function pageToday(st) {
   const ch = challengeFor(S.data, key);
   const chp = challengeProgress(S.data, day, ch);
   const isPR = (cid) => { const prev = sportPR(S.data, cid, key).best; return prev > 0 && (sportDone[cid] || 0) > prev; };
-  const quests = S.data.quests.filter((q) => q.active !== false);
+  const quests = S.data.quests.filter((q) => q.active !== false && !(q.kind === 'boundary' && boundaryState(S.data, key).state === 'weekend'));
   const ms = monthStats(S.data, monthKey(today()), today());
   const bl = badgeList(S.data, st, today());
   const heat = heatmap(S.data, today(), 12);
@@ -696,6 +728,7 @@ function pageToday(st) {
     quests: quests.length ? `
       <div class="habits" role="group" aria-label="Günlük görevler">
         ${quests.map((q) => {
+          if (q.kind === 'boundary' && isToday) return boundaryChip(q);
           const on = (day.quests || []).includes(q.id);
           const chk = on ? `<span class="h-check" aria-hidden="true">${icon('check', 12, 'stroke-width="3.5"')}</span>` : '';
           if ((q.target || 1) > 1) {
@@ -1725,7 +1758,8 @@ function pageAdmin() {
     ['levelStep', 'Level eşiği (LV × N XP)'], ['dayEndHour', 'Gün bitiş saati (0–6)'], ['readMinPages', 'Okuma görevi: en az sayfa (kitap)'], ['readMinPercent', 'Okuma görevi: en az % (Kindle)'],
     ['sportXp', 'Spor kaydı XP'], ['bookXp', 'Biten kitap XP'], ['planXp', 'Yatırım planı tutunca XP'], ['yearlyBookGoal', 'Yıllık kitap hedefi'],
     ['weeklySportDays', 'Haftalık görev: spor günü'], ['weeklyReadDays', 'Haftalık görev: okuma günü'], ['weeklyBonusXp', 'Haftalık görev bonus XP'],
-    ['prestigeLevel', 'Prestige için gereken level'], ['prestigeBonusPct', 'Prestige başına kalıcı XP bonusu (%)']
+    ['prestigeLevel', 'Prestige için gereken level'],
+    ['workEndHour', 'Zaman Kalkanı: mesai bitiş saati (0–23)'], ['workEndMinute', 'Zaman Kalkanı: mesai bitiş dakikası (0–59)'], ['boundaryGraceMin', 'Zaman Kalkanı: tolerans (dk)'], ['prestigeBonusPct', 'Prestige başına kalıcı XP bonusu (%)']
   ];
   return `
   ${pageTitle('Yönetim', 'Kayıtların private veri reposundaki log.json dosyasına commit edilir.')}
@@ -1761,7 +1795,7 @@ function pageAdmin() {
     <section class="card grow1 col gap12">
       <h2 class="h3">Günlük görevler</h2>
       <span class="muted small">Spor ve okuma kendi bölümlerinde. Hedef sayı 1 ise görev tek dokunuşla işaretlenir; 2 ve üstüyse sayaçlı olur (ör. 8 bardak su). Sütunlar: hedef sayı · XP.</span>
-      ${S.data.quests.map((q) => `<div class="list-row ${q.active === false ? 'off' : ''}"><span style="color:${esc(q.color)}">${icon(q.icon, 18)}</span><strong class="grow">${esc(q.title)}${(q.target || 1) > 1 ? ` <span class="muted small">· ${q.target} ${esc(q.unit || '')}</span>` : ''}</strong><input class="xp-in" type="number" min="1" value="${q.target || 1}" data-change="questtarget" data-id="${esc(q.id)}" aria-label="Hedef sayı" title="Hedef sayı (1 = tek tık)"><input class="xp-in" type="number" min="0" value="${Number(q.xp) || 0}" data-change="questxp" data-id="${esc(q.id)}" aria-label="XP" title="XP"><button class="switch ${q.active !== false ? 'on' : ''}" role="switch" aria-checked="${q.active !== false}" aria-label="Aktif" data-action="questactive" data-id="${esc(q.id)}"><span></span></button><button class="x" data-action="delquest" data-id="${esc(q.id)}" aria-label="Görevi sil">×</button></div>`).join('')}
+      ${S.data.quests.map((q) => `<div class="list-row ${q.active === false ? 'off' : ''}"><span style="color:${esc(q.color)}">${icon(q.icon, 18)}</span><strong class="grow">${esc(q.title)}${(q.target || 1) > 1 ? ` <span class="muted small">· ${q.target} ${esc(q.unit || '')}</span>` : ''}${q.kind === 'boundary' ? ` <span class="muted small">· hafta içi ${String(S.data.settings.workEndHour).padStart(2, '0')}:${String(S.data.settings.workEndMinute).padStart(2, '0')} + ${S.data.settings.boundaryGraceMin} dk</span>` : ''}</strong><input class="xp-in" type="number" min="1" value="${q.target || 1}" data-change="questtarget" data-id="${esc(q.id)}" aria-label="Hedef sayı" title="Hedef sayı (1 = tek tık)"><input class="xp-in" type="number" min="0" value="${Number(q.xp) || 0}" data-change="questxp" data-id="${esc(q.id)}" aria-label="XP" title="XP"><button class="switch ${q.active !== false ? 'on' : ''}" role="switch" aria-checked="${q.active !== false}" aria-label="Aktif" data-action="questactive" data-id="${esc(q.id)}"><span></span></button><button class="x" data-action="delquest" data-id="${esc(q.id)}" aria-label="Görevi sil">×</button></div>`).join('')}
       <form class="form-row" data-form="addquest">
         <label>Görev<input name="title" required maxlength="40" placeholder="Örn. Meditasyon"></label>
         <label class="w90">XP<input name="xp" type="number" min="0" value="10" required></label>
@@ -1839,6 +1873,17 @@ const actions = {
     commit(`spor silindi ${key}`, 600);
   },
   readadd(el) { readProgress(S.data.books.find((b) => b.id === el.dataset.id), Number(el.dataset.delta), route() === 'bugun' ? curDay() : today()); },
+  boundary() {
+    const key = today();
+    const b = boundaryState(S.data, key);
+    if (b.state !== 'open') { render(); return; }
+    const d = dayObj(key);
+    if (!d.quests.includes(BOUNDARY_ID)) d.quests.push(BOUNDARY_ID);
+    d.boundaryAt = hm(new Date());
+    const q = S.data.quests.find((x) => x.id === BOUNDARY_ID);
+    toast({ kind: 'boundary', art: `<span class="bnd-art">${icon('shield', 56)}</span>`, title: 'SINIR<br>MUHAFIZI!', sub: `Mesai ${d.boundaryAt} itibarıyla kapandı · <strong>+${Number(q?.xp) || 0} XP</strong>`, sound: SFX.challenge, ms: 4500 });
+    commit(`sınır muhafızı ${key} ${d.boundaryAt}`);
+  },
   prestigeask() { prestigeAsk(); },
   prestigedo() {
     const st = computeStats(S.data, today());
@@ -1872,6 +1917,7 @@ const actions = {
     const d = dayObj(key);
     const id = el.dataset.id;
     d.quests = d.quests.includes(id) ? d.quests.filter((x) => x !== id) : [...d.quests, id];
+    if (id === BOUNDARY_ID && !d.quests.includes(id)) delete d.boundaryAt;
     cleanupDay(key);
     commit(`görev ${key}`, 600);
   },

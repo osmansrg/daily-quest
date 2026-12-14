@@ -912,3 +912,17 @@ button.habit.habit-main { border: 1px solid transparent; }
   .wr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .wr-sec > *, .wr-hero > * { opacity: 1; transform: none; transition: none; } .wr-down, .wr-book, .wr-medals > span { animation: none !important; } }
+
+/* Zaman Kalkanı */
+.habit.bnd.open { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 0 14px color-mix(in srgb, var(--c) 45%, transparent); animation: bnd-pulse 1.4s ease-in-out infinite; }
+.habit.bnd.open .h-n { color: var(--c); }
+@keyframes bnd-pulse { 50% { box-shadow: 0 0 0 1px var(--c), 0 0 2px transparent; } }
+.habit.bnd.wait, .habit.bnd.miss { cursor: default; }
+.habit.bnd.wait .h-t, .habit.bnd.miss .h-t { color: var(--muted); }
+.habit.bnd.miss { opacity: .55; }
+.habit.bnd.miss .h-ic { color: var(--muted); background: transparent; }
+.habit.bnd .h-n { font-size: 12px; }
+.bnd-art { display: flex; width: 72px; height: 72px; align-items: center; justify-content: center; color: #7FD7FF; filter: drop-shadow(3px 3px 0 #0D2233); }
+.win-toast.boundary { border-color: #7FD7FF; }
+.win-toast.boundary .win-title { color: #7FD7FF; }
+@media (prefers-reduced-motion: reduce) { .habit.bnd.open { animation: none; } }
