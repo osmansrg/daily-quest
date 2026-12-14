@@ -1,4 +1,4 @@
-# STATE — Daily Quest v2 (güncelleme: 2026-12-13 18:40)
+# STATE — Daily Quest v2 (güncelleme: 2026-12-14 14:30)
 
 ## Yayın
 - Kod: https://github.com/osmansrg/daily-quest (public) → https://osmansrg.github.io/daily-quest/
@@ -10,7 +10,7 @@
 - Spor: kategoriler (Yürüyüş, Dumbbell, Plank, Squat, Şınav, Koşu + kendi kategorin; birim km/dk/sn/set/tekrar), haftalık grafik, rekor.
 - Okuma: okunuyor (sayfa ilerlemesi) → Bitirdim → Tamamlananlar (puan).
 - Yatırım: hedef başına para birimi (TL/USD), aylık plan, aylık girişler, birikim + projeksiyon grafiği, aylık çubuk grafik.
-- Ödüller: koşul (seri, level, kitap, aylık spor günü, yatırım %, haftalık görev) → Ödülü al.
+- Rozetler (14 Ara, Ödüller yerine): otomatik, kalıcı başarım koleksiyonu. Ayrıntı aşağıda.
 - Aylık özet: rapor kartı, A–D not, geçen aya göre fark.
 - QR ile telefon eşleme.
 - Günlük görev tamamlanınca: sağdan piksel kupa bildirimi + ses (assets/gorev-tamam.mp3, kullanıcının "One More Life Remaining" dosyasının 51,35–55,3 sn final kısmı). Yönetim > Kutlama: ses aç/kapat, dene.
@@ -79,6 +79,17 @@
 - Karakter statları: radar altında sınıf rozeti (`charClass`: STR Vanguard/Atlet, INT Scholar/Bilgin, WIS Sage/Stratejist, dengeli All-Rounder/Paladin, boş Çırak). Köşelerde hover/odak ipucu (bu ay, toplam XP, Lv, sonraki levele kalan). Kesikli karşılaştırma: geçen ay, yoksa tüm zamanların aylık ortalaması.
 - Not: `node --check` ES modülünü yakalamıyor; `node --experimental-default-type=module --check js/app.js` kullan.
 
+## 14 Ara: Rozetler (Ödüller kaldırıldı)
+- Elle tanımlanan Ödüller sayfası, "Ödülü al", ödül formu ve level-up modalındaki ödül satırı kaldırıldı. `#/oduller` → `#/rozetler`'e yönlenir. Eski `data.rewards` log.json'da durur ama kullanılmaz.
+- `logic.js`: `BADGE_FAMILIES` (aile: id, ad, ikon, kurdele rengi, `fmt`, `steps`), `BADGE_TIERS` (Bronz, Gümüş, Altın, Zümrüt, Elmas, Efsane = eşik sırası), `badgeMetrics`, `badgeList`, `newBadges`.
+- Aileler: seri (en uzun), level, spor günü, km (birimi km olan kategoriler), squat/şınav/plank toplamı (kategori varsa), kitap, okuma günü, meydan okuma, combo günü, haftalık görev, günlük görev sayısı, plan serisi (bir hedefte planı üst üste tutturulan ay; içinde bulunulan ay seriyi bozmaz), hedef yüzdesi.
+- Kalıcılık: `data.badges = { "aile:eşik": "YYYY-MM-DD" }`. `commit()` her kayıtta `syncBadges()` çağırır; yeni geçilen eşik bugünün tarihiyle yazılır, commit mesajına "+ N rozet" eklenir. Metrik sonradan düşse de rozet kalır.
+- İlk açılışta geçmiş kayıtlardan açılan rozetler o günün tarihiyle yazılır (`rozetler: geçmiş kayıtlardan` commit'i). Bu yüzden Aralık 2026 özetinde rozet sayısı yüksek görünür.
+- Bildirim: tek tek "YENİ ROZET!" toast'ı (en fazla 3), daha fazlaysa tek "N ROZET AÇILDI!".
+- Görsel: 16×16 piksel madalya (`medalSvg`, app.js): kademe rengi gövde, aile rengi kurdele, ortada ailenin ikonu. Kilitli = gri; sıradaki biraz daha belirgin.
+- Bugün: "Sıradaki ödül" kartı yerine "Sıradaki rozet" (en yakın rozet + ilerleme + toplam x / y). Özet: "Kazanılan rozet" kutusu (`monthStats().badges`).
+- Salt okunur modda rozetler hesaplanıp gösterilir ama yazılmaz.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -90,7 +101,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121402).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121403).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
@@ -101,6 +112,7 @@
 - Ayar anahtarı `dq2.config` (v1 ayarları kullanılmaz).
 
 ## Sıradaki olası adımlar
-- Aylık özet kartını PNG olarak indirme.
-- PWA (ana ekrana ekle, offline).
-- Level atlama / ödül açılma animasyonu.
+- 2026 Yıl Özeti (Wrapped, story PNG).
+- PWA (ana ekrana ekle, offline kuyruk).
+- Telegram seri hatırlatıcı (veri reposunda Actions cron).
+- Boss / çok günlük görev zinciri, spor programı, yıllık okuma hedefi, canlı kur, günlük not, JSON/CSV dışa aktarma.

@@ -1,11 +1,11 @@
 import {
-  ICONS, UNITS, COND_LABEL, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
+  ICONS, UNITS, normalize, todayKey, addDays, parseKey, monthKey, addMonths, computeStats, monthStats,
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
-  rewardProgress, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
+  badgeList, newBadges, BADGE_TIERS, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121402';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121402';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121402';
+} from './logic.js?v=2026121403';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121403';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121403';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -74,6 +74,21 @@ function pixelSvg(grid, colors, size) {
   return `<svg class="trophy" width="${size}" height="${size}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
 }
 const starSvg = (size, tone = 'gold') => pixelSvg(STAR, tone === 'blue' ? { K: '#0D2233', G: '#7FD7FF', L: '#E3F6FF' } : { K: '#2B1E06', G: '#FFD43B', L: '#FFF3A8' }, size);
+
+// Piksel madalya: kademe rengi (bronz → efsane), kurdele aile rengi, ortada ailenin ikonu.
+const MEDAL = ['..KRRK....KrrK..', '..KRRK....KrrK..', '...KRRK..KrrK...', '....KRRKKrrK....', '.....KKKKKK.....', '...KKLLLLMMKK...',
+  '..KLLLMMMMMMDK..', '.KLLMMMMMMMMMDK.', '.KLMMMMMMMMMMDK.', '.KLMMMMMMMMMMDK.', '.KLMMMMMMMMMMDK.', '.KMMMMMMMMMMDDK.',
+  '.KMMMMMMMMMMDDK.', '..KMMMMMMMMDDK..', '...KKDDDDDDKK...', '.....KKKKKK.....'];
+const MEDAL_PAL = [['#C8793A', '#F2B27A', '#8A4B1E'], ['#B9C3D6', '#F4F7FF', '#77819A'], ['#FFD43B', '#FFF3A8', '#C98B1E'],
+  ['#8BD12E', '#D8FF8A', '#4E8A12'], ['#7FD7FF', '#E3F6FF', '#2F8FC0'], ['#B79CFF', '#EDE3FF', '#6E4FD0']];
+const shade = (hex, f) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
+function medalSvg(fam, tier, size = 48, cls = '') {
+  const p = MEDAL_PAL[Math.min(tier, MEDAL_PAL.length - 1)];
+  const col = { K: '#14101F', M: p[0], L: p[1], D: p[2], R: fam.color, r: shade(fam.color, 0.7) };
+  let rects = '';
+  MEDAL.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col[ch]}"/>`; }));
+  return `<svg class="medal ${cls}" width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${rects}<svg x="4.5" y="6.5" width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="#14101F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" shape-rendering="geometricPrecision"><path d="${ICONS[fam.icon] || ICONS.star}"/></svg></svg>`;
+}
 
 // 8-bit ses efektleri (Web Audio, dosya gerekmez)
 let audioCtx = null;
@@ -167,7 +182,6 @@ function celebrate(withSound = true) {
 }
 function levelUp(lv, from = lv - 1) {
   SFX.levelup();
-  const rw = S.data.rewards.filter((r) => !r.claimed && r.cond === 'level' && Number(r.target) <= lv);
   const el = document.createElement('div');
   el.className = 'lvup';
   el.setAttribute('role', 'dialog');
@@ -176,7 +190,7 @@ function levelUp(lv, from = lv - 1) {
     <span class="pix lvup-t">LEVEL UP!</span>
     <div class="lvup-art">${trophySvg(120)}<span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span></div>
     <span class="pix lvup-n"><span class="muted">LV ${from}</span> <span class="lvup-arrow">▶</span> LV ${lv}</span>
-    <span class="muted">${rw.length ? `Kilidi açılan ödül: <strong class="gold">${esc(rw[0].title)}</strong>` : `Sıradaki level için ${lv * S.data.settings.levelStep} XP topla.`}</span>
+    <span class="muted">Sıradaki level için ${lv * S.data.settings.levelStep} XP topla.</span>
     <button class="btn accent-bg" type="button">Devam</button></div>`;
   document.body.appendChild(el);
   const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
@@ -282,7 +296,22 @@ function cleanupDay(key) {
 // ---------- kaydetme ----------
 let chain = Promise.resolve();
 let timer = null;
+// Yeni geçilen rozetleri bugünün tarihiyle kaydet (kalıcı) ve bildir. Salt okunur modda yazmaz.
+function syncBadges() {
+  if (!S.data || !editable()) return [];
+  const fresh = newBadges(S.data, computeStats(S.data, today()), today());
+  for (const b of fresh) S.data.badges[b.id] = today();
+  if (fresh.length > 3) {
+    const top = fresh.reduce((a, b) => (b.i > a.i ? b : a));
+    toast({ kind: 'badge', art: medalSvg(top.fam, top.i, 64), title: `${fresh.length} ROZET<br>AÇILDI!`, sub: 'Koleksiyonun güncellendi · <strong>Rozetler</strong>', sound: SFX.record, ms: 5000 });
+  } else {
+    fresh.forEach((b, n) => toast({ kind: 'badge', art: medalSvg(b.fam, b.i, 64), title: 'YENİ ROZET!', sub: `<strong>${esc(b.label)}</strong> · ${esc(b.fam.name)} ${esc(b.tier)}`, sound: n ? null : SFX.record, ms: 4500 }));
+  }
+  return fresh;
+}
 function commit(message, debounce = 0) {
+  const fresh = syncBadges();
+  if (fresh.length) message += ` + ${fresh.length} rozet`;
   render();
   clearTimeout(timer);
   timer = setTimeout(() => {
@@ -306,10 +335,11 @@ function setStatus(text, kind) {
 // ---------- iskelet ----------
 const ROUTES = [
   ['bugun', 'Bugün', 'check', 1], ['spor', 'Spor', 'gym', 1], ['okuma', 'Okuma', 'book', 1],
-  ['yatirim', 'Yatırım', 'trend', 1], ['oduller', 'Ödüller', 'gift', 0], ['ozet', 'Özet', 'chart', 1], ['yonetim', 'Yönetim', 'gear', 0]
+  ['yatirim', 'Yatırım', 'trend', 1], ['rozetler', 'Rozetler', 'medal', 0], ['ozet', 'Özet', 'chart', 1], ['yonetim', 'Yönetim', 'gear', 0]
 ];
 function route() {
-  const r = (location.hash.replace(/^#\/?/, '') || 'bugun').split('/')[0];
+  let r = (location.hash.replace(/^#\/?/, '') || 'bugun').split('/')[0];
+  if (r === 'oduller') r = 'rozetler';
   return ROUTES.some(([id]) => id === r) ? r : 'bugun';
 }
 
@@ -330,7 +360,7 @@ function header(st, cur) {
       ${streakPill(st)}
       <span class="tb-icons row gap8">
         <button class="theme-btn" data-action="theme" aria-label="${isLight() ? 'Koyu temaya geç' : 'Açık temaya geç'}" title="${isLight() ? 'Koyu tema' : 'Açık tema'}">${icon(isLight() ? 'moon' : 'sun', 18)}</button>
-        <a class="icon-link mob-only" href="#/oduller" aria-label="Ödüller">${icon('gift', 20)}</a>
+        <a class="icon-link mob-only ${cur === 'rozetler' ? 'on' : ''}" href="#/rozetler" aria-label="Rozetler">${icon('medal', 20)}</a>
         <a class="icon-link gear-link ${cur === 'yonetim' ? 'on' : ''}" href="#/yonetim" aria-label="Yönetim" title="Yönetim" ${cur === 'yonetim' ? 'aria-current="page"' : ''}>${icon('gear', 20)}</a>
       </span>
     </div>
@@ -448,7 +478,7 @@ function pageToday(st) {
   const isPR = (cid) => { const prev = sportPR(S.data, cid, key).best; return prev > 0 && (sportDone[cid] || 0) > prev; };
   const quests = S.data.quests.filter((q) => q.active !== false);
   const ms = monthStats(S.data, monthKey(today()), today());
-  const next = S.data.rewards.filter((r) => !r.claimed).map((r) => ({ r, p: rewardProgress(S.data, r, st, today()) })).sort((a, b) => b.p.pct - a.p.pct)[0];
+  const bl = badgeList(S.data, st, today());
   const heat = heatmap(S.data, today(), 12);
   const P = {
     head: `
@@ -518,12 +548,7 @@ function pageToday(st) {
         <div class="row gap8 center small fz-row" title="Her ${s.freezeEvery} günlük seride 1 freeze; en fazla ${s.freezeMax}">${Array.from({ length: s.freezeMax }, (_, i) => shield(i)).join('')}<span class="muted">${st.freezes} / ${s.freezeMax} freeze · ${fzMax ? 'dolu' : `${left} gün sonra +1`}</span></div>
       </div>`;
     })(),
-    reward: `${next ? `<a class="card col gap12 link-card" href="#/oduller">
-        <span class="label">Sıradaki ödül</span>
-        <div class="row gap12 center"><span class="reward-ic ${next.p.reached ? 'ready' : ''}">${icon(next.r.icon || 'gift', 22)}</span><div class="col gap2"><strong>${esc(next.r.title)}</strong><span class="muted small">${esc(condText(next.r))}</span></div></div>
-        <div class="bar gold"><div style="width:${next.p.pct}%"></div></div>
-        <span class="muted small">${next.p.reached ? 'Kilidi açıldı — ödülünü al!' : `${nf(next.p.cur)} / ${nf(next.p.target)}`}</span>
-      </a>` : `<a class="card col gap8 link-card" href="#/oduller"><span class="label">Ödüller</span><span class="muted small">Kendine bir ödül koy: ör. 30 gün seri = yeni oyun.</span></a>`}`,
+    reward: badgeCard(bl),
     heat: `
       <div class="card col gap12">
         <span class="label">Son 12 hafta</span>
@@ -695,12 +720,6 @@ function readButtons(b, big = false) {
     ? `<button class="btn ghost-blue ${sm}" data-action="readadd" data-id="${esc(b.id)}" data-delta="1">+%1</button><button class="btn ghost ${sm}" data-action="readadd" data-id="${esc(b.id)}" data-delta="5">+%5</button>`
     : `<button class="btn ghost-blue ${sm}" data-action="readadd" data-id="${esc(b.id)}" data-delta="10">+10 sayfa</button><button class="btn ghost ${sm}" data-action="readadd" data-id="${esc(b.id)}" data-delta="25">+25</button>`;
 }
-function condText(r) {
-  if (r.cond === 'goalPct') { const g = S.data.goals.find((x) => x.id === r.goalId); return `${g ? g.name : 'Hedef'} %${r.target}`; }
-  if (r.cond === 'level') return `LV ${r.target}`;
-  return `${r.target} ${COND_LABEL[r.cond] || ''}`;
-}
-
 // ---------- Spor ----------
 function pageSport() {
   const cats = S.data.sportCats;
@@ -1181,37 +1200,44 @@ function pageInvest() {
   ${goalModal()}`;
 }
 
-// ---------- Ödüller ----------
-function pageRewards(st) {
-  const items = S.data.rewards.map((r) => ({ r, p: rewardProgress(S.data, r, st, today()) }));
-  const open = items.filter((x) => !x.r.claimed);
-  const claimed = items.filter((x) => x.r.claimed).sort((a, b) => b.r.claimed.localeCompare(a.r.claimed));
+// ---------- Rozetler ----------
+const badgeNum = (f, v) => nf(v, f.id === 'km' ? 1 : 0);
+function badgeCard(bl) {
+  const total = bl.reduce((a, f) => a + f.tiers.length, 0), have = bl.reduce((a, f) => a + f.have, 0);
+  const f = bl.filter((x) => x.next).sort((a, b) => b.pct - a.pct)[0];
+  const head = `<div class="row between baseline"><span class="label">Sıradaki rozet</span><span class="muted xs">${have} / ${total}</span></div>`;
+  if (!f) return `<a class="card col gap8 link-card" href="#/rozetler">${head}<span class="muted small">Tüm rozetler açıldı.</span></a>`;
+  return `<a class="card col gap12 link-card" href="#/rozetler">${head}
+    <div class="row gap12 center">${medalSvg(f, f.next.i, 44, 'locked next')}<div class="col gap2"><strong>${esc(f.next.label)}</strong><span class="muted small">${esc(f.name)} · ${f.next.tier}</span></div></div>
+    <div class="bar gold"><div style="width:${f.pct}%"></div></div>
+    <span class="muted small">${badgeNum(f, f.cur)} / ${nf(f.next.t)}</span>
+  </a>`;
+}
+function pageBadges(st) {
+  const bl = badgeList(S.data, st, today());
+  const total = bl.reduce((a, f) => a + f.tiers.length, 0), have = bl.reduce((a, f) => a + f.have, 0);
+  const recent = bl.flatMap((f) => f.tiers.filter((t) => t.date).map((t) => ({ f, t }))).sort((a, b) => b.t.date.localeCompare(a.t.date) || b.t.i - a.t.i).slice(0, 8);
+  const soon = bl.filter((f) => f.next).sort((a, b) => b.pct - a.pct).slice(0, 3);
+  const tip = (f, t) => `${f.name} · ${t.tier} — ${t.label}${t.unlocked ? (t.date ? ` · ${fmtDay(t.date, { day: 'numeric', month: 'short', year: 'numeric' })}` : '') : ' · kilitli'}`;
   return `
   ${readonlyBanner()}
-  ${pageTitle('Ödüller', 'Kendine ödül koy. Koşul tamamlanınca kilidi açılır; aldığında geçmişe yazılır.')}
-  <div class="grid3">
-    ${open.map(({ r, p }) => `<div class="card col gap12 reward ${p.reached ? 'ready' : ''}">
-      <div class="row gap12 center"><span class="reward-ic ${p.reached ? 'ready' : ''}">${icon(r.icon || 'gift', 22)}</span><div class="col gap2 grow"><strong>${esc(r.title)}</strong><span class="muted small">${esc(condText(r))}</span></div><button class="x" data-action="delreward" data-id="${esc(r.id)}" aria-label="Ödülü sil">×</button></div>
-      <div class="bar gold"><div style="width:${p.pct}%"></div></div>
-      <div class="row between center gap8"><span class="muted small">${p.reached ? 'Kilidi açıldı!' : `${nf(p.cur)} / ${nf(p.target)}`}</span>${p.reached ? `<button class="btn gold-bg sm" data-action="claim" data-id="${esc(r.id)}">Ödülü al</button>` : ''}</div>
-    </div>`).join('') || '<div class="empty">Aktif ödül yok. Aşağıdan ekle.</div>'}
-  </div>
+  ${pageTitle('Rozetler', 'Hedeflere ulaştıkça kendiliğinden açılır ve kalıcıdır: değer sonradan düşse de rozet kalır.', `<span class="pix bd-count"><span class="gold">${have}</span> / ${total}</span>`)}
   <div class="row wrap gap20 stretch">
-    <form class="card grow1 col gap12" data-form="addreward">
-      <h2 class="h3">Yeni ödül</h2>
-      <label>Ödül<input name="title" required maxlength="50" placeholder="Örn. Yeni oyun al"></label>
-      <div class="grid2">
-        <label>Koşul<select name="cond">${Object.entries({ streak: 'Seri (gün)', level: 'Level', books: 'Biten kitap', sportDaysMonth: 'Spor günü (bu ay)', goalPct: 'Yatırım hedefi (%)', weeklyDone: 'Haftalık görev (adet)' }).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-        <label>Hedef<input name="target" inputmode="numeric" required placeholder="30"></label>
-      </div>
-      <label>Yatırım hedefi (koşul yatırımsa)<select name="goalId"><option value="">—</option>${S.data.goals.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select></label>
-      <label>İkon<select name="icon">${['gift', 'pad', 'book', 'cup', 'trend', 'star', 'run'].map((i) => `<option>${i}</option>`).join('')}</select></label>
-      <button class="btn gold-bg" type="submit">Ödül ekle</button>
-    </form>
-    <section class="card grow1 col gap8">
-      <h2 class="h3">Alınan ödüller</h2>
-      ${claimed.map(({ r }) => `<div class="list-row"><span class="grow">${esc(r.title)} <span class="muted">(${esc(condText(r))})</span></span><span class="muted">${esc(shortDay(r.claimed))}</span></div>`).join('') || '<span class="muted small">Henüz alınan ödül yok.</span>'}
+    <section class="card grow2 col gap12">
+      <span class="label">Son kazanılanlar</span>
+      ${recent.length ? `<div class="bd-recent">${recent.map(({ f, t }) => `<div class="col center gap6 bd-rc" title="${esc(tip(f, t))}">${medalSvg(f, t.i, 56, 'got')}<span class="xs">${esc(t.label)}</span><span class="muted xs">${esc(shortDay(t.date))}</span></div>`).join('')}</div>` : '<span class="muted small">Henüz rozet yok. İlk 3 günlük seri ilk rozetini getirir.</span>'}
     </section>
+    <section class="card grow1 col gap12">
+      <span class="label">Yakında</span>
+      ${soon.map((f) => `<div class="col gap6"><div class="row gap10 center">${medalSvg(f, f.next.i, 32, 'locked next')}<div class="col gap2 grow"><span class="small"><strong>${esc(f.next.label)}</strong></span><span class="muted xs">${esc(f.name)} · ${f.next.tier} · ${badgeNum(f, f.cur)} / ${nf(f.next.t)}</span></div></div><div class="bar gold"><div style="width:${f.pct}%"></div></div></div>`).join('') || '<span class="muted small">Hepsi tamam!</span>'}
+    </section>
+  </div>
+  <div class="bd-grid">
+    ${bl.map((f) => `<section class="card col gap12 bd-fam">
+      <div class="row between center gap8"><div class="row gap8 center"><span class="bd-ic" style="color:${f.color}">${icon(f.icon, 18)}</span><h2 class="h4">${esc(f.name)}</h2></div><span class="muted xs">${f.have} / ${f.tiers.length}</span></div>
+      <div class="bd-tiers">${f.tiers.map((t) => `<span class="bd-t" title="${esc(tip(f, t))}" aria-label="${esc(tip(f, t))}" role="img">${medalSvg(f, t.i, 44, t.unlocked ? 'got' : (f.next === t ? 'locked next' : 'locked'))}</span>`).join('')}</div>
+      ${f.next ? `<div class="bar gold"><div style="width:${f.pct}%"></div></div><span class="muted xs">Sıradaki: <strong>${esc(f.next.label)}</strong> · ${badgeNum(f, f.cur)} / ${nf(f.next.t)}</span>` : '<span class="xs gold">Ailenin tüm rozetleri açık.</span>'}
+    </section>`).join('')}
   </div>`;
 }
 
@@ -1328,7 +1354,7 @@ function pageSummary() {
   if (top) hl.push(`En çok: ${top.c.label} · ${top.n} seans`);
   if (m.goals) hl.push(`Yatırım planı ${m.planHit} / ${m.goals} hedefte tuttu`);
   if (m.challenges) hl.push(`${m.challenges} meydan okuma tamamlandı (2× XP)`);
-  if (m.rewards) hl.push(`${m.rewards} ödül alındı`);
+  if (m.badges) hl.push(`${m.badges} rozet kazanıldı`);
   const colors = ['orange', 'blue', 'accent'];
   return `
   <div class="row between wrap gap16 center">
@@ -1353,7 +1379,7 @@ function pageSummary() {
       ${tile('Okuma günü', m.readDays, 'blue', `<span class="muted xs">${nf(m.pages, 0)} sayfa · Kindle %${nf(m.readPct)}</span>`)}
       ${tile('Biten kitap', m.books, 'blue', delta(m.books, p.books))}
       ${tile('Yatırım', `${money('TRY', m.invest.TRY)} · ${money('USD', m.invest.USD)}`, '', `<span class="muted xs">Plan tutan hedef: ${m.planHit} / ${m.goals}</span>`)}
-      ${tile('Alınan ödül', m.rewards, 'gold', delta(m.rewards, p.rewards))}
+      ${tile('Kazanılan rozet', m.badges, 'gold', delta(m.badges, p.badges))}
     </div>
     <div class="row wrap gap20">
       <div class="grow2 col gap10">
@@ -1437,7 +1463,7 @@ function render() {
   if (!S.data) return;
   const st = computeStats(S.data, today());
   const r = route();
-  const pages = { bugun: pageToday, spor: pageSport, okuma: pageReading, yatirim: pageInvest, oduller: pageRewards, ozet: pageSummary, yonetim: pageAdmin };
+  const pages = { bugun: pageToday, spor: pageSport, okuma: pageReading, yatirim: pageInvest, rozetler: pageBadges, ozet: pageSummary, yonetim: pageAdmin };
   const danger = dangerBanner(st);
   document.title = danger ? '⚠ Seri tehlikede · Daily Quest' : 'Daily Quest';
   app.innerHTML = `<div class="wrap-max col gap20">${header(st, r)}<div id="danger-slot">${danger}</div>${pages[r](st)}</div>`;
@@ -1569,18 +1595,6 @@ const actions = {
     setLogAmount(el.dataset.id, v);
   },
   logdel(el) { setLogAmount(el.dataset.id, 0); },
-  claim(el) {
-    const r = S.data.rewards.find((x) => x.id === el.dataset.id);
-    if (!r) return;
-    r.claimed = today();
-    commit(`ödül alındı: ${r.title}`);
-  },
-  delreward(el) {
-    const r = S.data.rewards.find((x) => x.id === el.dataset.id);
-    if (!r || !confirm(`"${r.title}" ödülü silinsin mi?`)) return;
-    S.data.rewards = S.data.rewards.filter((x) => x !== r);
-    commit(`ödül silindi: ${r.title}`);
-  },
   month(el) { const cur = monthKey(today()); const n = addMonths(S.monthSel || cur, Number(el.dataset.delta)); S.monthSel = n >= cur ? null : n; render(); },
   questactive(el) {
     const q = S.data.quests.find((x) => x.id === el.dataset.id);
@@ -1800,15 +1814,6 @@ const forms = {
     const mk = String(f.get('month') || monthKey(today()));
     addEntry(S.goalSel, /^\d{4}-\d{2}$/.test(mk) ? mk : monthKey(today()), num(f.get('amount')));
   },
-  addreward(form) {
-    const f = new FormData(form);
-    const cond = String(f.get('cond'));
-    const target = num(f.get('target'));
-    if (!(target > 0)) { setStatus('Hedefi gir', 'warn'); return; }
-    if (cond === 'goalPct' && !f.get('goalId')) { setStatus('Yatırım hedefini seç', 'warn'); return; }
-    S.data.rewards.push({ id: uid('r'), title: String(f.get('title')).trim(), cond, target, goalId: String(f.get('goalId') || '') || null, icon: String(f.get('icon')), claimed: null });
-    commit('yeni ödül');
-  },
   addquest(form) {
     const f = new FormData(form);
     const target = Math.max(1, Math.round(Number(f.get('target')) || 1));
@@ -1955,6 +1960,7 @@ async function load() {
     S.sha = sha;
     if (!data && canWrite(S.cfg)) setStatus('Veri reposunda log.json yok — ilk kayıtta oluşturulacak', 'warn');
     else if (S.status !== 'Cihaz eşlendi') setStatus(canWrite(S.cfg) ? 'Bağlı' : '', canWrite(S.cfg) ? 'ok' : '');
+    if (data && canWrite(S.cfg) && newBadges(S.data, computeStats(S.data, today()), today()).length) { commit('rozetler: geçmiş kayıtlardan'); return; }
   } catch (e) {
     S.data = S.data || normalize(null);
     setStatus(e.message, 'err');

@@ -1,6 +1,6 @@
 # Daily Quest v2
 
-Kişisel, oyunlaştırılmış günlük takip sitesi: spor kategorileri, Kindle okuma takibi, yatırım hedefleri (TL ve USD), ödüller, aylık rapor kartı. XP, level, seri ve streak freeze ile.
+Kişisel, oyunlaştırılmış günlük takip sitesi: spor kategorileri, Kindle okuma takibi, yatırım hedefleri (TL ve USD), otomatik başarım rozetleri, aylık rapor kartı. XP, level, seri ve streak freeze ile.
 
 Build adımı yok: düz HTML + CSS + ES modülleri, GitHub Pages'te çalışır.
 
@@ -9,9 +9,9 @@ Build adımı yok: düz HTML + CSS + ES modülleri, GitHub Pages'te çalışır.
 ```
 index.html          giriş
 css/style.css       tema
-js/logic.js         XP, level, seri, aylık özet, yatırım ve ödül hesapları (saf fonksiyonlar)
+js/logic.js         XP, level, seri, aylık özet, yatırım ve rozet hesapları (saf fonksiyonlar)
 js/github.js        GitHub Contents API ile okuma/yazma + QR eşleme kodu
-js/app.js           arayüz: #/bugun #/spor #/okuma #/yatirim #/oduller #/ozet #/yonetim
+js/app.js           arayüz: #/bugun #/spor #/okuma #/yatirim #/rozetler #/ozet #/yonetim
 js/vendor/qrcode.js QR üretici (MIT, Kazuhiko Arase)
 data/log.json       boş şablon (token olmayan ziyaretçi bunu görür)
 ```

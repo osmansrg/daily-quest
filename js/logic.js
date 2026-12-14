@@ -29,19 +29,11 @@ export const ICONS = {
   x: 'M6 6l12 12M18 6L6 18',
   undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
   play: 'M7 4l13 8-13 8z',
-  stop: 'M6 6h12v12H6z'
+  stop: 'M6 6h12v12H6z',
+  medal: 'M8 3h8l-2 6h-4zM12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 12l1 2h2l-1.5 1.5.5 2-2-1-2 1 .5-2L9 14h2z'
 };
 
 export const UNITS = ['km', 'dk', 'sn', 'set', 'tekrar'];
-export const COND_LABEL = {
-  streak: 'gün seri',
-  level: 'level',
-  books: 'kitap bitir',
-  sportDaysMonth: 'spor günü (bu ay)',
-  goalPct: '% yatırım hedefi',
-  weeklyDone: 'haftalık görev'
-};
-
 export const TROPHY = [
   '..KKKKKKKKKKKK..', 'KKKLLGGGGGGGDKKK', 'KGKLGGGGGGGGDKGK', 'KGKLGGGLGGGGDKGK',
   'KGKLGGLLLGGGDKGK', '.KKLGGGLGGGGDKK.', '..KLGGGGGGGGDK..', '..KKLGGGGGGDKK..',
@@ -116,7 +108,7 @@ export const DEFAULT_DATA = () => ({
   days: {},
   books: [],
   goals: [],
-  rewards: []
+  badges: {}
 });
 
 // ---------- tarih ----------
@@ -158,8 +150,9 @@ export function normalize(raw) {
   if (raw.version !== 2) return migrateV1(raw);
   const d = { ...base, ...raw };
   d.settings = { ...base.settings, ...(raw.settings || {}) };
-  for (const k of ['sportCats', 'quests', 'books', 'goals', 'rewards']) if (!Array.isArray(d[k])) d[k] = base[k];
+  for (const k of ['sportCats', 'quests', 'books', 'goals']) if (!Array.isArray(d[k])) d[k] = base[k];
   if (!d.days || typeof d.days !== 'object') d.days = {};
+  if (!d.badges || typeof d.badges !== 'object' || Array.isArray(d.badges)) d.badges = {};
   for (const b of d.books) if (!b.format) b.format = b.total ? 'paper' : 'kindle';
   return d;
 }
@@ -419,20 +412,86 @@ export function monthStats(data, mk, today) {
     invest[g.currency] = (invest[g.currency] || 0) + v;
     if (g.plan && v >= g.plan) planHit += 1;
   }
-  const rewards = data.rewards.filter((r) => (r.claimed || '').startsWith(mk)).length;
-  return { mk, days: last, fullDays: daysInMonth(mk), active, xp, sportDays, pages, readPct, readDays, challenges, books, sport, invest, planHit, goals: data.goals.length, best, rewards };
+  const badges = Object.values(data.badges || {}).filter((d) => String(d).startsWith(mk)).length;
+  return { mk, days: last, fullDays: daysInMonth(mk), active, xp, sportDays, pages, readPct, readDays, challenges, books, sport, invest, planHit, goals: data.goals.length, best, badges };
 }
 
-export function rewardProgress(data, r, stats, today) {
-  let cur = 0;
-  if (r.cond === 'streak') cur = stats.streak;
-  else if (r.cond === 'level') cur = stats.level;
-  else if (r.cond === 'books') cur = stats.booksDone;
-  else if (r.cond === 'sportDaysMonth') cur = stats.sportDaysMonth;
-  else if (r.cond === 'weeklyDone') cur = stats.weeksDone;
-  else if (r.cond === 'goalPct') { const g = data.goals.find((x) => x.id === r.goalId); cur = g ? goalPct(g) : 0; }
-  const target = Number(r.target) || 1;
-  return { cur, target, pct: Math.min(100, Math.round((cur / target) * 100)), reached: cur >= target };
+// ---------- rozetler ----------
+// Her aile bir metrik + eşik listesi. Eşik geçilince rozet açılır ve data.badges'e tarihle yazılır (kalıcı:
+// metrik sonradan düşse de rozet kalır). Kimlik "aile:eşik" — eşikler değişse de kazanılan kayıt bozulmaz.
+export const BADGE_TIERS = ['Bronz', 'Gümüş', 'Altın', 'Zümrüt', 'Elmas', 'Efsane'];
+const trn = (n) => Number(n).toLocaleString('tr-TR');
+export const BADGE_FAMILIES = [
+  { id: 'streak', name: 'Seri', icon: 'fire', color: '#FF9F43', fmt: (n) => `${n} gün seri`, steps: [3, 7, 14, 30, 100, 365] },
+  { id: 'level', name: 'Seviye', icon: 'star', color: '#B8FF3C', fmt: (n) => `Level ${n}`, steps: [5, 10, 15, 25, 40, 60] },
+  { id: 'sportDays', name: 'Sporcu', icon: 'gym', color: '#FF9F43', fmt: (n) => `${trn(n)} spor günü`, steps: [10, 30, 100, 200, 365, 500] },
+  { id: 'km', name: 'Yolcu', icon: 'walk', color: '#FF9F43', fmt: (n) => `${trn(n)} km`, steps: [10, 50, 100, 250, 500, 1000] },
+  { id: 'squat', cat: 'squat', name: 'Squat', icon: 'squat', color: '#FF9F43', fmt: (n) => `${trn(n)} squat`, steps: [500, 2000, 5000, 10000] },
+  { id: 'pushup', cat: 'pushup', name: 'Şınav', icon: 'pushup', color: '#FF9F43', fmt: (n) => `${trn(n)} şınav`, steps: [250, 1000, 3000, 5000] },
+  { id: 'plank', cat: 'plank', name: 'Plank', icon: 'plank', color: '#FF9F43', fmt: (n) => `${trn(n)} dk plank`, steps: [10, 60, 180, 600] },
+  { id: 'books', name: 'Kitap kurdu', icon: 'book', color: '#7FD7FF', fmt: (n) => `${trn(n)} kitap`, steps: [1, 5, 10, 25, 50, 100] },
+  { id: 'readDays', name: 'Okur', icon: 'book', color: '#7FD7FF', fmt: (n) => `${trn(n)} okuma günü`, steps: [10, 30, 100, 200, 365] },
+  { id: 'challenges', name: 'Meydan okuyucu', icon: 'cup', color: '#7FD7FF', fmt: (n) => `${trn(n)} meydan okuma`, steps: [1, 10, 30, 100, 200] },
+  { id: 'combo', name: 'Combo', icon: 'fire', color: '#B8FF3C', fmt: (n) => `${trn(n)} combo günü`, steps: [1, 10, 50, 100] },
+  { id: 'weeks', name: 'Haftalık', icon: 'check', color: '#B79CFF', fmt: (n) => `${trn(n)} haftalık görev`, steps: [1, 4, 12, 26, 52] },
+  { id: 'quests', name: 'Alışkanlık', icon: 'drop', color: '#FF6FB5', fmt: (n) => `${trn(n)} günlük görev`, steps: [25, 100, 300, 1000] },
+  { id: 'planRun', name: 'Disiplinli yatırımcı', icon: 'trend', color: '#FFD43B', fmt: (n) => `Planı ${n} ay üst üste`, steps: [1, 3, 6, 12, 24] },
+  { id: 'goalPct', name: 'Hedef avcısı', icon: 'shield', color: '#FFD43B', fmt: (n) => `Bir hedefin %${n}'i`, steps: [10, 25, 50, 75, 100] }
+];
+
+export function badgeMetrics(data, stats, today) {
+  const m = {
+    streak: stats.longest, level: stats.level, books: stats.booksDone, weeks: stats.weeksDone,
+    sportDays: 0, km: 0, squat: 0, pushup: 0, plank: 0, readDays: 0, challenges: 0, combo: 0, quests: 0, planRun: 0, goalPct: 0
+  };
+  const kmCats = new Set(data.sportCats.filter((c) => c.unit === 'km').map((c) => c.id));
+  for (const [k, day] of Object.entries(data.days)) {
+    if (k > today || !day) continue;
+    const sp = day.sport || [];
+    if (sp.length) m.sportDays += 1;
+    for (const e of sp) {
+      const a = Number(e.amount) || 0;
+      if (kmCats.has(e.cat)) m.km += a;
+      if (e.cat === 'squat') m.squat += a;
+      else if (e.cat === 'pushup') m.pushup += a;
+      else if (e.cat === 'plank') m.plank += a / 60;
+    }
+    if (readDone(data, day)) m.readDays += 1;
+    if (challengeProgress(data, day, challengeFor(data, k)).done) m.challenges += 1;
+    if (comboActive(data, day, k)) m.combo += 1;
+    m.quests += (day.quests || []).length;
+  }
+  const nowMk = monthKey(today);
+  for (const g of data.goals) {
+    m.goalPct = Math.max(m.goalPct, goalPct(g));
+    const months = Object.keys(g.entries || {}).sort();
+    if (!g.plan || !months.length) continue;
+    let run = 0;
+    for (let mk = months[0]; mk <= nowMk; mk = addMonths(mk, 1)) {
+      if ((Number(g.entries[mk]) || 0) >= g.plan) { run += 1; m.planRun = Math.max(m.planRun, run); }
+      else if (mk !== nowMk) run = 0; // içinde bulunulan ay henüz bitmedi: seriyi bozmaz
+    }
+  }
+  return m;
+}
+
+export function badgeList(data, stats, today) {
+  const m = badgeMetrics(data, stats, today);
+  const got = data.badges || {};
+  return BADGE_FAMILIES.filter((f) => !f.cat || data.sportCats.some((c) => c.id === f.cat)).map((f) => {
+    const cur = m[f.id] || 0;
+    const tiers = f.steps.map((t, i) => {
+      const id = `${f.id}:${t}`;
+      return { id, t, i, label: f.fmt(t), tier: BADGE_TIERS[i], date: got[id] || null, reached: cur >= t, unlocked: !!got[id] || cur >= t };
+    });
+    const next = tiers.find((x) => !x.unlocked) || null;
+    return { ...f, cur, tiers, next, have: tiers.filter((x) => x.unlocked).length, pct: next ? Math.min(99, Math.floor((cur / next.t) * 100)) : 100 };
+  });
+}
+
+// Eşiği geçilmiş ama henüz kaydedilmemiş rozetler.
+export function newBadges(data, stats, today) {
+  return badgeList(data, stats, today).flatMap((f) => f.tiers.filter((t) => t.reached && !t.date).map((t) => ({ ...t, fam: f })));
 }
 
 export function heatmap(data, today, weeks = 12) {

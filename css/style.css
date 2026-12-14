@@ -131,9 +131,6 @@ button:disabled { cursor: default; opacity: .4; }
 .heat-col { display: flex; flex-direction: column; gap: 4px; }
 .cell { aspect-ratio: 1; width: 100%; border: 0; border-radius: 3px; padding: 0; }
 .cell.today { outline: 2px solid var(--text); }
-.reward-ic { width: 44px; height: 44px; flex: none; border-radius: 12px; background: var(--deep); color: var(--muted); display: flex; align-items: center; justify-content: center; }
-.reward-ic.ready { background: color-mix(in srgb, var(--gold) 18%, var(--card)); color: var(--gold); }
-.reward.ready { border: 2px solid var(--gold); }
 .display.orange { font-size: 48px; }
 
 /* spor */
@@ -787,4 +784,26 @@ button.habit.habit-main { border: 1px solid transparent; }
 @media (max-width: 760px) {
   .sp-val { min-width: 0; font-size: 12px; }
   .sp-val .muted { display: none; }
+}
+
+/* Rozetler */
+.medal { flex: none; image-rendering: pixelated; transition: transform .15s; }
+.medal.locked { filter: grayscale(1) brightness(.55); opacity: .4; }
+.medal.locked.next { opacity: .7; }
+[data-theme="light"] .medal.locked { filter: grayscale(1) brightness(1.1); opacity: .35; }
+[data-theme="light"] .medal.locked.next { opacity: .6; }
+.bd-t, .bd-rc { cursor: default; }
+.bd-t:hover .medal.got, .bd-rc:hover .medal.got { transform: translateY(-3px) scale(1.06); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--gold) 45%, transparent)); }
+.bd-count { font-size: 14px; }
+.bd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.bd-tiers { display: flex; flex-wrap: wrap; gap: 6px; }
+.bd-ic { display: inline-flex; }
+.bd-recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 12px; }
+.bd-rc { text-align: center; }
+.win-toast.badge { border-color: var(--gold); }
+.win-toast.badge .win-title { color: var(--gold); }
+@media (max-width: 760px) {
+  .bd-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .bd-tiers .medal { width: 40px; height: 40px; }
+  .bd-recent { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
