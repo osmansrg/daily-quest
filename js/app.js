@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121421';
-import { carSvg, carInfo } from './cars.js?v=2026121421';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121421';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121421';
+} from './logic.js?v=2026121422';
+import { carSvg, carInfo } from './cars.js?v=2026121422';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121422';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121422';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -883,8 +883,8 @@ function weekRow() {
   const xmax = Math.max(1, ...wk.map((d) => d.xp));
   const bars = `<div class="wk-bars" aria-hidden="true">${wk.map((d, i) => `<span class="${d.future ? 'fut' : ''}"><i style="height:${d.future ? 0 : Math.max(d.xp ? 8 : 2, Math.round((d.xp / xmax) * 100))}%"></i>${DL[i]}</span>`).join('')}</div>`;
   const pct = Math.round((cur.active / Math.max(1, days)) * 100);
-  const R = 20, C = 2 * Math.PI * R;
-  const ring = `<svg class="wk-ring" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${R}" fill="none" stroke="var(--well)" stroke-width="6"/><circle cx="26" cy="26" r="${R}" fill="none" stroke="var(--gold)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 26 26)"/><text x="26" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text)">%${pct}</text></svg>`;
+  const R = 27, C = 2 * Math.PI * R;
+  const ring = `<svg class="wk-ring" width="66" height="66" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" fill="none" stroke="var(--well)" stroke-width="5"/><circle cx="33" cy="33" r="${R}" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 33 33)"/><text x="33" y="37.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--text)">%${pct}</text></svg>`;
   const readVal = [cur.pages ? `${nf(cur.pages, 0)} sf` : '', cur.readPct ? `%${nf(cur.readPct)}` : ''].filter(Boolean).join(' · ') || '0 sf';
   const cards = [
     ['Spor', `${cur.sportDays} gün`, `${cur.sessions} kayıt · ${nf(sx.STR, 0)} XP`, trend(cur.sessions, prev.sessions), 'orange', 'gym', dots('sport', 'orange'), '#/spor', 'week'],
