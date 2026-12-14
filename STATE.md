@@ -135,6 +135,10 @@
 - Nadirlik = kademe: Bronz 50.000, Gümüş 10.000, Altın 2.000, Zümrüt 500, Elmas 50, Efsane 1 adet (`RARITY`).
 - `app.js`: `medalSvg` artık arabayı döner (genişlik = size × 1,6; araba yoksa eski madalya `medalPixel`). Kilitli = silüet (CSS filter). Rozetler sayfasında her araba `.bd-t` (tabindex, dokununca da açılır) + `.car-tip` bilgi kartı: model, seri · yıl, nadirlik çipi, not, koşul + tarih; kilitliyse "??? · seri" + koşul. Toast: "GARAJA YENİ ARABA!".
 
+## 14 Ara: Mobil düzen düzeltmeleri
+- Özet başlığı (mobil): `.month-nav` tam genişlik; "Instagram kartı" + "YYYY Wrapped" altında 2 sütun (`.sum-actions`).
+- Bugün kartı (mobil): `mobileHead()` — 1) "Bugün" + Dinlen, 2) tam genişlik gün seçici `.day-nav` (tarih + günün XP'si), 3) combo / odak etiketleri ayrı satırda. Görev çipleri (`.habits`) mobilde yatay kaydırma yerine alt alta sarılır. "Bu hafta" alt başlığı tam satıra iner (`.wk-head`). Masaüstü başlığı değişmedi.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -146,7 +150,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121412).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121413).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

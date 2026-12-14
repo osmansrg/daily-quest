@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121412';
-import { carSvg, carInfo } from './cars.js?v=2026121412';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121412';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121412';
+} from './logic.js?v=2026121413';
+import { carSvg, carInfo } from './cars.js?v=2026121413';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121413';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121413';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -701,8 +701,21 @@ function pageToday(st) {
   const ms = monthStats(S.data, monthKey(today()), today());
   const bl = badgeList(S.data, st, today());
   const heat = heatmap(S.data, today(), 12);
+  const focus = weekPlan(S.data, key)?.focus;
+  // Mobil: 1) başlık + Dinlen · 2) tam genişlik gün seçici · 3) etiketler (combo, odak)
+  const mobileHead = () => `
+      <div class="col gap10 t-head">
+        <div class="row between center gap8"><h1 class="h1">${isToday ? 'Bugün' : 'Geçmiş gün'}</h1>
+          ${editable() ? `<button class="rest-btn ${isRest(day) ? 'on' : ''}" data-action="rest" aria-pressed="${isRest(day)}" title="${isRest(day) ? 'Dinlenme gününü kaldır' : 'Dinlenme / iyileşme günü: XP yok, seri bozulmaz'}">${icon('moon', 16)}<span>${isRest(day) ? 'Dinleniyor' : 'Dinlen'}</span></button>` : ''}</div>
+        <div class="day-nav">
+          <button class="icon-btn" data-action="day" data-delta="-1" aria-label="Önceki gün">‹</button>
+          <span class="day-nav-t"><span>${esc(fmtDay(key, { weekday: 'long', day: 'numeric', month: 'long' }))}</span><strong class="txt">+${dayXp(S.data, day, key)} XP</strong></span>
+          <button class="icon-btn" data-action="day" data-delta="1" aria-label="Sonraki gün" ${isToday ? 'disabled' : ''}>›</button>
+        </div>
+        ${comboBadge(day, key) || focus ? `<div class="row gap6 wrap center">${comboBadge(day, key)}${focus ? `<span class="focus-tag" title="Bu haftanın odağı">${focus} ${nf(FOCUS_MULT, 2)}×</span>` : ''}</div>` : ''}
+      </div>`;
   const P = {
-    head: `
+    head: isMobile() ? mobileHead() : `
       <div class="row between wrap gap8 baseline">
         <h1 class="h1">${isToday ? 'Bugün' : 'Geçmiş gün'}</h1>
         <div class="row gap8 center">
@@ -855,7 +868,7 @@ function weekRow() {
     ['Tam gün', `${cur.active} / ${days}`, `geçen hafta ${prev.active}`, trend(cur.active, prev.active), 'gold', 'fire']
   ];
   return `<section class="col gap10">
-    <div class="row between baseline wrap gap8"><h2 class="h2">Bu hafta</h2><span class="muted xs">Geçen haftanın aynı ${days} günüyle karşılaştırma</span></div>
+    <div class="row between baseline wrap gap8 wk-head"><h2 class="h2">Bu hafta</h2><span class="muted xs">Geçen haftanın aynı ${days} günüyle karşılaştırma</span></div>
     <div class="grid4 week-grid">${cards.map(([l, v, sub, tr, c, ic]) => `<div class="card week-card col gap6">
       <div class="row between center"><span class="row gap6 center muted small"><span class="${c}">${icon(ic, 16)}</span>${l}</span>${tr}</div>
       <strong class="tile-v ${c}">${v}</strong><span class="muted xs">${sub}</span></div>`).join('')}</div>

@@ -1009,3 +1009,17 @@ button.habit.habit-main { border: 1px solid transparent; }
   .sum-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
   .sum-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 8px; padding-right: 8px; }
 }
+
+/* Bugün (mobil): gün seçici, sarılan görev çipleri */
+.day-nav { display: flex; align-items: center; gap: 8px; padding: 4px; border-radius: 14px; background: var(--deep); border: 1px solid var(--line); }
+.day-nav-t { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; text-align: center; }
+.day-nav-t strong { font-size: 13px; }
+@media (max-width: 760px) {
+  .habits { flex-wrap: wrap; overflow: visible; gap: 8px; }
+  .habits > .habit, .habits > .habit-main { flex: 1 1 auto; max-width: 100%; }
+  .habits .habit-main { min-width: 0; }
+  .habits .h-t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .habits > .habit:not(.habit-main) > .habit-main { flex: 1; justify-content: flex-start; }
+  .habits .habit-main > .h-xp, .habits .habit-main > .h-check, .habits .habit-main > .h-n { margin-left: auto; }
+  .wk-head > span { flex-basis: 100%; }
+}
