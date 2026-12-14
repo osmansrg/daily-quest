@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121420';
-import { carSvg, carInfo } from './cars.js?v=2026121420';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121420';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121420';
+} from './logic.js?v=2026121421';
+import { carSvg, carInfo } from './cars.js?v=2026121421';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121421';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121421';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),

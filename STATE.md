@@ -142,7 +142,7 @@
 - Bugün (masaüstü): sol sütun `.t-left` = Bugün kartı (içerik yüksekliğinde, artık esnemiyor) + altında `weekRow(true)` — 4 sütunlu, kareye yakın (`aspect-ratio 1/.78`) "Bu hafta" kutuları (`.week-sq`, `.tile.wk-sq`), hepsi Aralık özeti gibi tek dış kartta (`.card.wk-compact`). Mobilde "Bu hafta" eskisi gibi altta. Sağ sütunda Sıradaki rozet + ısı haritası `.eq2` grid ile eşit yükseklik; masaüstü ısı haritası 20 hafta, 11 px sabit kare hücre (`.heat.fixed`), mobil 12 hafta.
 
 ## 14 Ara: Bu hafta v2 (KPI kartları)
-- `weekRow()` tek sürüm (masaüstü sol sütunda, mobilde altta), dış kart `.wk-compact`. Kart `.wk2` (buton, `data-action="wkgo"` → Spor (haftalık görünüm) / Okuma / Özet): üstte 24 px renkli ikon kutusu + etiket, sağ üstte trend rozeti (yalnız geçen hafta verisi varsa); ortada değer + 7 günlük mikro grafik (Spor/Okuma: P–P kare noktalar, gelecek gün çerçeveli, dinlenme mavi; XP: mini çubuklar; Tam gün: yüzde halkası); altta bağlamsal özet (`statXp` STR/INT XP'si, günlük ort. XP, haftalık oran). Üst kenarda 2 px kategori rengi + köşeden hafif radial gradient; hover'da çerçeve aydınlanır.
+- `weekRow()` tek sürüm (masaüstü sol sütunda, mobilde altta), dış kart `.wk-compact`. Kart `.wk2` (buton, `data-action="wkgo"` → Spor (haftalık görünüm) / Okuma / Özet): üstte 24 px renkli ikon kutusu + etiket, sağ üstte trend rozeti (yalnız geçen hafta verisi varsa); ortada değer + 7 günlük mikro grafik (Spor/Okuma: P–P kare noktalar, gelecek gün çerçeveli, dinlenme mavi; XP: mini çubuklar; Tam gün: yüzde halkası); altta bağlamsal özet (`statXp` STR/INT XP'si, günlük ort. XP, haftalık oran). Köşeden hafif radial gradient (üst renk şeridi kaldırıldı); hover'da çerçeve aydınlanır.
 - Seri kartı `overflow: hidden` (kupa ışıltısı mobilde sayfayı 7 px taşırıyordu).
 
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
@@ -156,7 +156,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121420).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121421).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

@@ -1063,8 +1063,8 @@ button.habit.habit-main { border: 1px solid transparent; }
 .wk-compact .wk-sq { aspect-ratio: 1 / .72; }
 
 /* Bu hafta v2: KPI kartları */
-.wk2 { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; border: 1px solid var(--line); border-top: 2px solid var(--c); background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 7%, transparent), transparent 60%), var(--deep); color: var(--text); text-align: left; cursor: pointer; min-width: 0; transition: border-color .15s, box-shadow .15s, transform .15s; }
-.wk2:hover, .wk2:focus-visible { border-color: color-mix(in srgb, var(--c) 55%, var(--line)); border-top-color: var(--c); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent), 0 6px 18px rgba(0, 0, 0, .25); transform: translateY(-1px); outline: none; }
+.wk2 { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 7%, transparent), transparent 60%), var(--deep); color: var(--text); text-align: left; cursor: pointer; min-width: 0; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.wk2:hover, .wk2:focus-visible { border-color: color-mix(in srgb, var(--c) 55%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 35%, transparent), 0 6px 18px rgba(0, 0, 0, .25); transform: translateY(-1px); outline: none; }
 .wk2-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 24px; }
 .wk2-l { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
 .wk2-ic { width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); flex: none; }
