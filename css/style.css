@@ -1023,3 +1023,12 @@ button.habit.habit-main { border: 1px solid transparent; }
   .habits .habit-main > .h-xp, .habits .habit-main > .h-check, .habits .habit-main > .h-n { margin-left: auto; }
   .wk-head > span { flex-basis: 100%; }
 }
+
+/* Günün meydan okuması: üstte tek satır başlık + 2× XP rozeti */
+.challenge { flex-direction: column; align-items: stretch; gap: 10px; }
+.ch-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.ch-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ch-badge { flex: none; font-family: 'Press Start 2P', monospace; font-size: 9px; line-height: 1; padding: 5px 7px; border-radius: 6px; background: var(--gold); color: #0B0C16; box-shadow: 2px 2px 0 #3A2A06; }
+.challenge.done .ch-badge { background: var(--accent); box-shadow: 2px 2px 0 #1F3A0A; }
+.ch-body { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ch-body > .grow { min-width: 0; }

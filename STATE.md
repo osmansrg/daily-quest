@@ -15,7 +15,7 @@
 - QR ile telefon eşleme.
 - Günlük görev tamamlanınca: sağdan piksel kupa bildirimi + ses (assets/gorev-tamam.mp3, kullanıcının "One More Life Remaining" dosyasının 51,35–55,3 sn final kısmı). Yönetim > Kutlama: ses aç/kapat, dene.
 
-- Oyunlaştırma: level atlama ekranı (8-bit ses), günün meydan okuması (tarihten türetilir, tamamlanınca günün XP'si 2×), rekor bildirimi (kategori bazında en iyi gün), 21:00 sonrası seri tehlike uyarısı.
+- Oyunlaştırma: level atlama ekranı (8-bit ses), günün meydan okuması (tarihten türetilir, tamamlanınca günün XP'si 2×); kartta üstte tek satır başlık + sağda "2× XP" rozeti (`.ch-top`, `.ch-badge`), rekor bildirimi (kategori bazında en iyi gün), 21:00 sonrası seri tehlike uyarısı.
 - Aylık özet: Instagram hikâyesi için 1080×1920 PNG (js/story.js, Canvas), mobilde Paylaş, masaüstünde indir.
 - Okuma: Kindle (%) / normal kitap (sayfa); günlük görev 20 sayfa ya da %2; haftalık görev 3 spor + 4 okuma günü.
 
@@ -150,7 +150,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121413).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121414).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

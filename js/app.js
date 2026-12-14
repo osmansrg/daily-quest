@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121413';
-import { carSvg, carInfo } from './cars.js?v=2026121413';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121413';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121413';
+} from './logic.js?v=2026121414';
+import { carSvg, carInfo } from './cars.js?v=2026121414';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121414';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121414';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -728,10 +728,13 @@ function pageToday(st) {
         </div>
       </div>`,
     challenge: `${ch ? `<div class="challenge ${chp.done ? 'done' : ''}">
-        <span class="ch-ic">${starSvg(40, chp.done ? 'blue' : 'gold')}</span>
-        <div class="col gap6 grow"><span class="pix xs2 ${chp.done ? 'blue' : 'gold'}">GÜNÜN MEYDAN OKUMASI · 2× XP</span><strong>${esc(ch.text)}</strong>
-          <div class="bar ${chp.done ? 'blue' : 'gold'} thin"><div style="width:${Math.min(100, Math.round((chp.cur / chp.target) * 100))}%"></div></div></div>
-        <div class="col end gap4">${chp.done ? `<span class="ch-check" role="img" aria-label="Tamamlandı">${icon('check', 18, 'stroke-width="3.5"')}</span>` : `<span class="ch-val">${nf(Math.min(chp.cur, chp.target))} / ${nf(chp.target)}</span>`}${isToday && !chp.done ? countdown() : ''}</div>
+        <div class="ch-top"><span class="pix xs2 ch-title ${chp.done ? 'blue' : 'gold'}">GÜNÜN MEYDAN OKUMASI</span><span class="ch-badge" title="Tamamlanırsa günün XP'si 2 katına çıkar">2× XP</span></div>
+        <div class="ch-body">
+          <span class="ch-ic">${starSvg(40, chp.done ? 'blue' : 'gold')}</span>
+          <div class="col gap6 grow"><strong>${esc(ch.text)}</strong>
+            <div class="bar ${chp.done ? 'blue' : 'gold'} thin"><div style="width:${Math.min(100, Math.round((chp.cur / chp.target) * 100))}%"></div></div></div>
+          <div class="col end gap4">${chp.done ? `<span class="ch-check" role="img" aria-label="Tamamlandı">${icon('check', 18, 'stroke-width="3.5"')}</span>` : `<span class="ch-val">${nf(Math.min(chp.cur, chp.target))} / ${nf(chp.target)}</span>`}${isToday && !chp.done ? countdown() : ''}</div>
+        </div>
       </div>` : ''}`,
     spor: `
         <div class="row between center"><h2 class="h3 orange">Spor</h2><span class="muted small">${doneCats.size ? `Bugün ${doneCats.size} kategori` : 'Kategori seç, miktarı gir'}</span></div>
