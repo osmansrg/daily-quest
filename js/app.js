@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121416';
-import { carSvg, carInfo } from './cars.js?v=2026121416';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121416';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121416';
+} from './logic.js?v=2026121417';
+import { carSvg, carInfo } from './cars.js?v=2026121417';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121417';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121417';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1409,7 +1409,6 @@ function pageInvest() {
   const ms = monthStats(S.data, mk, today());
   const ser = g ? goalSeries(g, mk, 12) : [];
   const mmax = g ? Math.max(1, g.plan || 0, ...ser.map((x) => x.value)) : 1;
-  const quick = g ? [...new Set([g.plan / 4, g.plan / 2, g.plan].map((v) => Math.round(v)).filter((v) => v > 0))] : [];
   const thisMonth = g ? Number(g.entries?.[mk]) || 0 : 0;
   const rest = g && g.plan ? Math.round(g.plan - thisMonth) : 0;
   const mon = MON[Number(mk.slice(5)) - 1];
@@ -1443,7 +1442,6 @@ function pageInvest() {
       <form class="card col gap12" data-form="addentry">
         <h2 class="h3">Katkı ekle</h2>
         <span class="muted small">${esc(g.name)} · ${g.currency === 'USD' ? 'USD' : 'TL'}</span>
-        <div class="row wrap gap8">${quick.map((v) => `<button type="button" class="btn ghost sm" data-action="quickentry" data-v="${v}">+ ${money(g.currency, v)}</button>`).join('')}${rest > 0 ? `<button type="button" class="btn accent-line sm" data-action="quickentry" data-v="${rest}">Kalanı tamamla (+${money(g.currency, rest)})</button>` : ''}</div>
         <div class="grid2"><label>Tutar<input name="amount" inputmode="decimal" placeholder="0"></label><label>Ay<input name="month" type="month" value="${mk}" max="${mk}"></label></div>
         <button class="btn accent-bg" type="submit">Ekle</button>
         <span class="muted small">${mon} toplamı: <strong class="txt">${money(g.currency, thisMonth)}</strong> · plan ${money(g.currency, g.plan)}${g.plan && rest <= 0 ? ' <strong class="accent">✓</strong>' : ''}</span>
@@ -2182,7 +2180,6 @@ const actions = {
     commit(`kategori silindi: ${c.label}`);
   },
   goalsel(el) { S.goalSel = el.dataset.id; S.logEdit = S.logDel = null; S.logAll = false; render(); },
-  quickentry(el) { addEntry(S.goalSel, monthKey(today()), Number(el.dataset.v)); },
   goalmodal(el) { S.modal = { type: el.dataset.type, id: el.dataset.id }; S.delAsk = false; render(); },
   modalclose() { S.modal = null; S.delAsk = false; render(); },
   delgoalask() { S.delAsk = true; render(); },

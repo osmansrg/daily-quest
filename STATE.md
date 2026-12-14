@@ -41,7 +41,7 @@
 - Grafik: Y ızgarası (niceStep), sağ uçta "Hedef: ₺3,6 mn" etiketi, hover ipucu (ay, birikim, plana / senaryoya fark; gelecek = TAHMİN). Legend'dan Hedef kaldırıldı.
 - Yeni hedef formu `+ Yeni hedef` kesikli kartla modal'a taşındı; hedef ayarları (ad, tutar, plan, başlangıç) "Ayarlar" modalında; silme orada, iki aşamalı onay.
 - Başlık sağı: tek özet şeridi (ay · TL · USD · plan x/y).
-- Katkı ekle: "Kalanı tamamla (+₺…)" butonu (plan − bu ay).
+- Katkı ekle: hazır tutar düğmeleri ve "Kalanı tamamla" kaldırıldı (14 Ara); yalnız tutar + ay girişi.
 - What-if: plan üstü erken → yeşil "N ay daha erken (Ay Yıl)", plan altı → turuncu kutu + "Plan altında: N ay gecikme".
 - "Son girişi geri al" kaldırıldı (geçmişten düzenlenir).
 
@@ -150,7 +150,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121416).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121417).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
