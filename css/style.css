@@ -1099,3 +1099,12 @@ button.habit.habit-main { border: 1px solid transparent; }
 .wk-sq .tile-v, .wk2-body > .tile-v, .wk2-v .tile-v { font-size: 17px; line-height: 1.25; }
 @media (max-width: 760px) { .wk2-body > .tile-v { font-size: 15px; } .tile-v { font-size: 14px; } .display.orange { font-size: 30px; } }
 .tile-v .u { font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 5px; letter-spacing: 0; }
+
+/* Yatırım: katkı kaynağı */
+.src-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); white-space: nowrap; }
+.src-chip.none { color: var(--muted); background: transparent; border: 1px dashed var(--line2); }
+.src-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; background: var(--well); }
+.src-bar i { display: block; height: 100%; }
+.src-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.hist-row.edit { flex-wrap: wrap; }
+.hist-src { width: auto !important; min-width: 120px; height: 36px !important; padding: 0 8px !important; }

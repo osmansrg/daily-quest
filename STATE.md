@@ -147,6 +147,11 @@
 
 - Rakamlar (15 Ara): `.tile-v` (tüm KPI kutuları) ve seri sayısı (`.display.orange`) Press Start 2P; boyutlar 15 / 17 / 34 px (mobil 14 / 15 / 30). Birim ("gün") `.tile-v .u` ile küçük Inter. Test için yazı tipleri npm `@fontsource/*` paketlerinden yerelde sunulur (Google Fonts sandbox'ta kapalı).
 
+## 15 Ara: Yatırım katkı kaynağı
+- Log girişinde `src`: `maas` (Maaş), `kira` (Kira getirisi), `faiz` (Faiz getirisi), `diger` (Diğer); `SOURCES` app.js. Kaynağı olmayan eski girişler "Belirtilmemiş". `g.entries` (aylık toplam) değişmedi; tüm hesaplar aynı.
+- Katkı ekle formunda "Kaynak" seçimi (son seçilen hatırlanır, `S.lastSrc`). Katkı geçmişinde tutarın yanında kaynak çipi; düzenlemede tutar + kaynak. Eski aylık toplama kaynak verilince `{ monthly: true, src }` log girişine dönüşür (ay rozetiyle görünür).
+- `sourceCard(g)`: yılın kaynak dağılımı (yığılmış çubuk + tutar / %) ve bu ayın kırılımı; Katkı ekle ile Katkı geçmişi arasında.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -158,7 +163,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121423).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121424).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

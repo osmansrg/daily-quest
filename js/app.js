@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121423';
-import { carSvg, carInfo } from './cars.js?v=2026121423';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121423';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121423';
+} from './logic.js?v=2026121424';
+import { carSvg, carInfo } from './cars.js?v=2026121424';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121424';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121424';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1358,6 +1358,27 @@ function showChartTip(hit, cx, cy) {
   chartTipEl.style.top = `${py - h - 14 < 8 ? py + 14 : py - h - 14}px`;
 }
 // Katkı geçmişi: log kayıtları + log'u olmayan eski aylık toplamlar ("m:YYYY-MM").
+// Katkı kaynağı: her log girişinde `src`. Kaynağı olmayan eski girişler "Belirtilmemiş".
+const SOURCES = { maas: ['Maaş', 'var(--accent)'], kira: ['Kira getirisi', 'var(--orange)'], faiz: ['Faiz getirisi', 'var(--gold)'], diger: ['Diğer', 'var(--blue)'] };
+const srcChip = (k) => (SOURCES[k] ? `<span class="src-chip" style="--c:${SOURCES[k][1]}">${SOURCES[k][0]}</span>` : '<span class="src-chip none">Belirtilmemiş</span>');
+const srcSelect = (sel, name = 'src', cls = '') => `<select name="${name}" class="${cls}" aria-label="Kaynak">${Object.entries(SOURCES).map(([k, [l]]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+function sourceCard(g) {
+  const year = today().slice(0, 4), mk = monthKey(today());
+  const rows = goalHistory(g).filter((e) => e.month.startsWith(year));
+  if (!rows.length) return '';
+  const sum = (list) => { const o = {}; for (const e of list) { const k = SOURCES[e.src] ? e.src : 'none'; o[k] = (o[k] || 0) + e.amount; } return o; };
+  const ys = sum(rows), ms = sum(rows.filter((e) => e.month === mk));
+  const tot = Object.values(ys).reduce((a, v) => a + v, 0) || 1;
+  const keys = [...Object.keys(SOURCES), 'none'].filter((k) => ys[k]);
+  const col = (k) => (SOURCES[k] ? SOURCES[k][1] : 'var(--line2)');
+  const lbl = (k) => (SOURCES[k] ? SOURCES[k][0] : 'Belirtilmemiş');
+  return `<section class="card col gap12">
+    <div class="row between center"><h2 class="h3">Kaynaklar</h2><span class="muted xs">${year}</span></div>
+    <div class="src-bar" role="img" aria-label="${esc(keys.map((k) => `${lbl(k)} %${Math.round((ys[k] / tot) * 100)}`).join(', '))}">${keys.map((k) => `<i style="width:${(ys[k] / tot) * 100}%;background:${col(k)}"></i>`).join('')}</div>
+    <div class="col gap6">${keys.map((k) => `<div class="row between center small"><span class="row gap8 center"><i class="src-dot" style="background:${col(k)}"></i>${lbl(k)}</span><span><strong>${money(g.currency, ys[k])}</strong> <span class="muted xs">%${Math.round((ys[k] / tot) * 100)}</span></span></div>`).join('')}</div>
+    ${Object.keys(ms).length ? `<span class="muted xs">${esc(monLabel(mk, true))}: ${[...Object.keys(SOURCES), 'none'].filter((k) => ms[k]).map((k) => `${lbl(k)} ${money(g.currency, ms[k])}`).join(' · ')}</span>` : ''}
+  </section>`;
+}
 function goalHistory(g) {
   const log = Array.isArray(g.log) ? g.log : [];
   const rows = log.filter((e) => Number(g.entries?.[e.month]) > 0).map((e) => ({ ...e }));
@@ -1371,15 +1392,15 @@ function historyCard(g) {
   const rows = goalHistory(g);
   const shown = S.logAll ? rows : rows.slice(0, 8);
   // Rozet: tekil giriş "13 Ara", eski aylık toplam "Ara 26".
-  const badge = (e) => e.legacy
+  const badge = (e) => e.legacy || e.monthly
     ? `<span class="h-badge month" title="${esc(monLabel(e.month, true))} · aylık toplam">${monLabel(e.month)}</span>`
     : `<span class="h-badge" title="${esc(fmtDay(e.date, { day: 'numeric', month: 'long', year: 'numeric' }))}${e.date.slice(0, 7) !== e.month ? ` → ${esc(monLabel(e.month, true))}` : ''}">${fmtDay(e.date, { day: 'numeric', month: 'short' })}</span>`;
   const ib = (action, id, name, label, cls = '') => `<button type="button" class="icon-btn ${cls}" data-action="${action}"${id ? ` data-id="${id}"` : ''} aria-label="${label}" title="${label}">${icon(name, 16)}</button>`;
   const row = (e) => {
     const id = esc(e.id);
-    if (S.logEdit === e.id) return `<div class="hist-row">${badge(e)}<input class="hist-in grow" inputmode="decimal" value="${e.amount}" aria-label="Yeni tutar">${ib('logsave', id, 'check', 'Kaydet', 'ok')}${ib('logcancel', '', 'x', 'İptal')}</div>`;
+    if (S.logEdit === e.id) return `<div class="hist-row edit">${badge(e)}<input class="hist-in grow" inputmode="decimal" value="${e.amount}" aria-label="Yeni tutar">${srcSelect(e.src || '', 'src', 'hist-src')}${ib('logsave', id, 'check', 'Kaydet', 'ok')}${ib('logcancel', '', 'x', 'İptal')}</div>`;
     if (S.logDel === e.id) return `<div class="hist-row warn">${badge(e)}<span class="small grow">Silinsin mi?</span>${ib('logdel', id, 'check', 'Evet, sil', 'del')}${ib('logcancel', '', 'x', 'Vazgeç')}</div>`;
-    return `<div class="hist-row">${badge(e)}<strong class="grow">+${money(g.currency, e.amount)}</strong>${ib('logedit', id, 'pencil', 'Düzenle')}${ib('logdelask', id, 'trash', 'Sil', 'del')}</div>`;
+    return `<div class="hist-row">${badge(e)}<span class="grow row gap8 center wrap"><strong>+${money(g.currency, e.amount)}</strong>${srcChip(e.src)}</span>${ib('logedit', id, 'pencil', 'Düzenle')}${ib('logdelask', id, 'trash', 'Sil', 'del')}</div>`;
   };
   return `<section class="card col gap10">
     <div class="row between center"><h2 class="h3">Katkı geçmişi</h2>${rows.length ? `<span class="h-count">${rows.length}</span>` : ''}</div>
@@ -1462,9 +1483,11 @@ function pageInvest() {
         <h2 class="h3">Katkı ekle</h2>
         <span class="muted small">${esc(g.name)} · ${g.currency === 'USD' ? 'USD' : 'TL'}</span>
         <div class="grid2"><label>Tutar<input name="amount" inputmode="decimal" placeholder="0"></label><label>Ay<input name="month" type="month" value="${mk}" max="${mk}"></label></div>
+        <label>Kaynak${srcSelect(S.lastSrc || 'maas')}</label>
         <button class="btn accent-bg" type="submit">Ekle</button>
         <span class="muted small">${mon} toplamı: <strong class="txt">${money(g.currency, thisMonth)}</strong> · plan ${money(g.currency, g.plan)}${g.plan && rest <= 0 ? ' <strong class="accent">✓</strong>' : ''}</span>
       </form>
+      ${sourceCard(g)}
       ${historyCard(g)}
     </aside>` : ''}
   </div>
@@ -2228,7 +2251,7 @@ const actions = {
     const inp = el.closest('.hist-row')?.querySelector('.hist-in');
     const v = num(inp?.value);
     if (!(v > 0)) { setStatus('Tutarı kontrol et (silmek için Sil)', 'warn'); return; }
-    setLogAmount(el.dataset.id, v);
+    setLogAmount(el.dataset.id, v, el.closest('.hist-row')?.querySelector('.hist-src')?.value || null);
   },
   logdel(el) { setLogAmount(el.dataset.id, 0); },
   month(el) { const cur = monthKey(today()); const n = addMonths(S.monthSel || cur, Number(el.dataset.delta)); S.monthSel = n >= cur ? null : n; render(); },
@@ -2348,17 +2371,18 @@ function readProgress(book, delta, key, absolute = null) {
   cleanupDay(key);
   commit(`okuma ${key}: ${book.title}`, 1200);
 }
-function addEntry(goalId, mk, amount) {
+function addEntry(goalId, mk, amount, src = null) {
   const g = S.data.goals.find((x) => x.id === goalId);
   if (!g || !(amount > 0)) return;
   g.entries ||= {};
   g.entries[mk] = (Number(g.entries[mk]) || 0) + amount;
   if (!Array.isArray(g.log)) g.log = [];
-  g.log.push({ id: uid('e'), date: today(), month: mk, amount });
-  commit(`yatırım ${mk}: ${g.name} +${amount}`, 600);
+  g.log.push({ id: uid('e'), date: today(), month: mk, amount, ...(SOURCES[src] ? { src } : {}) });
+  if (SOURCES[src]) S.lastSrc = src;
+  commit(`yatırım ${mk}: ${g.name} +${amount}${SOURCES[src] ? ` (${SOURCES[src][0]})` : ''}`, 600);
 }
 // Katkı geçmişi satırını düzelt / sil (amount 0 = sil). "m:YYYY-MM" = log'u olmayan eski aylık toplam.
-function setLogAmount(id, amount) {
+function setLogAmount(id, amount, src = null) {
   const g = S.data.goals.find((x) => x.id === S.goalSel);
   if (!g) return;
   const row = goalHistory(g).find((e) => e.id === id);
@@ -2367,8 +2391,12 @@ function setLogAmount(id, amount) {
   g.entries[m] = Math.max(0, (Number(g.entries[m]) || 0) + amount - row.amount);
   if (!g.entries[m]) delete g.entries[m];
   if (!row.legacy) {
-    if (amount > 0) g.log.find((e) => e.id === id).amount = amount;
+    if (amount > 0) { const e = g.log.find((x) => x.id === id); e.amount = amount; if (src) e.src = src; }
     else g.log = g.log.filter((e) => e.id !== id);
+  } else if (amount > 0 && src) {
+    // Eski aylık toplama kaynak verilince ayrı bir (aylık) log girişine dönüşür
+    if (!Array.isArray(g.log)) g.log = [];
+    g.log.push({ id: uid('e'), date: '', month: m, amount, src, monthly: true });
   }
   S.logEdit = S.logDel = null;
   commit(`yatırım ${m}: ${g.name} ${amount > 0 ? `düzeltildi ${amount}` : 'silindi'}`);
@@ -2459,7 +2487,7 @@ const forms = {
   addentry(form) {
     const f = new FormData(form);
     const mk = String(f.get('month') || monthKey(today()));
-    addEntry(S.goalSel, /^\d{4}-\d{2}$/.test(mk) ? mk : monthKey(today()), num(f.get('amount')));
+    addEntry(S.goalSel, /^\d{4}-\d{2}$/.test(mk) ? mk : monthKey(today()), num(f.get('amount')), String(f.get('src') || ''));
   },
   addquest(form) {
     const f = new FormData(form);
