@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121428';
-import { carSvg, carInfo } from './cars.js?v=2026121428';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121428';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121428';
+} from './logic.js?v=2026121429';
+import { carSvg, carInfo } from './cars.js?v=2026121429';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121429';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121429';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1090,6 +1090,14 @@ function bookRow(b, full = false) {
   </div>`;
 }
 // ---------- Okunuyor kartı ----------
+// Bu ay basılı kitaplarda okunan sayfa: yalnız kitap bazında kayıtlardan (day.rb), Kindle hariç
+function paperPagesMonth() {
+  const mk = monthKey(today());
+  const paper = new Set(S.data.books.filter((b) => b.format !== 'kindle').map((b) => b.id));
+  let n = 0;
+  for (const [k, d] of Object.entries(S.data.days)) if (k.startsWith(mk)) for (const [id, v] of Object.entries(d?.rb || {})) if (paper.has(id)) n += v;
+  return n;
+}
 function readingCard(b, s) {
   const p = bookPct(b);
   const kindle = b.format === 'kindle';
@@ -1197,7 +1205,7 @@ function pageReading(st) {
         <span class="label">İstatistik</span>
         <div class="kv"><span class="muted">Okuma serisi</span><strong>${readStreak()} gün</strong></div>
         <div class="kv"><span class="muted">Bu ay okuma günü</span><strong>${ms.readDays} / ${ms.days}</strong></div>
-        <div class="kv"><span class="muted">Bu ay sayfa (kitap)</span><strong>${nf(ms.pages, 0)}</strong></div>
+        <div class="kv"><span class="muted">Bu ay kitap ilerlemesi</span><strong>${nf(paperPagesMonth(), 0)} sf</strong></div>
         <div class="kv"><span class="muted">Bu ay Kindle ilerlemesi</span><strong>%${nf(ms.readPct)}</strong></div>
         <div class="kv"><span class="muted">Ort. bitirme süresi</span><strong>${avgSpan ? avgSpan + ' gün' : '—'}</strong></div>
       </div>
