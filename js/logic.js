@@ -30,6 +30,7 @@ export const ICONS = {
   undo: 'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
   play: 'M7 4l13 8-13 8z',
   stop: 'M6 6h12v12H6z',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
   medal: 'M8 3h8l-2 6h-4zM12 21a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 12l1 2h2l-1.5 1.5.5 2-2-1-2 1 .5-2L9 14h2z'
 };
 
@@ -90,7 +91,7 @@ export const DEFAULT_DATA = () => ({
   version: 2,
   settings: {
     minActionsForDay: 2, freezeEvery: 7, freezeMax: 3, dayEndHour: 3, levelStep: 200,
-    readMinPages: 20, readMinPercent: 2, sportXp: 25, bookXp: 150, planXp: 50, yearlyBookGoal: 12,
+    readMinPages: 20, readMinPercent: 2, kindleSecPerPct: 114, sportXp: 25, bookXp: 150, planXp: 50, yearlyBookGoal: 12,
     weeklySportDays: 3, weeklyReadDays: 4, weeklyBonusXp: 100,
     prestigeLevel: 50, prestigeBonusPct: 10,
     workEndHour: 17, workEndMinute: 30, boundaryGraceMin: 30, boundaryInit: 1

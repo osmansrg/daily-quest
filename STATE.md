@@ -155,6 +155,8 @@
 
 - Okuma kartı rozeti (15 Ara): kitap bazında günlük okuma `day.rb = { kitapId: miktar }` (Kindle %, normal kitap sayfa; `readProgress` → `bookDay`). "Bugün +…" o kitabın kendi bugünkü okuması; hiç başlanmamış (%0) kitapta rozet yok. Okuma > İstatistik "Bu ay kitap ilerlemesi" = bu ay basılı kitaplarda okunan sayfa (`paperPagesMonth`, yalnız `day.rb`; eski `day.pages` sayılmaz). Bugün sayfasında yalnız başlanmış kitaplar listelenir (hiçbiri başlanmamışsa ilk okunacak kitap). Eski günlerde `rb` yoksa günün toplamı başlanmış kitaba yazılır; bir günün ilk `rb` kaydında önceki toplam aynı türde başlanmış tek diğer kitaba aktarılır.
 
+- Kindle okuma süresi (15 Ara): `settings.kindleSecPerPct` (varsayılan 114 sn = %14 ≈ 26,5 dk; Yönetim > Kurallar). `kMin(pct)`, `fmtDur(dk)`. Okuma kartında "~1 sa 10 dk okundu · ~2 sa kaldı" (başlanmamışsa toplam tahmini süre), Bugün satırında okunan süre, rozet "Bugün +%14 · 27 dk", İstatistik'te "Bu ay Kindle okuma süresi" ve "Toplam Kindle okuma süresi". Tüm kitaplar için tek oran (kitap bazında oran yok).
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -166,7 +168,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121429).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121430).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

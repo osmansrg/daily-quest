@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121429';
-import { carSvg, carInfo } from './cars.js?v=2026121429';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121429';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121429';
+} from './logic.js?v=2026121430';
+import { carSvg, carInfo } from './cars.js?v=2026121430';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121430';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121430';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1082,7 +1082,7 @@ function bookRow(b, full = false) {
       <strong class="rl-title" title="${esc(b.title)}">${esc(b.title)}</strong>
       <span class="muted xs rl-meta">${meta}</span>
       <div class="col gap6 rd-prog rl-prog">
-        <div class="row between center gap8"><span class="rd-pct">%${p}${!kindle ? `<span class="muted small"> · sayfa ${b.page || 0}</span>` : ''}</span><span class="row gap10 center"><span class="muted xs">${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!'}</span>${pct}</span></div>
+        <div class="row between center gap8"><span class="rd-pct">%${p}${!kindle ? `<span class="muted small"> · sayfa ${b.page || 0}</span>` : ''}</span><span class="row gap10 center"><span class="muted xs">${kindle && p ? `${icon('clock', 12)} ${fmtDur(kMin(p))} · ` : ''}${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!'}</span>${pct}</span></div>
         <div class="rd-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme"><div class="rd-fill" style="width:${p}%"></div>${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''} ${pop === m ? 'pop' : ''}" style="left:${m}%" title="%${m} · +${mxp} XP${b.ms?.[m] ? ' alındı' : ''}"></span>`).join('')}</div>
       </div>
     </div>
@@ -1091,6 +1091,13 @@ function bookRow(b, full = false) {
 }
 // ---------- Okunuyor kartı ----------
 // Bu ay basılı kitaplarda okunan sayfa: yalnız kitap bazında kayıtlardan (day.rb), Kindle hariç
+// Kindle okuma süresi tahmini: %1 ≈ kindleSecPerPct saniye (varsayılan 114 sn: %14 ≈ 26–27 dk)
+const kMin = (pct) => (pct * (Number(S.data.settings.kindleSecPerPct) || 114)) / 60;
+function fmtDur(min) {
+  const m = Math.round(min);
+  if (m < 60) return `${m} dk`;
+  return `${Math.floor(m / 60)} sa${m % 60 ? ` ${m % 60} dk` : ''}`;
+}
 function paperPagesMonth() {
   const mk = monthKey(today());
   const paper = new Set(S.data.books.filter((b) => b.format !== 'kindle').map((b) => b.id));
@@ -1109,7 +1116,7 @@ function readingCard(b, s) {
   const todayAmt = !begun ? 0 : day?.rb ? day.rb[b.id] || 0 : kindle ? day?.readPct || 0 : day?.pages || 0;
   const rs = readStreak();
   const badge = !begun ? '' : todayAmt > 0
-    ? `<span class="rd-badge on">${icon('fire', 14)}Bugün ${kindle ? `+%${nf(todayAmt)}` : `+${nf(todayAmt, 0)} sf`}</span>`
+    ? `<span class="rd-badge on">${icon('fire', 14)}Bugün ${kindle ? `+%${nf(todayAmt)} · ${fmtDur(kMin(todayAmt))}` : `+${nf(todayAmt, 0)} sf`}</span>`
     : rs ? `<span class="rd-badge">${icon('fire', 14)}${rs} gün seri</span>` : '';
   const glow = S.coverGlow[safeUrl(b.cover)] || tintOf(b.id);
   const ready = p >= 100;
@@ -1130,6 +1137,7 @@ function readingCard(b, s) {
               <span class="rd-pct">%${p}${!kindle ? `<span class="muted small"> · sayfa ${b.page || 0}</span>` : ''}</span>
               <span class="muted xs">${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!'}</span>
             </div>
+            ${kindle ? `<span class="muted xs rd-time" title="Tahmin: %1 ≈ ${S.data.settings.kindleSecPerPct || 114} sn (Yönetim > Kurallar)">${icon('clock', 13)} ${p > 0 ? `~${fmtDur(kMin(p))} okundu${left > 0 ? ` · ~${fmtDur(kMin(left))} kaldı` : ''}` : `Tahmini okuma süresi ~${fmtDur(kMin(100))}`}</span>` : ''}
             <div class="rd-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme">
               <div class="rd-fill" style="width:${p}%"></div>
               ${MILESTONES.map((m) => `<span class="rd-ms ${p >= m ? 'on' : ''} ${pop === m ? 'pop' : ''}" style="left:${m}%" title="%${m} · +${mxp} XP${b.ms?.[m] ? ' alındı' : ''}"></span>`).join('')}
@@ -1207,6 +1215,8 @@ function pageReading(st) {
         <div class="kv"><span class="muted">Bu ay okuma günü</span><strong>${ms.readDays} / ${ms.days}</strong></div>
         <div class="kv"><span class="muted">Bu ay kitap ilerlemesi</span><strong>${nf(paperPagesMonth(), 0)} sf</strong></div>
         <div class="kv"><span class="muted">Bu ay Kindle ilerlemesi</span><strong>%${nf(ms.readPct)}</strong></div>
+        <div class="kv" title="Tahmin: %1 ≈ ${S.data.settings.kindleSecPerPct || 114} sn"><span class="muted">Bu ay Kindle okuma süresi</span><strong>~${fmtDur(kMin(ms.readPct))}</strong></div>
+        <div class="kv" title="Kindle kitaplarındaki toplam ilerlemeye göre"><span class="muted">Toplam Kindle okuma süresi</span><strong>~${fmtDur(kMin(S.data.books.filter((b) => b.format === 'kindle').reduce((a, b) => a + (b.status === 'done' ? 100 : Number(b.progress) || 0), 0)))}</strong></div>
         <div class="kv"><span class="muted">Ort. bitirme süresi</span><strong>${avgSpan ? avgSpan + ' gün' : '—'}</strong></div>
       </div>
       <form class="card col gap12" data-form="addbook">
@@ -2037,7 +2047,7 @@ function pageAdmin() {
   const s = S.data.settings;
   const rules = [
     ['minActionsForDay', 'Günü "tamam" saymak için en az işlem'], ['freezeEvery', 'Freeze kazanımı (her N gün seri)'], ['freezeMax', 'En fazla freeze hakkı'],
-    ['levelStep', 'Level eşiği (LV × N XP)'], ['dayEndHour', 'Gün bitiş saati (0–6)'], ['readMinPages', 'Okuma görevi: en az sayfa (kitap)'], ['readMinPercent', 'Okuma görevi: en az % (Kindle)'],
+    ['levelStep', 'Level eşiği (LV × N XP)'], ['dayEndHour', 'Gün bitiş saati (0–6)'], ['readMinPages', 'Okuma görevi: en az sayfa (kitap)'], ['kindleSecPerPct', 'Kindle: %1 okuma süresi (sn)'], ['readMinPercent', 'Okuma görevi: en az % (Kindle)'],
     ['sportXp', 'Spor kaydı XP'], ['bookXp', 'Biten kitap XP'], ['planXp', 'Yatırım planı tutunca XP'], ['yearlyBookGoal', 'Yıllık kitap hedefi'],
     ['weeklySportDays', 'Haftalık görev: spor günü'], ['weeklyReadDays', 'Haftalık görev: okuma günü'], ['weeklyBonusXp', 'Haftalık görev bonus XP'],
     ['prestigeLevel', 'Prestige için gereken level'],
