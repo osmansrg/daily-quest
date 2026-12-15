@@ -1114,3 +1114,6 @@ button.habit.habit-main { border: 1px solid transparent; }
 .rd-time { display: inline-flex; align-items: center; gap: 5px; }
 .pg-edit { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 4px; margin: 0; font-size: inherit; color: inherit; }
 .pg-edit input { width: 58px !important; height: 26px !important; padding: 0 6px !important; font-size: 12px; border-radius: 6px; text-align: right; }
+.rd-ctrl .rd-pages input { width: 46px; }
+.rd-ctrl .finish-btn { white-space: nowrap; }
+@media (max-width: 760px) { .rd-ctrl { gap: 8px; } .rd-ctrl .finish-btn { flex: 1; padding-left: 10px; padding-right: 10px; } }

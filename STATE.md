@@ -155,7 +155,7 @@
 
 - Okuma kartı rozeti (15 Ara): kitap bazında günlük okuma `day.rb = { kitapId: miktar }` (Kindle %, normal kitap sayfa; `readProgress` → `bookDay`). "Bugün +…" o kitabın kendi bugünkü okuması; hiç başlanmamış (%0) kitapta rozet yok. Okuma > İstatistik "Bu ay kitap ilerlemesi" = bu ay basılı kitaplarda okunan sayfa (`paperPagesMonth`, yalnız `day.rb`; eski `day.pages` sayılmaz). Bugün sayfasında yalnız başlanmış kitaplar listelenir (hiçbiri başlanmamışsa ilk okunacak kitap). Kitaba atanmamış okuma (`unassigned` = günün toplamı − `rb` toplamı) aynı türde başlanmış tek kitaba (`soleReader`) gösterilir; yeni kayıtta (`bookDay`) bu kitap az önce başladıysa diğer tek başlanmış kitaba, değilse bu kitaba da yazılabilir.
 
-- Kindle okuma süresi (15 Ara): `settings.kindleSecPerPct` (varsayılan 114 sn = %14 ≈ 26,5 dk; Yönetim > Kurallar). `kMin(pct)`, `fmtDur(dk)`. Okuma kartında "~1 sa 10 dk okundu · ~2 sa kaldı" (başlanmamışsa toplam tahmini süre), Bugün satırında okunan süre, rozet "Bugün +%14 · 27 dk", İstatistik'te "Bu ay Kindle okuma süresi" ve "Toplam Kindle okuma süresi". Tüm kitaplar için tek oran (kitap bazında oran yok). Kindle kitabında isteğe bağlı `b.pages` (Okuma kartında yazardan sonra düzenlenebilir, Kitap ekle'de "Sayfa sayısı"): %1 = pages/100 × `kindleSecPerPage` (53 sn, Cinayet Dosyası 215 sf'den kalibre); yoksa `kindleSecPerPct` (`secPerPct(b)`, `kMin(pct, b)`, ay toplamı `kindleMonthMin`). "~N günde biter" (`readPace`): Kindle'da `settings.kindleDailyMin` (27 dk) / kitabın %1 süresi; basılı kitapta son 14 günün kitap bazında sayfa ortalaması (yoksa 26 sf).
+- Kindle okuma süresi (15 Ara): `settings.kindleSecPerPct` (varsayılan 114 sn = %14 ≈ 26,5 dk; Yönetim > Kurallar). `kMin(pct)`, `fmtDur(dk)`. Okuma kartında "~1 sa 10 dk okundu · ~2 sa kaldı" (başlanmamışsa toplam tahmini süre), Bugün satırında okunan süre, rozet "Bugün +%14 · 27 dk", İstatistik'te "Bu ay Kindle okuma süresi" ve "Toplam Kindle okuma süresi". Tüm kitaplar için tek oran (kitap bazında oran yok). Kindle kitabında isteğe bağlı `b.pages` (Okuma kartında "Bitirdim · +XP" düğmesinin sağındaki sayfa kutusu, Kitap ekle'de "Sayfa sayısı"): %1 = pages/100 × `kindleSecPerPage` (53 sn, Cinayet Dosyası 215 sf'den kalibre); yoksa `kindleSecPerPct` (`secPerPct(b)`, `kMin(pct, b)`, ay toplamı `kindleMonthMin`). "~N günde biter" (`readPace`): Kindle'da `settings.kindleDailyMin` (27 dk) / kitabın %1 süresi; basılı kitapta son 14 günün kitap bazında sayfa ortalaması (yoksa 26 sf).
 
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
@@ -168,7 +168,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121434).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121435).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 

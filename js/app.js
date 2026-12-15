@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121434';
-import { carSvg, carInfo } from './cars.js?v=2026121434';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121434';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121434';
+} from './logic.js?v=2026121435';
+import { carSvg, carInfo } from './cars.js?v=2026121435';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121435';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121435';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1156,7 +1156,7 @@ function readingCard(b, s) {
         <div class="book3d">${coverBox(b, 'cover md')}</div>
         <div class="col gap12 grow min0 rd-body">
           <div class="row between start gap10 rd-head">
-            <div class="col gap4 min0"><span class="row gap8 center wrap"><strong class="big-t">${esc(b.title)}</strong><span class="tag-inline">${fmtTag(b)}</span></span><span class="muted small">${esc(b.author || '')}${!kindle && b.total ? `${b.author ? ' · ' : ''}${b.total} sayfa` : ''}${kindle ? `${b.author ? ' · ' : ''}${editable() ? `<label class="pg-edit" title="Kitabın sayfa sayısı: okuma süresi tahmini buna göre"><input type="number" min="1" max="5000" value="${b.pages || ''}" placeholder="?" data-change="setkpages" data-id="${esc(b.id)}" aria-label="${esc(b.title)} sayfa sayısı"> sayfa</label>` : b.pages ? `${b.pages} sayfa` : ''}` : ''}</span><span class="tag-below">${fmtTag(b)}</span></div>
+            <div class="col gap4 min0"><span class="row gap8 center wrap"><strong class="big-t">${esc(b.title)}</strong><span class="tag-inline">${fmtTag(b)}</span></span><span class="muted small">${esc(b.author || '')}${!kindle && b.total ? `${b.author ? ' · ' : ''}${b.total} sayfa` : ''}${kindle && !editable() && b.pages ? `${b.author ? ' · ' : ''}${b.pages} sayfa` : ''}</span><span class="tag-below">${fmtTag(b)}</span></div>
             ${badge}
           </div>
           <div class="col gap6 rd-prog">
@@ -1173,6 +1173,7 @@ function readingCard(b, s) {
           <div class="rd-ctrl">
             <label class="rd-in" title="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}"><input type="number" min="0" max="${kindle ? 100 : b.total}" value="${kindle ? p : b.page || 0}" data-change="setprogress" data-id="${esc(b.id)}" aria-label="${kindle ? 'Kindle yüzdesi' : 'Bulunduğun sayfa'}"><span>${kindle ? '%' : 'sf'}</span></label>
             <button class="btn sm finish-btn ${ready ? 'ready' : ''}" data-action="finishbook" data-id="${esc(b.id)}">${ready ? 'Ödülü topla · ' : 'Bitirdim · '}+${s.bookXp} XP</button>
+            ${kindle ? `<label class="rd-in rd-pages" title="Kitabın sayfa sayısı: okuma süresi tahmini buna göre"><input type="number" min="1" max="5000" value="${b.pages || ''}" placeholder="?" data-change="setkpages" data-id="${esc(b.id)}" aria-label="${esc(b.title)} sayfa sayısı"><span>sayfa</span></label>` : ''}
           </div>
         </div>
       </div>`;
