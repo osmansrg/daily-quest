@@ -1108,3 +1108,6 @@ button.habit.habit-main { border: 1px solid transparent; }
 .src-dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .hist-row.edit { flex-wrap: wrap; }
 .hist-src { width: auto !important; min-width: 120px; height: 36px !important; padding: 0 8px !important; }
+
+/* Kitap ekle: iki format seçeneği eşit genişlikte, radyo + metin ortalı */
+.fmt-seg .seg-opt { flex: 1 1 0; min-width: 0; white-space: nowrap; }

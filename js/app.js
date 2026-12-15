@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121427';
-import { carSvg, carInfo } from './cars.js?v=2026121427';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121427';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121427';
+} from './logic.js?v=2026121428';
+import { carSvg, carInfo } from './cars.js?v=2026121428';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121428';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121428';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1206,7 +1206,7 @@ function pageReading(st) {
         <label>Kitap adı<input name="title" required maxlength="80"></label>
         <div class="seg fmt-seg" role="radiogroup" aria-label="Tür">
           <label class="seg-opt"><input type="radio" name="format" value="kindle" checked>Kindle (%)</label>
-          <label class="seg-opt"><input type="radio" name="format" value="paper">Normal kitap (sayfa)</label>
+          <label class="seg-opt"><input type="radio" name="format" value="paper">Kitap</label>
         </div>
         <div class="grid2"><label>Yazar<input name="author" maxlength="60"></label><label class="paper-only">Sayfa sayısı<input name="total" inputmode="numeric" placeholder="320"></label></div>
         <label>Kapak (https görsel linki, isteğe bağlı)<input name="cover" type="url" placeholder="https://…"></label>
