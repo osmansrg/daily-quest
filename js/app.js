@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121430';
-import { carSvg, carInfo } from './cars.js?v=2026121430';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121430';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121430';
+} from './logic.js?v=2026121431';
+import { carSvg, carInfo } from './cars.js?v=2026121431';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121431';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121431';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1113,7 +1113,7 @@ function readingCard(b, s) {
   const day = S.data.days[today()];
   // Kitabın kendi bugünkü okuması; eski kayıtlarda (rb yok) günün toplamı yalnız başlanmış kitaba yazılır
   const begun = p > 0;
-  const todayAmt = !begun ? 0 : day?.rb ? day.rb[b.id] || 0 : kindle ? day?.readPct || 0 : day?.pages || 0;
+  const todayAmt = !begun ? 0 : +((day?.rb?.[b.id] || 0) + (soleReader(kindle) === b.id ? unassigned(day, kindle) : 0)).toFixed(1);
   const rs = readStreak();
   const badge = !begun ? '' : todayAmt > 0
     ? `<span class="rd-badge on">${icon('fire', 14)}Bugün ${kindle ? `+%${nf(todayAmt)} · ${fmtDur(kMin(todayAmt))}` : `+${nf(todayAmt, 0)} sf`}</span>`
@@ -2375,16 +2375,30 @@ const actions = {
 };
 
 // Günün kitap bazında okuması: day.rb = { kitapId: miktar } (Kindle %, normal kitap sayfa)
+// Günün kitaba atanmamış okuması (eski kayıtlar): aynı türdeki günlük toplam − kitap kayıtlarının toplamı
+function unassigned(d, kindle) {
+  if (!d) return 0;
+  const ids = new Set(S.data.books.filter((x) => (x.format === 'kindle') === kindle).map((x) => x.id));
+  const got = Object.entries(d.rb || {}).reduce((a, [k, v]) => a + (ids.has(k) ? v : 0), 0);
+  return Math.max(0, +((kindle ? d.readPct || 0 : d.pages || 0) - got).toFixed(1));
+}
+// Atanmamış okumanın sahibi: aynı türde başlanmış tek kitap (yoksa ya da birden çoksa belirsiz → null)
+function soleReader(kindle) {
+  const c = S.data.books.filter((x) => x.status !== 'done' && (x.format === 'kindle') === kindle && bookPct(x) > 0);
+  return c.length === 1 ? c[0].id : null;
+}
 function bookDay(d, id, diff) {
   if (!diff) return;
-  if (!d.rb) {
-    // Eski kayıt: günün önceki toplamını (bu değişiklikten önce) aynı türde başlanmış tek diğer kitaba yaz
-    d.rb = {};
-    const book = S.data.books.find((x) => x.id === id);
-    const kindle = book?.format === 'kindle';
-    const prev = +((kindle ? d.readPct : d.pages) - diff).toFixed(1);
-    const others = S.data.books.filter((x) => x.id !== id && x.status !== 'done' && (x.format === 'kindle') === kindle && bookPct(x) > 0);
-    if (prev > 0 && others.length === 1) d.rb[others[0].id] = prev;
+  const book = S.data.books.find((x) => x.id === id);
+  const kindle = book?.format === 'kindle';
+  // Değişiklikten önceki atanmamış okuma: tek başlanmış kitap varsa ona (bu kitap da olabilir) yazılır
+  const pre = +(unassigned(d, kindle) - diff).toFixed(1);
+  d.rb ||= {};
+  if (pre > 0) {
+    // Bu kitap az önce başladıysa önceki okuma ona ait olamaz: diğer başlanmış kitaplar arasından tek aday
+    const wasBegun = bookPct(book) - diff > 0;
+    const cand = S.data.books.filter((x) => x.status !== 'done' && (x.format === 'kindle') === kindle && bookPct(x) > 0 && (wasBegun || x.id !== id));
+    if (cand.length === 1) d.rb[cand[0].id] = +((d.rb[cand[0].id] || 0) + pre).toFixed(1);
   }
   const v = +((d.rb[id] || 0) + diff).toFixed(1);
   if (v > 0) d.rb[id] = v; else delete d.rb[id];

@@ -153,7 +153,7 @@
 - Tooltip: birikim grafiğinde gerçekleşen aylarda ve "Aylık yatırılan" çubuklarında (`radar-hit` + `data-rtip`) ayın kaynak kırılımı (`monthSources(g, mk)`).
 - `sourceCard(g)`: yılın kaynak dağılımı (yığılmış çubuk + tutar / %) ve bu ayın kırılımı; Katkı ekle ile Katkı geçmişi arasında.
 
-- Okuma kartı rozeti (15 Ara): kitap bazında günlük okuma `day.rb = { kitapId: miktar }` (Kindle %, normal kitap sayfa; `readProgress` → `bookDay`). "Bugün +…" o kitabın kendi bugünkü okuması; hiç başlanmamış (%0) kitapta rozet yok. Okuma > İstatistik "Bu ay kitap ilerlemesi" = bu ay basılı kitaplarda okunan sayfa (`paperPagesMonth`, yalnız `day.rb`; eski `day.pages` sayılmaz). Bugün sayfasında yalnız başlanmış kitaplar listelenir (hiçbiri başlanmamışsa ilk okunacak kitap). Eski günlerde `rb` yoksa günün toplamı başlanmış kitaba yazılır; bir günün ilk `rb` kaydında önceki toplam aynı türde başlanmış tek diğer kitaba aktarılır.
+- Okuma kartı rozeti (15 Ara): kitap bazında günlük okuma `day.rb = { kitapId: miktar }` (Kindle %, normal kitap sayfa; `readProgress` → `bookDay`). "Bugün +…" o kitabın kendi bugünkü okuması; hiç başlanmamış (%0) kitapta rozet yok. Okuma > İstatistik "Bu ay kitap ilerlemesi" = bu ay basılı kitaplarda okunan sayfa (`paperPagesMonth`, yalnız `day.rb`; eski `day.pages` sayılmaz). Bugün sayfasında yalnız başlanmış kitaplar listelenir (hiçbiri başlanmamışsa ilk okunacak kitap). Kitaba atanmamış okuma (`unassigned` = günün toplamı − `rb` toplamı) aynı türde başlanmış tek kitaba (`soleReader`) gösterilir; yeni kayıtta (`bookDay`) bu kitap az önce başladıysa diğer tek başlanmış kitaba, değilse bu kitaba da yazılabilir.
 
 - Kindle okuma süresi (15 Ara): `settings.kindleSecPerPct` (varsayılan 114 sn = %14 ≈ 26,5 dk; Yönetim > Kurallar). `kMin(pct)`, `fmtDur(dk)`. Okuma kartında "~1 sa 10 dk okundu · ~2 sa kaldı" (başlanmamışsa toplam tahmini süre), Bugün satırında okunan süre, rozet "Bugün +%14 · 27 dk", İstatistik'te "Bu ay Kindle okuma süresi" ve "Toplam Kindle okuma süresi". Tüm kitaplar için tek oran (kitap bazında oran yok).
 
@@ -168,7 +168,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121430).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121431).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
