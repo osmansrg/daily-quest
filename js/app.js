@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121433';
-import { carSvg, carInfo } from './cars.js?v=2026121433';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121433';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121433';
+} from './logic.js?v=2026121434';
+import { carSvg, carInfo } from './cars.js?v=2026121434';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121434';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121434';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1162,7 +1162,7 @@ function readingCard(b, s) {
           <div class="col gap6 rd-prog">
             <div class="row between baseline gap8">
               <span class="rd-pct">%${p}${!kindle ? `<span class="muted small"> · sayfa ${b.page || 0}</span>` : ''}</span>
-              <span class="muted xs" title="Kindle: günlük okuma süresi ayarına göre (Yönetim > Kurallar)">${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter · günde ~${kindle ? `${fmtDur(kMin(rate, b))} (%${nf(rate, 1)})` : `${nf(rate, 0)} sf`}` : 'Son sayfa!'}</span>
+              <span class="muted xs" title="Kindle: günlük okuma süresi ayarına göre (Yönetim > Kurallar)">${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!'}</span>
             </div>
             ${kindle ? `<span class="muted xs rd-time" title="Tahmin: %1 ≈ ${Math.round(secPerPct(b))} sn${b.pages ? ` (${b.pages} sayfa)` : ''}">${icon('clock', 13)} ${p > 0 ? `~${fmtDur(kMin(p, b))} okundu${left > 0 ? ` · ~${fmtDur(kMin(left, b))} kaldı` : ''}` : `Tahmini okuma süresi ~${fmtDur(kMin(100, b))}`}</span>` : ''}
             <div class="rd-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme">
