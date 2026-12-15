@@ -91,7 +91,7 @@ export const DEFAULT_DATA = () => ({
   version: 2,
   settings: {
     minActionsForDay: 2, freezeEvery: 7, freezeMax: 3, dayEndHour: 3, levelStep: 200,
-    readMinPages: 20, readMinPercent: 2, kindleSecPerPct: 114, kindleDailyMin: 27, sportXp: 25, bookXp: 150, planXp: 50, yearlyBookGoal: 12,
+    readMinPages: 20, readMinPercent: 2, kindleSecPerPct: 114, kindleSecPerPage: 53, kindleDailyMin: 27, sportXp: 25, bookXp: 150, planXp: 50, yearlyBookGoal: 12,
     weeklySportDays: 3, weeklyReadDays: 4, weeklyBonusXp: 100,
     prestigeLevel: 50, prestigeBonusPct: 10,
     workEndHour: 17, workEndMinute: 30, boundaryGraceMin: 30, boundaryInit: 1

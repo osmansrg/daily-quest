@@ -1112,3 +1112,5 @@ button.habit.habit-main { border: 1px solid transparent; }
 /* Kitap ekle: iki format seçeneği eşit genişlikte, radyo + metin ortalı */
 .fmt-seg .seg-opt { flex: 1 1 0; min-width: 0; white-space: nowrap; }
 .rd-time { display: inline-flex; align-items: center; gap: 5px; }
+.pg-edit { display: inline-flex !important; flex-direction: row !important; align-items: center; gap: 4px; margin: 0; font-size: inherit; color: inherit; }
+.pg-edit input { width: 58px !important; height: 26px !important; padding: 0 6px !important; font-size: 12px; border-radius: 6px; text-align: right; }
