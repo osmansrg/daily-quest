@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121424';
-import { carSvg, carInfo } from './cars.js?v=2026121424';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121424';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121424';
+} from './logic.js?v=2026121425';
+import { carSvg, carInfo } from './cars.js?v=2026121425';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121425';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121425';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1329,6 +1329,7 @@ function showChartTip(hit, cx, cy) {
     month = p.month; val = p.cum;
     lines = [`Birikim <strong>${sym(p.cum)}</strong>`, `Bu ay <strong>${sign(p.value)}</strong>${g.plan ? ` <span class="muted">· plan ${sym(g.plan)}</span>` : ''}`];
     if (g.plan) lines.push(`Plana göre <strong class="${p.value >= g.plan ? 'accent' : 'orange'}">${sign(p.value - g.plan)}</strong>`);
+    for (const [l, v, c] of monthSources(g, p.month)) lines.push(`<span class="row gap6 center"><i class="src-dot" style="background:${c}"></i>${l} <strong>${sym(v)}</strong></span>`);
   } else {
     const n = i - 11;
     const pv = Math.min(g.target, G.lastCum + (g.plan || 0) * n);
@@ -1362,6 +1363,12 @@ function showChartTip(hit, cx, cy) {
 const SOURCES = { maas: ['Maaş', 'var(--accent)'], kira: ['Kira getirisi', 'var(--orange)'], faiz: ['Faiz getirisi', 'var(--gold)'], diger: ['Diğer', 'var(--blue)'] };
 const srcChip = (k) => (SOURCES[k] ? `<span class="src-chip" style="--c:${SOURCES[k][1]}">${SOURCES[k][0]}</span>` : '<span class="src-chip none">Belirtilmemiş</span>');
 const srcSelect = (sel, name = 'src', cls = '') => `<select name="${name}" class="${cls}" aria-label="Kaynak">${Object.entries(SOURCES).map(([k, [l]]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+// Bir ayın katkılarının kaynak kırılımı: [[etiket, tutar, renk], ...]
+function monthSources(g, mk) {
+  const o = {};
+  for (const e of goalHistory(g)) if (e.month === mk) { const k = SOURCES[e.src] ? e.src : 'none'; o[k] = (o[k] || 0) + e.amount; }
+  return [...Object.keys(SOURCES), 'none'].filter((k) => o[k]).map((k) => [SOURCES[k] ? SOURCES[k][0] : 'Belirtilmemiş', o[k], SOURCES[k] ? SOURCES[k][1] : 'var(--line2)']);
+}
 function sourceCard(g) {
   const year = today().slice(0, 4), mk = monthKey(today());
   const rows = goalHistory(g).filter((e) => e.month.startsWith(year));
@@ -1476,7 +1483,7 @@ function pageInvest() {
       ${goalChart(g)}
       ${whatIfBox(g)}
       <h3 class="h4">Aylık yatırılan</h3>
-      <div class="bars sm">${ser.map((x, i) => `<div class="bar-col"><span class="muted xs">${x.value ? nf(x.value >= 1000 ? x.value / 1000 : x.value, 1) + (x.value >= 1000 ? 'b' : '') : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((x.value / mmax) * 100))}px;background:${i === 11 ? g.color : x.value >= g.plan ? 'var(--bar-hit)' : 'var(--bar-miss)'}"></div><span class="xs ${i === 11 ? 'txt' : 'muted'}">${MON[Number(x.month.slice(5)) - 1]}</span></div>`).join('')}</div>
+      <div class="bars sm">${ser.map((x, i) => `<div class="bar-col ${x.value ? 'radar-hit' : ''}" ${x.value ? `tabindex="0" data-rtip="${esc([monLabel(x.month, true) + ' · ' + money(g.currency, x.value), ...monthSources(g, x.month).map(([l, v]) => `${l}: ${money(g.currency, v)}`)].join('|'))}"` : ''}><span class="muted xs">${x.value ? nf(x.value >= 1000 ? x.value / 1000 : x.value, 1) + (x.value >= 1000 ? 'b' : '') : ''}</span><div class="bar-v" style="height:${Math.max(2, Math.round((x.value / mmax) * 100))}px;background:${i === 11 ? g.color : x.value >= g.plan ? 'var(--bar-hit)' : 'var(--bar-miss)'}"></div><span class="xs ${i === 11 ? 'txt' : 'muted'}">${MON[Number(x.month.slice(5)) - 1]}</span></div>`).join('')}</div>
     </section>
     <aside class="grow1 col gap20">
       <form class="card col gap12" data-form="addentry">
