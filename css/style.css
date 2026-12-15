@@ -1117,3 +1117,14 @@ button.habit.habit-main { border: 1px solid transparent; }
 .rd-ctrl .rd-pages input { width: 46px; }
 .rd-ctrl .finish-btn { white-space: nowrap; }
 @media (max-width: 760px) { .rd-ctrl { gap: 8px; } .rd-ctrl .finish-btn { flex: 1; padding-left: 10px; padding-right: 10px; } }
+
+/* Araba bilgi kartı: gizliyken yer kaplamasın (mobilde sayfayı genişletiyordu); mobilde ekranın altında sabit */
+.car-tip { display: none; }
+.bd-t:hover .car-tip, .bd-t:focus .car-tip, .bd-t:focus-within .car-tip { display: flex; }
+@media (max-width: 760px), (hover: none) {
+  .bd-t:hover .car-tip, .bd-t:focus .car-tip, .bd-t:focus-within .car-tip,
+  .bd-fam .bd-tiers .bd-t:first-child:hover .car-tip, .bd-fam .bd-tiers .bd-t:first-child:focus .car-tip,
+  .bd-fam .bd-tiers .bd-t:last-child:hover .car-tip, .bd-fam .bd-tiers .bd-t:last-child:focus .car-tip {
+    position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); top: auto; width: auto; transform: none; opacity: 1; z-index: 60;
+  }
+}

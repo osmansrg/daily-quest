@@ -133,7 +133,7 @@
 - Rozet görselleri madalya yerine piksel arabalar: `js/cars.js` (yeni). Her rozet ailesi bir seri, her kademe bir model; hayali markalar (gerçek modeller çizilmiyor — kullanıcıyla kararlaştırıldı). 17 seri / 86 araba, `CARS[aile] = { tpl, brand, series, cars:[{ model, year, note, B, A, R, mods, made }] }`.
 - Çizim: 40×18 ızgara, şablon (`T`: endurance, supercar, restomod, hothatch, gt, offroad, muscle, lowrider, roadster, wagon, rally, hybrid, kei, interceptor, bus, sedan, streamliner) + süs (`wing`, `num`, `stripe`, `scoop`, `gold`, `rack`), otomatik dış hat; `carSvg(aile, kademe, genişlik, cls)`, `carInfo`. Siyah gövde yerine `#2B2F45` (dış hat görünsün diye).
 - Nadirlik = kademe: Bronz 50.000, Gümüş 10.000, Altın 2.000, Zümrüt 500, Elmas 50, Efsane 1 adet (`RARITY`).
-- `app.js`: `medalSvg` artık arabayı döner (genişlik = size × 1,6; araba yoksa eski madalya `medalPixel`). Kilitli = silüet (CSS filter). Rozetler sayfasında her araba `.bd-t` (tabindex, dokununca da açılır) + `.car-tip` bilgi kartı: model, seri · yıl, nadirlik çipi, not, koşul + tarih; kilitliyse "??? · seri" + koşul. Toast: "GARAJA YENİ ARABA!".
+- `app.js`: `medalSvg` artık arabayı döner (genişlik = size × 1,6; araba yoksa eski madalya `medalPixel`). Kilitli = silüet (CSS filter). Rozetler sayfasında her araba `.bd-t` (tabindex, dokununca da açılır) + `.car-tip` bilgi kartı: model, seri · yıl, nadirlik çipi, not, koşul + tarih; kilitliyse "??? · seri" + koşul. Toast: "GARAJA YENİ ARABA!". `.car-tip` gizliyken `display: none` (yer kaplayıp mobilde sayfayı 421 px'e genişletiyordu); mobil / dokunmatikte `position: fixed`, ekranın altında alt menünün üstünde.
 
 ## 14 Ara: Mobil düzen düzeltmeleri
 - Özet başlığı (mobil): `.month-nav` tam genişlik; "Instagram kartı" + "YYYY Wrapped" altında 2 sütun (`.sum-actions`).
@@ -168,7 +168,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121435).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121436).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
