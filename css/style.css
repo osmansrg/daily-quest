@@ -1091,3 +1091,11 @@ button.habit.habit-main { border: 1px solid transparent; }
 @media (max-width: 760px) { .week-sq { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wk2 { padding: 12px; } .wk2-body { flex-direction: column; align-items: flex-start; gap: 8px; } .wk2-body > .tile-v { font-size: 22px; } .wk2-sub { white-space: normal; } .wk2-l { min-width: 0; } }
 
 .seri-card { overflow: hidden; }
+
+/* Rakamlar retro piksel yazı tipiyle (LV rozetiyle uyumlu) */
+.tile-v, .display.orange { font-family: 'Press Start 2P', monospace; font-weight: 400; letter-spacing: 0; line-height: 1.25; }
+.tile-v { font-size: 15px; }
+.display.orange { font-size: 34px; line-height: 1.1; }
+.wk-sq .tile-v, .wk2-body > .tile-v, .wk2-v .tile-v { font-size: 17px; line-height: 1.25; }
+@media (max-width: 760px) { .wk2-body > .tile-v { font-size: 15px; } .tile-v { font-size: 14px; } .display.orange { font-size: 30px; } }
+.tile-v .u { font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 600; color: var(--muted); margin-left: 5px; letter-spacing: 0; }

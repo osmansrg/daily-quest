@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121422';
-import { carSvg, carInfo } from './cars.js?v=2026121422';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121422';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121422';
+} from './logic.js?v=2026121423';
+import { carSvg, carInfo } from './cars.js?v=2026121423';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121423';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121423';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -887,14 +887,14 @@ function weekRow() {
   const ring = `<svg class="wk-ring" width="66" height="66" viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="${R}" fill="none" stroke="var(--well)" stroke-width="5"/><circle cx="33" cy="33" r="${R}" fill="none" stroke="var(--gold)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C * pct) / 100} ${C}" transform="rotate(-90 33 33)"/><text x="33" y="37.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--text)">%${pct}</text></svg>`;
   const readVal = [cur.pages ? `${nf(cur.pages, 0)} sf` : '', cur.readPct ? `%${nf(cur.readPct)}` : ''].filter(Boolean).join(' · ') || '0 sf';
   const cards = [
-    ['Spor', `${cur.sportDays} gün`, `${cur.sessions} kayıt · ${nf(sx.STR, 0)} XP`, trend(cur.sessions, prev.sessions), 'orange', 'gym', dots('sport', 'orange'), '#/spor', 'week'],
-    ['Okuma', `${cur.readDays} gün`, `${readVal} · ${nf(sx.INT, 0)} XP`, trend(cur.readDays, prev.readDays), 'blue', 'book', dots('read', 'blue'), '#/okuma', ''],
+    ['Spor', `${cur.sportDays}<span class="u">gün</span>`, `${cur.sessions} kayıt · ${nf(sx.STR, 0)} XP`, trend(cur.sessions, prev.sessions), 'orange', 'gym', dots('sport', 'orange'), '#/spor', 'week'],
+    ['Okuma', `${cur.readDays}<span class="u">gün</span>`, `${readVal} · ${nf(sx.INT, 0)} XP`, trend(cur.readDays, prev.readDays), 'blue', 'book', dots('read', 'blue'), '#/okuma', ''],
     ['XP', nf(cur.xp, 0), `Günlük ort. ${nf(cur.xp / Math.max(1, days), 0)} XP`, trend(cur.xp, prev.xp), 'accent', 'star', bars, '#/ozet', ''],
     ['Tam gün', `${cur.active} / ${days}`, `%${pct} haftalık oran`, trend(cur.active, prev.active), 'gold', 'fire', ring, '#/ozet', '']
   ];
   return `<section class="card col gap14 wk-compact">
     <div class="row between baseline gap8 wrap"><h2 class="h2">Bu hafta</h2><span class="muted small">${prev.xp || prev.active ? `Geçen haftanın aynı ${days} günüyle` : 'Pzt – Paz'}</span></div>
-    <div class="week-sq">${cards.map(([l, v, sub, tr, c, ic, viz, href, per]) => `<button type="button" class="wk2" style="--c:var(--${c})" data-action="wkgo" data-href="${href}" ${per ? `data-period="${per}"` : ''} aria-label="${l}: ${v}, ayrıntılar">
+    <div class="week-sq">${cards.map(([l, v, sub, tr, c, ic, viz, href, per]) => `<button type="button" class="wk2" style="--c:var(--${c})" data-action="wkgo" data-href="${href}" ${per ? `data-period="${per}"` : ''} aria-label="${l}: ${v.replace(/<[^>]+>/g, ' ')}, ayrıntılar">
       <span class="wk2-top"><span class="wk2-l"><span class="wk2-ic">${icon(ic, 14)}</span>${l}</span>${tr}</span>
       <span class="wk2-body"><strong class="tile-v">${v}</strong>${viz}</span>
       <span class="muted xs wk2-sub">${sub}</span>
