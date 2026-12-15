@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121426';
-import { carSvg, carInfo } from './cars.js?v=2026121426';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121426';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121426';
+} from './logic.js?v=2026121427';
+import { carSvg, carInfo } from './cars.js?v=2026121427';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121427';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121427';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -686,7 +686,10 @@ function pageToday(st) {
   if (!cats.some((c) => c.id === S.quickCat)) { S.quickCat = cats[0]?.id; S.quickAmt = null; }
   const qc = cat(S.quickCat);
   if (S.quickAmt == null) S.quickAmt = qc.unit === 'sn' ? 60 : qc.step * (qc.unit === 'km' ? 6 : qc.unit === 'set' ? 3 : 4);
-  const readingBooks = S.data.books.filter((b) => b.status === 'reading').slice(0, 3);
+  // Bugün'de yalnız okunmaya başlanmış (%>0) kitaplar; hiç başlanmış yoksa ilk okunacak kitap gösterilir
+  const allReading = S.data.books.filter((b) => b.status === 'reading');
+  const begunBooks = allReading.filter((b) => bookPct(b) > 0);
+  const readingBooks = (begunBooks.length ? begunBooks : allReading.slice(0, 1)).slice(0, 3);
   const pages = day.pages || 0, readPct = day.readPct || 0;
   const readToday = readDone(S.data, day);
   const readGoalPct = Math.min(100, Math.round(Math.max(pages / s.readMinPages, readPct / s.readMinPercent) * 100));
