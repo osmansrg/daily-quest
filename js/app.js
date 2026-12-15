@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121431';
-import { carSvg, carInfo } from './cars.js?v=2026121431';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121431';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121431';
+} from './logic.js?v=2026121432';
+import { carSvg, carInfo } from './cars.js?v=2026121432';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121432';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121432';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1070,7 +1070,7 @@ function bookRow(b, full = false) {
   const pop = full && S.msPop?.id === b.id ? S.msPop.m : null;
   const mxp = milestoneXp(s);
   const left = kindle ? 100 - p : b.total - (b.page || 0);
-  const rate = kindle ? Math.max(1, s.readMinPercent) : 26;
+  const rate = readPace(b);
   const meta = b.author ? esc(b.author) : '';
   // Yüzde/sayfa her iki yerde de elle girilir.
   const pct = true
@@ -1098,6 +1098,19 @@ function fmtDur(min) {
   if (m < 60) return `${m} dk`;
   return `${Math.floor(m / 60)} sa${m % 60 ? ` ${m % 60} dk` : ''}`;
 }
+// Okuma hızı (günde): Kindle'da günlük okuma süresi ayarından (kindleDailyMin dk → %), basılı kitapta
+// bu kitabın son 14 gündeki okuma günleri ortalaması (yoksa 26 sf).
+function readPace(b) {
+  const s = S.data.settings;
+  if (b.format === 'kindle') return Math.max(0.5, ((Number(s.kindleDailyMin) || 27) * 60) / (Number(s.kindleSecPerPct) || 114));
+  const own = [];
+  for (let i = 0; i < 14; i++) {
+    const d = S.data.days[addDays(today(), -i)];
+    const mine = (d?.rb?.[b.id] || 0) + (d && soleReader(false) === b.id ? unassigned(d, false) : 0);
+    if (mine > 0) own.push(mine);
+  }
+  return own.length ? Math.max(1, own.reduce((x, y) => x + y, 0) / own.length) : 26;
+}
 function paperPagesMonth() {
   const mk = monthKey(today());
   const paper = new Set(S.data.books.filter((b) => b.format !== 'kindle').map((b) => b.id));
@@ -1109,7 +1122,7 @@ function readingCard(b, s) {
   const p = bookPct(b);
   const kindle = b.format === 'kindle';
   const left = kindle ? 100 - p : b.total - (b.page || 0);
-  const rate = kindle ? Math.max(1, s.readMinPercent) : 26;
+  const rate = readPace(b);
   const day = S.data.days[today()];
   // Kitabın kendi bugünkü okuması; eski kayıtlarda (rb yok) günün toplamı yalnız başlanmış kitaba yazılır
   const begun = p > 0;
@@ -1135,7 +1148,7 @@ function readingCard(b, s) {
           <div class="col gap6 rd-prog">
             <div class="row between baseline gap8">
               <span class="rd-pct">%${p}${!kindle ? `<span class="muted small"> · sayfa ${b.page || 0}</span>` : ''}</span>
-              <span class="muted xs">${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter` : 'Son sayfa!'}</span>
+              <span class="muted xs" title="Kindle: günlük okuma süresi ayarına göre (Yönetim > Kurallar)">${left > 0 ? `~${Math.max(1, Math.ceil(left / rate))} günde biter · günde ~${kindle ? `${fmtDur(kMin(rate))} (%${nf(rate, 0)})` : `${nf(rate, 0)} sf`}` : 'Son sayfa!'}</span>
             </div>
             ${kindle ? `<span class="muted xs rd-time" title="Tahmin: %1 ≈ ${S.data.settings.kindleSecPerPct || 114} sn (Yönetim > Kurallar)">${icon('clock', 13)} ${p > 0 ? `~${fmtDur(kMin(p))} okundu${left > 0 ? ` · ~${fmtDur(kMin(left))} kaldı` : ''}` : `Tahmini okuma süresi ~${fmtDur(kMin(100))}`}</span>` : ''}
             <div class="rd-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(b.title)} ilerleme">
@@ -2047,7 +2060,7 @@ function pageAdmin() {
   const s = S.data.settings;
   const rules = [
     ['minActionsForDay', 'Günü "tamam" saymak için en az işlem'], ['freezeEvery', 'Freeze kazanımı (her N gün seri)'], ['freezeMax', 'En fazla freeze hakkı'],
-    ['levelStep', 'Level eşiği (LV × N XP)'], ['dayEndHour', 'Gün bitiş saati (0–6)'], ['readMinPages', 'Okuma görevi: en az sayfa (kitap)'], ['kindleSecPerPct', 'Kindle: %1 okuma süresi (sn)'], ['readMinPercent', 'Okuma görevi: en az % (Kindle)'],
+    ['levelStep', 'Level eşiği (LV × N XP)'], ['dayEndHour', 'Gün bitiş saati (0–6)'], ['readMinPages', 'Okuma görevi: en az sayfa (kitap)'], ['kindleSecPerPct', 'Kindle: %1 okuma süresi (sn)'], ['kindleDailyMin', 'Kindle: günlük okuma süresi (dk)'], ['readMinPercent', 'Okuma görevi: en az % (Kindle)'],
     ['sportXp', 'Spor kaydı XP'], ['bookXp', 'Biten kitap XP'], ['planXp', 'Yatırım planı tutunca XP'], ['yearlyBookGoal', 'Yıllık kitap hedefi'],
     ['weeklySportDays', 'Haftalık görev: spor günü'], ['weeklyReadDays', 'Haftalık görev: okuma günü'], ['weeklyBonusXp', 'Haftalık görev bonus XP'],
     ['prestigeLevel', 'Prestige için gereken level'],
