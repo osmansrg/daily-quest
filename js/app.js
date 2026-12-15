@@ -3,10 +3,10 @@ import {
   dayXp, weekSummary, heatmap, sportWeekly, sportTotals, sportPR, goalSaved, goalPct, goalEta, goalSeries,
   badgeList, newBadges, BADGE_TIERS, BADGE_FAMILIES, insights, INSIGHT_MIN_DAYS, prestigeInfo, yearStats, yearsWithData, boundaryState, BOUNDARY_ID, minActions, isRest, isActive, weekPlan, FOCUS, FOCUS_MULT, SEASON_METRICS, BOSSES, seasonOf, seasonProgress, seasonRange, weekStart, daysInMonth, dayActions, readDone, TROPHY, TROPHY_COLORS, challengeFor, challengeProgress, questCount, weekCompare,
   comboActive, dayMultiplier, statXp, levelFromXp, COMBO_BONUS, MILESTONES, milestoneXp
-} from './logic.js?v=2026121425';
-import { carSvg, carInfo } from './cars.js?v=2026121425';
-import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121425';
-import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121425';
+} from './logic.js?v=2026121426';
+import { carSvg, carInfo } from './cars.js?v=2026121426';
+import { loadFonts, drawStory, storyBlob } from './story.js?v=2026121426';
+import { loadConfig, saveConfig, canWrite, readData, writeData, testConnection, makePairCode, readPairCode } from './github.js?v=2026121426';
 
 const S = {
   data: null, sha: null, cfg: loadConfig(),
@@ -1093,9 +1093,11 @@ function readingCard(b, s) {
   const left = kindle ? 100 - p : b.total - (b.page || 0);
   const rate = kindle ? Math.max(1, s.readMinPercent) : 26;
   const day = S.data.days[today()];
-  const todayAmt = kindle ? day?.readPct || 0 : day?.pages || 0;
+  // Kitabın kendi bugünkü okuması; eski kayıtlarda (rb yok) günün toplamı yalnız başlanmış kitaba yazılır
+  const begun = p > 0;
+  const todayAmt = !begun ? 0 : day?.rb ? day.rb[b.id] || 0 : kindle ? day?.readPct || 0 : day?.pages || 0;
   const rs = readStreak();
-  const badge = todayAmt > 0
+  const badge = !begun ? '' : todayAmt > 0
     ? `<span class="rd-badge on">${icon('fire', 14)}Bugün ${kindle ? `+%${nf(todayAmt)}` : `+${nf(todayAmt, 0)} sf`}</span>`
     : rs ? `<span class="rd-badge">${icon('fire', 14)}${rs} gün seri</span>` : '';
   const glow = S.coverGlow[safeUrl(b.cover)] || tintOf(b.id);
@@ -2351,6 +2353,22 @@ const actions = {
   pairhide() { clearTimeout(pairTimer); S.pairSvg = ''; render(); }
 };
 
+// Günün kitap bazında okuması: day.rb = { kitapId: miktar } (Kindle %, normal kitap sayfa)
+function bookDay(d, id, diff) {
+  if (!diff) return;
+  if (!d.rb) {
+    // Eski kayıt: günün önceki toplamını (bu değişiklikten önce) aynı türde başlanmış tek diğer kitaba yaz
+    d.rb = {};
+    const book = S.data.books.find((x) => x.id === id);
+    const kindle = book?.format === 'kindle';
+    const prev = +((kindle ? d.readPct : d.pages) - diff).toFixed(1);
+    const others = S.data.books.filter((x) => x.id !== id && x.status !== 'done' && (x.format === 'kindle') === kindle && bookPct(x) > 0);
+    if (prev > 0 && others.length === 1) d.rb[others[0].id] = prev;
+  }
+  const v = +((d.rb[id] || 0) + diff).toFixed(1);
+  if (v > 0) d.rb[id] = v; else delete d.rb[id];
+  if (!Object.keys(d.rb).length) delete d.rb;
+}
 // Kitap ilerlemesi: normal kitapta sayfa, Kindle'da yüzde. Günün okumasına farkı ekler.
 function readProgress(book, delta, key, absolute = null) {
   if (!book) return;
@@ -2361,11 +2379,13 @@ function readProgress(book, delta, key, absolute = null) {
     const nv = Math.min(100, Math.max(0, absolute != null ? absolute : old + delta));
     book.progress = nv;
     d.readPct = Math.max(0, +(d.readPct + (nv - old)).toFixed(1));
+    bookDay(d, book.id, nv - old);
   } else {
     const old = Number(book.page) || 0;
     const nv = Math.min(book.total || Infinity, Math.max(0, absolute != null ? absolute : old + delta));
     book.page = nv;
     d.pages = Math.max(0, d.pages + (nv - old));
+    bookDay(d, book.id, nv - old);
   }
   if (!book.started) book.started = key;
   const pct = bookPct(book);

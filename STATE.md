@@ -153,6 +153,8 @@
 - Tooltip: birikim grafiğinde gerçekleşen aylarda ve "Aylık yatırılan" çubuklarında (`radar-hit` + `data-rtip`) ayın kaynak kırılımı (`monthSources(g, mk)`).
 - `sourceCard(g)`: yılın kaynak dağılımı (yığılmış çubuk + tutar / %) ve bu ayın kırılımı; Katkı ekle ile Katkı geçmişi arasında.
 
+- Okuma kartı rozeti (15 Ara): kitap bazında günlük okuma `day.rb = { kitapId: miktar }` (Kindle %, normal kitap sayfa; `readProgress` → `bookDay`). "Bugün +…" o kitabın kendi bugünkü okuması; hiç başlanmamış (%0) kitapta rozet yok. Eski günlerde `rb` yoksa günün toplamı başlanmış kitaba yazılır; bir günün ilk `rb` kaydında önceki toplam aynı türde başlanmış tek diğer kitaba aktarılır.
+
 ## Yayın kontrolü (her push'tan sonra ZORUNLU)
 14 Ara: Pages art arda push'larda bozuk yayın yaptı (logic.js ve style.css 0 byte, site "Yükleniyor…"da takıldı). Kod sağlam olsa da her push'tan sonra:
 1. `gh run list -R osmansrg/daily-quest -L 1` ile "pages build and deployment" işinin `completed success` olmasını bekle (failure/cancelled ise yeni push gerekir).
@@ -164,7 +166,7 @@
 - Günlük işlem sayısı (`dayActions`): her farklı spor kategorisi ayrı işlem; aynı kategoride birden çok kayıt 1 sayılır. + okuma + her görev.
 
 ## Çalışma notları
-- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121425).
+- Önbellek: her yayında `index.html`, `js/app.js`, `js/story.js` içindeki `?v=YYYYMMDDNN` değerini artır (şu an 2026121426).
 - Veri reposunu elle değiştirince açık sekmeler yenilenmeli (aksi halde 409 çakışma).
 - Sesler: assets/gorev-tamam.mp3 (günlük görev), diğerleri Web Audio 8-bit.
 
